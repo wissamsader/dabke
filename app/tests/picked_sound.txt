@@ -17,7 +17,7 @@
 # (sndpT_ID: knob ID of track T+1's own sound, in its steps; sndcT_C: its choice C; sndnT: its name; esndT_ID: knob or
 # choice ID of it as the engine has it, x 1000; eparID: the whole instrument's (track 1's) as the engine has it, x
 # 1000; lockT_S_ID: the lock on track T+1's step S of knob ID. Knobs: 6 TONE, 13 GLIDE, 15 VIB DEPTH, 30 TRANSPOSE;
-# choices: 0 INSTRUMENT, 1 PLAY, 7 the drone's SOUND; the engine's 88 PLAY)
+# choices: 0 INSTRUMENT, 1 PLAY, 7 the drone's SOUND; the engine's 104 PLAY; up to 0.22 88)
 wait 900
 listen
 expect track 1
@@ -49,10 +49,10 @@ shot sound-track3.png
 turn K2 -1
 wait 30
 expect sndc2_1 1
-expect esnd2_88 1000
+expect esnd2_104 1000
 expect sndc0_1 0
-expect esnd0_88 0
-expect epar88 0
+expect esnd0_104 0
+expect epar104 0
 turn K2 1
 wait 30
 expect sndc2_1 2

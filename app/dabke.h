@@ -38,7 +38,7 @@ enum { D_DUM, D_TEK, D_KA, D_SLAP, D_TABL, D_TIK, D_RIQ, D_DAF, D_SAGAT, D_KICK,
 
 #define DAB_NDRONE 7                    /* the drone's sounds */
 
-/* the mixer's eight parts. Each has its volume, and its own filter and bass control before the effects */
+/* the mixer's eight parts. Each has its volume, and its own LOW, HIGH, DRIVE and filter before the effects */
 enum { PART_LEAD, PART_DRONE, PART_LEFT, PART_BASS, PART_KICK, PART_DRUMS, PART_CLAPS, PART_METAL, DAB_NPART };
 
 /* Any sound on any track. A track's sound is one of a family's: the lead's instruments, the drone's sounds, the left
@@ -72,15 +72,21 @@ enum {
                                                          * slap, tabl, stick, daf), the kick, the claps (and the snare),
                                                          * riq and sagat (and the shaker) */
     P_ARPGATE,                                          /* 0..1 */
-    P_FILTER, P_FILTER_LAST = P_FILTER + DAB_NPART - 1, /* each part's filter (PART_* order), -1 .. 1: below 0 the highs
-                                                         * close, 0 open, above 0 the lows go */
-    P_LOWEQ, P_LOWEQ_LAST = P_LOWEQ + DAB_NPART - 1,    /* each part's bass, -1 .. 1: less low end, 0 as it is, more */
+    P_FILTER, P_FILTER_LAST = P_FILTER + DAB_NPART - 1, /* each part's filter (its CUTOFF; PART_* order), -1 .. 1: below 0
+                                                         * the highs close, 0 open, above 0 the lows go */
+    P_LOWEQ, P_LOWEQ_LAST = P_LOWEQ + DAB_NPART - 1,    /* each part's LOW (up to 0.22 its BASS), -1 .. 1: less low end, 0
+                                                         * as it is, more */
     P_SEND, P_SEND_LAST = P_SEND + DAB_NPART - 1,       /* each part into the delay, 0..1 (its DELAY SEND; up to 0.19 one
                                                          * send fed the delay and the reverb: P_RSEND took its value) */
     P_PITCH, P_PITCH_LAST = P_PITCH + DAB_NPART - 1,    /* each part's pitch, semitones -12..12 (the drums' too). A note
                                                          * sound sounding slides to a new one (0.21, some 0.45 s); a lock
                                                          * on a step, a silent track: there at once */
     P_RSEND, P_RSEND_LAST = P_RSEND + DAB_NPART - 1,    /* each part into the reverb, 0..1 (its REVERB SEND; 0.20) */
+    P_TDRIVE, P_TDRIVE_LAST = P_TDRIVE + DAB_NPART - 1, /* each part's own DRIVE, 0..1, and its HIGH (a shelf over 3 kHz),
+                                                         * -1 .. 1 as its LOW (P_LOWEQ): RAGA MEOW's track inserts (0.23;
+                                                         * the owner, 11-25: "I told you each track should have its own
+                                                         * FX"). Its LOW, HIGH and DRIVE, then its filter */
+    P_HIGHEQ, P_HIGHEQ_LAST = P_HIGHEQ + DAB_NPART - 1,
     /* choices, as whole numbers */
     P_MODEL, P_PLAY, P_DOUBLE,                          /* MD_*; 0 legato, 1 mono, 2 poly; 0 off, 1 octave down, 2 up */
     P_ORNAMENT, P_TRILLTO, P_PICKING,                   /* ORN_*; 0 the scale's next note, 1 a half step, 2 a quarter tone; 0 single, 1 tremolo */
@@ -106,9 +112,10 @@ enum {
 enum { ORN_OFF, ORN_MORDENT, ORN_TURN, ORN_SCOOP, ORN_TRILL, ORN_SHAKE, ORN_AUTO, ORN_COUNT };
 /* A lock: a step of a track holds a knob at a value of its own, from that step until the track's next step with a hit
  * or a note (or another lock of the same knob); then the knob is back at its normal value. The knobs a lock can hold
- * are the first DAB_NLK (up to the tracks' reverb sends). One word each: the step (0..127), the track, the knob, its value
- * in the knob's own steps (-64..447), the take it was recorded in (0: made by hand) */
-#define DAB_NLK (P_RSEND_LAST + 1)
+ * are the first DAB_NLK (up to the tracks' DRIVE and HIGH, 0.23; up to 0.22 their reverb sends). One word each: the
+ * step (0..127), the track, the knob, its value in the knob's own steps (-64..447), the take it was recorded in (0: made
+ * by hand) */
+#define DAB_NLK (P_HIGHEQ_LAST + 1)
 #define DAB_LK(trk, step, id, val, take) (0x80000000u | (uint32_t)((take) & 31) << 26 | (uint32_t)(((val) + 64) & 511) << 17 | \
                                           (uint32_t)((id) & 127) << 10 | (uint32_t)((trk) & 7) << 7 | (uint32_t)((step) & 127))
 #define DAB_LK_STEP(l) ((int)((l) & 127u))
@@ -236,7 +243,7 @@ void dabke_loop_off(int track, int off);   /* SEQ: the track's loop (a drum soun
 void dabke_track_clear(int track);      /* SEQ held: the track's loop gone, every take (a drum sound: its own steps, the
                                          * rhythm's again); a recording on it ends with nothing kept */
 void dabke_fx_off(int mask);            /* the tracks whose effects are out (the MIXER's FX), a bit each: their delay and
-                                         * reverb sends, their CHORUS and their BASS, each kept as set */
+                                         * reverb sends, their CHORUS, their LOW, HIGH and DRIVE, each kept as set */
 void dabke_chorus(int track, float amount);   /* a track's CHORUS, 0..1 (0.21: the MIDImix's bottom knob): how much of
                                          * its note sound goes through a chorus of its own, a quarter of it out of its dry
                                          * sound (the lead's, the drone's and the left hand's before the pedals, a bass
@@ -257,6 +264,7 @@ int dabke_host_lock_sums(void);
 int dabke_host_dsound(int drum);
 int dabke_host_orn(void);
 int dabke_host_vfam(int track);
+int dabke_host_ins(int track, int what);   /* (track's HIGH as it sounds now, its gain less 1 (0), its DRIVE (1); x 1000) */
 int dabke_host_maqam(int what);       /* (the maqamat: 0 lines it cannot read, 1 those not as 0.17 had them, 2 how many) */
 int dabke_host_maqam_try(const char *notes, int *root, int *scale, int *flat);
 #endif

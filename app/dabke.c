@@ -480,12 +480,26 @@ static void strip_settle(strip_t *s)    /* nothing sounds on it: the filter as i
     strip_coef(s, s->gf);
     s->ic1 = s->ic2 = s->lp = 0.0f; s->gS = s->g;
 }
-/* A part's block, in place: its filter, then its bass. Nothing in it jumps while the part sounds: a filter that comes
- * in or goes out (or changes its kind, by way of none) does so across a block, faded with the sound as it is; one that
- * moves goes from the last block's place to this one's a sample at a time; the bass's amount the same. */
-static void strip_block(strip_t *s, float *x, int n)
+/* A part's block, in place, in RAGA MEOW's order (0.23): its LOW (strip_low), its HIGH and DRIVE (ins_block), then its
+ * filter, the CUTOFF (strip_filt). Up to 0.22 the filter came before the LOW: both are linear and still, so the order
+ * changes nothing heard. Nothing in it jumps while the part sounds: a filter that comes in or goes out (or changes its
+ * kind, by way of none) does so across a block, faded with the sound as it is; one that moves goes from the last
+ * block's place to this one's a sample at a time; the LOW's amount the same. */
+static void strip_low(strip_t *s, float *x, int n)
 {
-    float a1, a2, a3, ic1, ic2, g = s->g, g0 = s->gS, lp = s->lp, w = 0.0f, dw = 1.0f / (float)n;
+    float g = s->g, g0 = s->gS, lp = s->lp;
+    int i;
+    if (g != g0) {                      /* its LOW on its way to another amount: along a line through this block */
+        float dg = (g - g0) / (float)n;
+        for (i = 0; i < n; i++) { lp += SHELF_C * (x[i] - lp) + DN; g0 += dg; x[i] += g0 * lp; }
+        s->gS = g;
+    } else if (g != 0.0f)
+        for (i = 0; i < n; i++) { lp += SHELF_C * (x[i] - lp) + DN; x[i] += g * lp; }
+    s->lp = lp;
+}
+static void strip_filt(strip_t *s, float *x, int n)
+{
+    float a1, a2, a3, ic1, ic2, w = 0.0f, dw = 1.0f / (float)n;
     int i;
     if (s->want != s->mode) {
         int out = s->mode != 0, hp;
@@ -535,13 +549,102 @@ static void strip_block(strip_t *s, float *x, int n)
             }
         s->ic1 = ic1; s->ic2 = ic2;
     }
-    if (g != g0) {                      /* its bass on its way to another amount: along a line through this block */
-        float dg = (g - g0) * dw;
-        for (i = 0; i < n; i++) { lp += SHELF_C * (x[i] - lp) + DN; g0 += dg; x[i] += g0 * lp; }
-        s->gS = g;
-    } else if (g != 0.0f)
-        for (i = 0; i < n; i++) { lp += SHELF_C * (x[i] - lp) + DN; x[i] += g * lp; }
-    s->lp = lp;
+}
+/* Each part's HIGH and DRIVE (0.23), RAGA MEOW's track inserts (meend.c fx_ins; the owner, 11-25: "I select track one,
+ * I change the drive, the chorus, I select track two, I still have the same. I told you each track should have its own
+ * FX"). HIGH: a one-pole shelf over 3 kHz, x + g (x - low(x)), g as its LOW's (-0.95: 26 dB less, 2.2: 10 dB more).
+ * DRIVE: a tube's or a tape's soft saturation; only what is under 6 kHz goes into the curve (two one-poles: its
+ * harmonics stay under the Nyquist rate), the rest passes clean; what the curve changes (and a little of its square: a
+ * tube's even harmonics) is added to the sound, its DC taken out; its gain into the curve grows as the knob's 1.5th
+ * power, from the part's own level (a note sound's, a drum sound's); its way out as loud as its way in, within a dB.
+ * Each glides (some 4 ms); one at rest costs nothing; the MIXER's FX takes both out, gliding. Its gains are worked out
+ * a block at a time, the drive's only while its amount moves */
+#define INS_HI 0.34787f                 /* (3 kHz: 1 - e^(-2 pi 3000 / 44100)) */
+#define INS_KA 0.003f                   /* (the drive's levels: a sample in eight, some 60 ms) */
+#define INS_GL 0.15f                    /* (a glide's share a block: RAGA MEOW's 0.08 a 16-sample block) */
+#define INS_REF_NOTE 0.3f               /* (the level into the curve: a note sound's on its track, a drum sound's) */
+#define INS_REF_DRUM 1.1f
+typedef struct {
+    float gh, hi;                       /* HIGH: its gain less 1 as it sounds (gliding); its low-pass's memory */
+    float drv, dka, g, ig, ev;          /* DRIVE as it sounds (gliding); the amount and level its gains are for; its gains */
+    float band, band2, dc, ei, eo, mku; /* its memory; its levels in and out, the gain that makes them one */
+    float ref;
+    uint32_t nb;
+} ins_t;
+static ins_t INS[DAB_NTRK];
+static inline float glide_to(float v, float to, float k)   /* (a knob's glide a block, landing on it) */
+{
+    v += (to - v) * k;
+    return fm_fabsf(to - v) < 0.0005f ? to : v;
+}
+static inline float soft3(float u)      /* clip3 without its branches: at +-1.5 the curve is +-1, the same values */
+{
+    u = u > 1.5f ? 1.5f : u < -1.5f ? -1.5f : u;
+    return u - u * u * u * 0.148148148f;
+}
+static void ins_rest(ins_t *f)          /* (the part silent a while, or the drive at rest: its memory empty) */
+{
+    f->band = f->band2 = f->dc = 0.0f;
+    f->ei = f->eo = f->mku = 0.0f;
+}
+static int ins_on(const ins_t *f, float ht, float dt)   /* (anything to do this block) */
+{
+    return ht != 0.0f || dt != 0.0f || f->gh != 0.0f || f->drv != 0.0f;
+}
+static void ins_block(ins_t *f, float ht, float dt, float ref, float *y, int n)   /* ht: HIGH's gain less 1; dt: DRIVE
+                                         * 0..1; ref: the part's level into the curve */
+{
+    float gh = f->gh;
+    int i;
+    if (!ins_on(f, ht, dt))
+        return;
+    f->gh = glide_to(f->gh, ht, INS_GL);
+    if (gh != 0.0f || f->gh != 0.0f) {  /* HIGH, its gain along a line through the block */
+        float hi = f->hi, dgh = (f->gh - gh) / (float)n;
+        for (i = 0; i < n; i++) {
+            float x = y[i];
+            gh += dgh;
+            hi += (x - hi) * INS_HI + DN;
+            y[i] = x + gh * (x - hi);
+        }
+        f->hi = f->gh != 0.0f ? hi : 0.0f;
+    } else
+        f->hi = 0.0f;
+    f->drv = glide_to(f->drv, dt, INS_GL);
+    if (f->drv > 0.0f) {                /* DRIVE */
+        float band = f->band, band2 = f->band2, dc = f->dc, ei = f->ei, eo = f->eo, g, ig, ev, mk;
+        if (f->drv != f->dka || ref != f->ref) {   /* (its gains: while its amount moves, a block at a time) */
+            float d = f->drv * fm_sqrtf(f->drv) * 2.8f;
+            f->dka = f->drv;
+            f->ref = ref;
+            f->g = d / ref;
+            f->ig = d > 1e-6f ? ref / d : 0.0f;
+            f->ev = 0.22f * f->drv;
+        }
+        g = f->g; ig = f->ig; ev = f->ev;
+        if (f->mku <= 0.0f)             /* (just on: its gain from the curve's own, then the levels') */
+            f->mku = 1.0f + 0.2f * f->drv;
+        mk = f->mku;
+        for (i = 0; i < n; i++) {
+            float x = y[i], u, c, r, o;
+            band += (x - band) * 0.575f + DN;
+            band2 += (band - band2) * 0.575f;
+            u = band2 * g;
+            c = soft3(u);
+            r = (c - u + ev * c * c) * ig;
+            dc += (r - dc) * 0.0021f + DN;
+            o = x + r - dc;
+            if (!(i & 7)) {             /* (the levels in and out, a sample in eight) */
+                ei += (x * x - ei) * INS_KA + DN;
+                eo += (o * o - eo) * INS_KA + DN;
+            }
+            y[i] = o * mk;
+        }
+        f->band = band; f->band2 = band2; f->dc = dc; f->ei = ei; f->eo = eo;
+        if (!(f->nb++ & 1u) && ei > 1e-9f && eo > 1e-9f)   /* (its way out as loud as its way in: every 64 samples) */
+            f->mku += (fm_clampf(ei * fm_rsqrtf(ei * eo), 0.5f, 4.0f) - f->mku) * 0.1f;
+    } else
+        ins_rest(f);
 }
 static const float DRUM_TIME[DAB_NDRUM] = {0.22f, 0.05f, 0.04f, 0.07f, 0.42f, 0.03f, 0.13f, 0.32f, 0.55f, 0.30f, 0.09f, 0.07f, 0.05f};
 
@@ -820,7 +923,8 @@ static void shelf_set(int k, float v)   /* its lows under 150 Hz: x + g lp(x), g
 static int par_plain(int id)            /* read where it is used: nothing to work out again when it moves */
 {
     return id <= P_DRONE || (id >= P_GDRUM && id <= P_GMETAL) || (id >= P_SEND && id <= P_SEND_LAST) ||
-           (id >= P_RSEND && id <= P_RSEND_LAST) || id == P_ECHO ||
+           (id >= P_RSEND && id <= P_HIGHEQ_LAST) || id == P_ECHO ||   /* (the reverb sends, each part's DRIVE and
+                                         * HIGH: read and glided in the mix) */
            id == P_ECHOFB || id == P_REVERB || id == P_CHORUS || id == P_PA || id == P_WOW || id == P_HISS;
 }
 static int par_glides(int id)           /* a jump of it would click: it goes along a line (the volumes and the effects'
@@ -3057,7 +3161,7 @@ static void take(const msg_t *m)
     case M_CHO: if (m->a >= 0 && m->a < DAB_NTRK) choT[m->a] = clampf(m->f, 0.0f, 1.0f); break;   /* (the mix glides
                                          * there) */
     case M_FXOFF:                       /* the MIXER's FX: the tracks' sends and CHORUS to none (the mix glides there),
-                                         * their BASS flat */
+                                         * their LOW flat; their HIGH and DRIVE out, gliding (post_chain) */
         fxOff = (uint8_t)m->a;
         for (i = 0; i < DAB_NPART; i++) shelf_set(i, fxOff >> i & 1u ? 0.0f : par[P_LOWEQ + i]);
         break;
@@ -3418,6 +3522,27 @@ static void eq_block(void)              /* the MASTER EQ for this block: each ga
     }
     eqOn = (uint8_t)on;
 }
+static float ins_ht(int k)              /* track k's HIGH as its knob and the MIXER's FX say: its gain less 1 */
+{
+    float v = fxOff >> k & 1u ? 0.0f : par[P_HIGHEQ + k];
+    return v < 0.0f ? clampf(v, -1.0f, 0.0f) * 0.95f : clampf(v, 0.0f, 1.0f) * 2.2f;
+}
+static float ins_dt(int k)              /* its DRIVE (out with the MIXER's FX, and while the load's guard has the effects
+                                         * resting, as the chorus) */
+{
+    return (fxOff >> k & 1u) || lite ? 0.0f : clampf(par[P_TDRIVE + k], 0.0f, 1.0f);
+}
+static void ins_quiet(ins_t *f, float ht, float dt)   /* (a silent block of its part: its glides there, its memory
+                                         * emptying as it would) */
+{
+    f->gh = ht;
+    f->drv = dt;
+    f->hi = f->band = f->band2 = 0.0f;
+    f->dc = fm_fabsf(f->dc) < 1e-9f ? 0.0f : f->dc * 0.935f;   /* (32 samples of its 0.0021 a sample; then none, no
+                                         * subnormal numbers: see bq_run) */
+    if (dt == 0.0f)
+        ins_rest(f);
+}
 static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busOn)
 {
     float vol[DAB_NTRK], snd[DAB_NTRK], rsnd[DAB_NTRK], cho[DAB_NTRK], sq_sum = 0.0f, dq_sum = 0.0f, lsum = 0.0f, lvl, mg, dmg;
@@ -3452,9 +3577,9 @@ static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busO
                 }
             }
     }
-    /* each track: a bass sound's tone, its filter and bass, its volume and share of the effects; where it joins the
-     * mix by its family (the lead's and the drone's through the chorus and drive, the left hand's through its ensemble,
-     * the bass and the drums after them) */
+    /* each track: a bass sound's tone, its LOW, HIGH, DRIVE and filter, its volume and share of the effects; where it
+     * joins the mix by its family (the lead's and the drone's through the chorus and drive, the left hand's through its
+     * ensemble, the bass and the drums after them) */
     for (k = 0; k < DAB_NTRK; k++) {
         int f = tfam[k];
         vol[k] = muteM >> k & 1u ? 0.0f : par[PART_VOL[k]] * (f == SF_BASS ? fadeG : f == SF_DRONE && k == PART_DRONE ? droneLvl
@@ -3466,13 +3591,16 @@ static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busO
                                          * as set) */
         if (!(busOn >> k & 1u)) {       /* (silent: its next sound begins at its volume as it is then) */
             if (f == SF_BASS && fBassT[k].z1 != 0.0f) fBassT[k].z1 = fBassT[k].z2 = 0.0f;
+            if (ins_on(&INS[k], ins_ht(k), ins_dt(k)) || INS[k].dc != 0.0f) ins_quiet(&INS[k], ins_ht(k), ins_dt(k));
             volS[k] = vol[k]; sndS[k] = snd[k]; rsndS[k] = rsnd[k]; choS[k] = cho[k];
             st.tlevel[k] *= 0.995f;
             if (st.tlevel[k] < 1e-5f) st.tlevel[k] = 0.0f;
             continue;
         }
         if (f == SF_BASS) for (i = 0; i < n; i++) bus[k][i] = bq_run(&fBassT[k], bus[k][i] * 0.6f);
-        if (on[k]) strip_block(&sp[k], bus[k], n);
+        if (on[k]) strip_low(&sp[k], bus[k], n);
+        ins_block(&INS[k], ins_ht(k), ins_dt(k), SF_DRUM(f) ? INS_REF_DRUM : INS_REF_NOTE, bus[k], n);
+        if (on[k]) strip_filt(&sp[k], bus[k], n);
         grp[k] = (uint8_t)(f == SF_LEFT ? 1 : f == SF_BASS || SF_DRUM(f) ? 2 : 0);
         act[nact2++] = (uint8_t)k;
     }
@@ -3807,12 +3935,16 @@ static int cpuScale = 100;              /* (the tests: the FM-1 as if this % as 
 #endif
 static int base_units(void)             /* what the render costs before its notes */
 {
-    int u = 67 + (drumLive > 0 ? 158 : 0) + (droneG > 0.0f ? 20 : 0);
+    int u = 67 + (drumLive > 0 ? 158 : 0) + (droneG > 0.0f ? 20 : 0), k;
     u += 16 * ((par[P_CHORUS] > 0.001f) + (par[P_DRIVE] > 0.001f) + (par[P_PA] > 0.001f) + (par[P_WOW] > 0.001f) +
                (par[P_AGE] > 0.001f) + (par[P_HISS] > 0.001f) + (par[P_ECHO] > 0.001f) + (par[P_BRIGHT] < 0.999f) +
                (choTailP > 0) + (choTailB > 0));   /* (the tracks' own chorus: each as the CHORUS pedal costs) */
     u += 6 * ((eqT[0] != 0.0f || (eqOn & 1u)) + (eqT[1] != 0.0f || (eqOn >> 1 & 1u)) + (eqT[2] != 0.0f || (eqOn >> 2 & 1u)));
                                         /* (the MASTER EQ: two biquads a frame for each band not flat) */
+    for (k = 0; k < DAB_NTRK; k++)      /* (each sounding part's DRIVE and HIGH, 0.23, as measured beside the CHORUS
+                                         * pedal: a drive about as much as it, a HIGH a third of that) */
+        if (partLive[k] > 0)
+            u += (INS[k].drv > 0.0f || ins_dt(k) > 0.0f ? 14 : 0) + (INS[k].gh != 0.0f || ins_ht(k) != 0.0f ? 5 : 0);
     return u;
 }
 static int render_units(void)
@@ -4026,6 +4158,7 @@ int dabke_host_tpar(int t, int id)      /* (a knob or choice of track t's own so
     v = tpar[t][s];
     return (int)(v * 1000.0f + (v < 0.0f ? -0.5f : 0.5f));
 }
+int dabke_host_ins(int t, int what) { float v = (what ? INS[t & 7].drv : INS[t & 7].gh) * 1000.0f; return (int)(v + (v < 0.0f ? -0.5f : 0.5f)); }
 int dabke_host_vfam(int t)              /* (the family of a note sounding on track t: -1 none) */
 {
     int i;
@@ -4133,6 +4266,7 @@ void dabke_init(void)
     for (i = 0; i < DAB_NTRK; i++) { st.fz_n[i] = 0; st.tlevel[i] = 0.0f; rsndS[i] = 0.0f; }
     for (i = 0; i < DAB_NTRK; i++) { st.tfam[i] = tfam[i]; st.tidx[i] = tidx[i]; pitchS[i] = 0.0f; }
     for (i = 0; i < DAB_NTRK; i++) choT[i] = choS[i] = 0.0f;
+    for (i = 0; i < DAB_NTRK; i++) { INS[i].gh = INS[i].hi = INS[i].drv = 0.0f; INS[i].dka = -1.0f; ins_rest(&INS[i]); }
     pgGl = 0; choTailP = choTailB = 0; choStaleP = choStaleB = 1;
     for (i = 0; i < P_COUNT; i++) par[i] = 0.0f;
     par[P_LEAD] = 0.8f; par[P_LEFT] = 0.55f; par[P_BASS] = 0.75f; par[P_DRUMS] = 0.8f; par[P_DRONE] = 0.35f;

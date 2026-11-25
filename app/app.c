@@ -117,8 +117,11 @@ static const par_t PAR[P_COUNT] = {
     [P_GCLAP] = {"CLAPS", 0, 100, 100, 100, 0, U_NONE, 1},
     [P_GMETAL] = {"RIQ, SAGAT", 0, 100, 100, 100, 0, U_NONE, 1},
     [P_ARPGATE] = {"ARP LENGTH", 2, 20, 12, 500, 0, U_PCT, 1},
-#define MIXK(k) [P_FILTER + (k)] = {"FILTER", -50, 50, 0, 200, 0, U_NONE, 1}, [P_LOWEQ + (k)] = {"BASS", -50, 50, 0, 200, 0, U_NONE, 1}
-    MIXK(0), MIXK(1), MIXK(2), MIXK(3), MIXK(4), MIXK(5), MIXK(6), MIXK(7),   /* the mixer: each part's filter, bass */
+#define MIXK(k) [P_FILTER + (k)] = {"FILTER", -50, 50, 0, 200, 0, U_NONE, 1}, [P_LOWEQ + (k)] = {"BASS", -50, 50, 0, 200, 0, U_NONE, 1}, \
+                [P_HIGHEQ + (k)] = {"HIGH", -50, 50, 0, 200, 0, U_NONE, 1}, [P_TDRIVE + (k)] = {"DRIVE", 0, 100, 0, 100, 0, U_NONE, 1}
+    MIXK(0), MIXK(1), MIXK(2), MIXK(3), MIXK(4), MIXK(5), MIXK(6), MIXK(7),   /* the mixer: each part's filter, its bass,
+                                         * and its own HIGH and DRIVE (0.23, RAGA MEOW's: both start at 0, as every
+                                         * record before them keeps them) */
 #define TRKK(k, d0, s0) [P_SEND + (k)] = {"DELAY SEND", 0, 100, d0, 100, 0, U_NONE, 1}, \
                     [P_RSEND + (k)] = {"REVERB SEND", 0, 100, s0, 100, 0, U_NONE, 1}, \
                     [P_PITCH + (k)] = {"PITCH", -48, 48, 0, 25, 1, U_QT, 1}
@@ -259,7 +262,7 @@ static float ch_engine(int c, int v)    /* a choice as the engine takes it */
 }
 
 /* knob ids beyond the knobs (P_*): a choice (K_CH + C_*), and the pages' own */
-#define K_CH 128
+#define K_CH 144                         /* (0.23: 128 up to 0.22; the engine has more knobs now) */
 #define CH(c) (K_CH + (c))
 enum { K_SECOND = 200, K_QDEPTH, K_CENTS, K_DRUM, K_DLEVEL, K_DTUNE, K_DLEN, K_MUTE,
        K_TRACK = K_MUTE + 8, K_TSEND, K_TPITCH, K_TDRUM, K_FADE, K_TOPCLR, K_TLEN, K_TFILT, K_TVOL,
@@ -437,7 +440,9 @@ typedef struct {
 #define OWN_BYTES (DAB_RMAX / 4)          /* a lane of your own rhythm: 2 bits a step */
 #define SET_NPAR 118                     /* the knobs' places in the record: the engine's P_* as 0.8 to 0.19 had them (118:
                                           * every knob's id is below it; the reverb sends of 0.20 in places the choices
-                                          * left empty) */
+                                          * left empty, and each track's DRIVE and HIGH of 0.23 after them: every record
+                                          * before kept 0 there, their start, so a song from before sounds as it did and
+                                          * the record's form is the same) */
 /* The one logic's block (DKB9, after what DKB8 had): the MIXER's and the MASTER EQ's, what REC froze (for PLAY to bring
  * back, after a power-off too), each track's CHORUS. Its tag is its version: a later one adds from its spare room, and
  * the one before it loads whole */
@@ -518,7 +523,8 @@ _Static_assert(SET8_SIZE == SET7_SIZE + DAB_NTRK * sizeof(tsound_t), "DKB8: DKB7
 _Static_assert(SET8_SIZE == 3704u, "DKB8 as 0.17 to 0.19 kept it");
 _Static_assert(sizeof(settings_t) == SET8_SIZE + sizeof(xset_t), "DKB9: DKB8 as it was, then the one logic's block");
 _Static_assert(sizeof(xset_t) == 68u, "the one logic's block as 0.20 kept it (DKX1): DKX2 in the same room");
-_Static_assert(P_RSEND_LAST < SET_NPAR && P_ARPGATE < SET_NPAR && P_LOWEQ_LAST < SET_NPAR, "every knob has its place");
+_Static_assert(P_RSEND_LAST < SET_NPAR && P_ARPGATE < SET_NPAR && P_LOWEQ_LAST < SET_NPAR && P_HIGHEQ_LAST < SET_NPAR,
+               "every knob has its place");
 _Static_assert(P_COUNT <= K_CH, "the engine's knobs and choices: below the pages' own ids");
 _Static_assert(K_CH + NCH <= K_SECOND, "the choices' ids: below the pages' own");
 _Static_assert(sizeof(kept_t) <= PLAT_STORE_MAX, "the kept sounds: one store object");
@@ -1664,13 +1670,16 @@ static void play_own(void)               /* a record from before 0.23 (play23 0)
 }
 static void x_start(void)                /* a record from before the one logic (DKB8 or older): its block at its starts,
                                           * each track's REVERB SEND its EFFECT's (that one send fed the delay and the
-                                          * reverb), ALL picked: track 1 (it plays the keys as ALL did). Nothing else moves */
+                                          * reverb), ALL picked: track 1 (it plays the keys as ALL did), each track's
+                                          * DRIVE and HIGH none. Nothing else moves */
 {
     int t;
     memset(&set.x, 0, sizeof set.x);
     set.x.tag = X_TAG;
-    for (t = 0; t < DAB_NPART; t++)
+    for (t = 0; t < DAB_NPART; t++) {
         set.par[P_RSEND + t] = set.par[P_SEND + t];
+        set.par[P_TDRIVE + t] = set.par[P_HIGHEQ + t] = 0;   /* (each track's DRIVE and HIGH, 0.23: none, as it played) */
+    }
     if (!set.track)
         set.track = 1;
     play_own();
@@ -2241,11 +2250,12 @@ static void solo_send(void)              /* each track's silence and its effects
     dabke_fx_off(f);
 }
 static void eq_send(void) { dabke_master_eq((float)set.x.eq[0], (float)set.x.eq[1], (float)set.x.eq[2]); }
-static int trk_fx_set(int t)             /* a track has effects set (its sends, its BASS, a note sound's CHORUS): the
-                                          * MIXER's "FX", else "-" */
+static int trk_fx_set(int t)             /* a track has effects set (its sends, its LOW, HIGH and DRIVE, a note sound's
+                                          * CHORUS): the MIXER's "FX", else "-" */
 {
     t &= 7;
-    return set.par[P_SEND + t] || set.par[P_RSEND + t] || set.par[P_LOWEQ + t] || (set.x.chor[t] && !trk_drum(t));
+    return set.par[P_SEND + t] || set.par[P_RSEND + t] || set.par[P_LOWEQ + t] || set.par[P_HIGHEQ + t] ||
+           set.par[P_TDRIVE + t] || (set.x.chor[t] && !trk_drum(t));
 }
 
 /* REC (and a strip's REC ARM): the track frozen. Its keys down now sound on without them; none down: its note or chord,
@@ -7607,6 +7617,11 @@ int app_expect(const char *what, int *got)
         *got = sm > 1.0f ? (int)(fm_sqrtf(ss / sm) * 1000.0f + 0.5f) : -1;
     } else if (!strncmp(what, "tchorus", 7)) /* tchorusT: track T's CHORUS, as set (0..100) */
         *got = set.x.chor[atoi(what + 7) & 7];
+    else if (!strncmp(what, "tdrv", 4))      /* tdrvT, thighT: track T's DRIVE (0..1000), its HIGH's gain less 1 (x 1000),
+                                              * as they sound now (0.23) */
+        *got = dabke_host_ins(atoi(what + 4) & 7, 1);
+    else if (!strncmp(what, "thigh", 5))
+        *got = dabke_host_ins(atoi(what + 5) & 7, 0);
     else if (!strcmp(what, "x_ver"))         /* the one logic's block's version (its tag DKXn: n): 2 since 0.21 */
         *got = (int)(set.x.tag >> 24) - '0';
     else if (!strcmp(what, "left_root"))
