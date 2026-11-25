@@ -650,6 +650,29 @@ static void make_tone(tone_t *t, int model, float tone, float buzz, float det, f
     t->atkN = 1.0f - kexpN((atk < 0.001f ? 0.001f : atk) * 0.33f);   /* (most of the way there in the attack's time) */
     t->relN = kexpN((rel < 0.01f ? 0.01f : rel) * 0.145f);            /* (60 dB down in the release's time) */
 }
+static float clip_rms(float dr)          /* clip3's output, RMS, for a sine of 0.8 driven by dr (BUZZ's level, below) */
+{
+    float s = 0.0f;
+    int k;
+    for (k = 0; k < 32; k++) { float y = clip3(0.8f * sin_turn((float)k * (1.0f / 32.0f)) * dr); s += y * y; }
+    return fm_sqrtf(s * (1.0f / 32.0f));
+}
+static void buzz_heard(tone_t *t, int model, float tone, float buzz)   /* a lead sound's BUZZ as buzz: as loud at any
+                                         * BUZZ as at its instrument's own, and the low-pass after the drive opening
+                                         * with it (an octave over its own BUZZ, closing one under), so what the drive
+                                         * adds is heard. At its own BUZZ, exactly as before. Up to 0.23 the drive's
+                                         * normalising alone left BUZZ 100 some 6 dB under 0 on the mijwiz, and the
+                                         * low-pass took what it added: the owner, 11-25: "when it's on 0 it feels more
+                                         * buzz and when it's on 100 it feels no buzz" */
+{
+    float b0 = MD_DEF[model][1], d0 = 1.0f + b0 * 5.0f + (model == MD_ZURNA ? 2.0f : 0.0f);
+    float fc = 300.0f * fm_exp2f(tone * 5.0f + (buzz - b0));
+    if (buzz == b0 || MD_PLUCKED(model)) return;   /* (a string: too quiet at its drive to be clipped by it, BUZZ
+                                         * only its level there, as before) */
+    t->driveN = clip_rms(d0) / (clip_rms(t->drive) * (0.6f + 0.4f * d0));
+    t->lpF = svf_f(fc);
+    if (t->lpF > t->lpTop) t->lpF = t->lpTop;
+}
 static void tone_default(tone_t *t, int model)
 {
     const float *d;
@@ -703,8 +726,10 @@ static void derive(void)
         switch (tfam[i]) {
         case SF_LEAD: {                 /* a lead sound: its track's own knobs (or its instrument's own tone) */
             const float *p = tpar[i];
-            if (!tplain[i])
+            if (!tplain[i]) {
                 make_tone(t, x, p[S_TONE], p[S_BUZZ], p[S_DETUNE], p[S_BREATH], p[S_BODY], p[S_ATTACK], p[S_RELEASE]);
+                buzz_heard(t, t->model, p[S_TONE], p[S_BUZZ]);
+            }
             else tone_default(t, x);
             break;
         }

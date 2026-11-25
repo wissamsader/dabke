@@ -1,0 +1,36 @@
+# BUZZ heard as buzz (0.23; the owner, 11-25: "when it's on 0 it feels more buzz and when it's on 100 it feels no buzz,
+# maybe it's the opposite"). It was not the opposite: the drive's normalising left BUZZ 100 quieter than the
+# instrument's own BUZZ (on the mijwiz some 3.4 dB on the meter, 6 dB in the output), and the low-pass after the drive
+# took most of what it added. Now a lead sound's BUZZ keeps its loudness and opens that low-pass with it: at 100 as
+# loud as at its own, and brighter. A string (buzuq, oud, qanun) as before. From the repository's root:
+#   app/build/host/dabke_host app/tests/buzz.txt OUTDIR
+# (level1000: the output's level x 1000; tone3500: the output at 3.5 kHz, dB)
+wait 900
+# the drone off (ornaments page, row 3, K1), track 1's MIJWIZ alone; the sound page (BUZZ: row 1, K4)
+tap LFO
+tap LFO
+tap LFO
+wait 30
+turn K1 -5
+wait 30
+expect ch6 0
+tap ENV
+wait 30
+expect par7 45
+key 12 down
+wait 700
+expect level1000 >500
+expect level1000 <570
+expect tone3500 <-84
+key 12 up
+wait 1500
+# ---- BUZZ 100: as loud (f4e5d47's 0.22 gave 360 here), brighter
+turn K4 60
+wait 100
+expect par7 100
+key 12 down
+wait 700
+expect level1000 >480
+expect level1000 <600
+expect tone3500 >-82
+key 12 up
