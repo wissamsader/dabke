@@ -272,8 +272,8 @@ expect seq 0
 
 # ---- a track without a lead sound picked (track 7, the claps'): the SOUND and ORNAMENTS pages show and change track
 # 7's own sound, and say so ("SOUND: TRACK 7"; 0.23, up to 0.22 track 1's, as 0.16 had the lead's there). A knob there
-# changes track 7's own sound, never track 1's; INSTRUMENT there is the claps' sound (HANDS, CROWD, ...), track 1's
-# instrument as it was; the claps' track keeps a claps sound and plays it
+# that a claps sound has not (TONE) shows "--", says why and changes nothing, track 1's as it was; INSTRUMENT there is
+# the claps' sound (HANDS, CROWD, ...), track 1's instrument as it was; the claps' track keeps a claps sound and plays it
 press SEL
 tapkey w6
 release SEL
@@ -285,13 +285,13 @@ wait 30
 listen
 where
 said SOUND: TRACK 7
-expect par6 70
-expect sndp6_6 70
+where
+said TONE --
 turn K3 -1
 wait 30
-expect par6 68
-expect sndp6_6 68
-expect esnd6_6 680
+said ONLY ON A LEAD SOUND
+expect sndp6_6 70
+expect esnd6_6 700
 expect sndp0_6 85
 expect esnd0_6 850
 turn K1 1

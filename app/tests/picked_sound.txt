@@ -4,11 +4,19 @@
 # picked showed and changed track 1's. The title and the screen reader name the picked track ("SOUND: TRACK 3").
 # INSTRUMENT there is the picked track's own sound in its family: a left hand sound stays a left hand sound, track 1's
 # instrument as it was. A lock of one of a sound's knobs holds its own track's. KEEP THE SOUND keeps a lead sound as
-# before: the picked track's, else track 1's. From the repository's root:
+# before: the picked track's, else track 1's.
+# A knob that does nothing on the picked track's sound shows "--" under its glass; turned, it says why and changes
+# nothing, and a step held locks nothing (0.23, as the home page's PLAYING row since 0.22). A lead sound: every knob its
+# own (on the drone's track, where a key moves the drone, those of its keys say so: "NOT ON THE DRONE'S TRACK"). The
+# drone, the left hand and the bass line: fixed tones, no ornaments, no DOUBLE, PICKING or VIB DELAY ("ONLY ON A LEAD
+# SOUND"); TRANSPOSE, TUNE, VIB SPEED, VIB DEPTH and BEND RANGE are track 1's ("TRACK 1'S VIBRATO MOVES IT"), on track
+# 1 its own whatever its sound; a bass sound has no vibrato; the drone's track no bend; a drum sound none of them ("ONLY
+# ON A NOTE SOUND"). The home page's PLAYING row the same. From the repository's root:
 #   app/build/host/dabke_host app/tests/picked_sound.txt OUTDIR
 # (sndpT_ID: knob ID of track T+1's own sound, in its steps; sndcT_C: its choice C; sndnT: its name; esndT_ID: knob or
-# choice ID of it as the engine has it, x 1000; lockT_S_ID: the lock on track T+1's step S of knob ID. Knobs: 6 TONE,
-# 15 VIB DEPTH; choices: 0 INSTRUMENT, 1 PLAY; the engine's 88 PLAY)
+# choice ID of it as the engine has it, x 1000; eparID: the whole instrument's (track 1's) as the engine has it, x
+# 1000; lockT_S_ID: the lock on track T+1's step S of knob ID. Knobs: 6 TONE, 15 VIB DEPTH, 30 TRANSPOSE; choices: 0
+# INSTRUMENT, 1 PLAY, 7 the drone's SOUND; the engine's 88 PLAY)
 wait 900
 listen
 expect track 1
@@ -25,7 +33,8 @@ wait 30
 expect tfam2 2
 expect tidx2 11
 said TRACK 3: LEFT HAND BRASS
-# the SOUND page is track 3's, named so on the screen and by the reader; its INSTRUMENT the left hand's BRASS
+# the SOUND page is track 3's, named so on the screen and by the reader; its INSTRUMENT the left hand's BRASS, its PLAY,
+# TONE and BUZZ a lead sound's: "--"
 tap ENV
 wait 30
 expect page 3
@@ -33,13 +42,13 @@ expect row 0
 where
 said SOUND: TRACK 3
 where
-said INSTRUMENT: INSTRUMENT BRASS
+said INSTRUMENT: INSTRUMENT BRASS, PLAY --, TONE --, BUZZ --.
 shot sound-track3.png
-# PLAY there is track 3's own: track 1's as it was
+# PLAY there is track 3's, never track 1's: on a left hand sound it says why and nothing changes
 turn K2 1
 wait 30
-expect sndc2_1 1
-expect esnd2_88 1000
+said ONLY ON A LEAD SOUND
+expect sndc2_1 0
 expect sndc0_1 0
 expect esnd0_88 0
 expect epar88 0
@@ -56,26 +65,80 @@ turn K1 -1
 wait 30
 expect tidx2 11
 expect tfam2 2
-# a knob of its sound is track 3's own (TONE); track 1's as it was
+# TONE: a lead sound's; track 3's and track 1's as they were
 turn K3 -2
 wait 30
-expect sndp2_6 66
-expect esnd2_6 660
+said ONLY ON A LEAD SOUND
+expect sndp2_6 70
+expect esnd2_6 700
 expect sndp0_6 70
 expect esnd0_6 700
-# the ORNAMENTS page: track 3's too
+# the other rows, knob by knob
+tap ENV
+wait 30
+expect row 1
+where
+said PIPES: PIPES APART --, BREATH --, BODY --, DOUBLE --.
+tap ENV
+wait 30
+expect row 2
+where
+said SHAPE: ATTACK --, RELEASE --, GLIDE --, TRANSPOSE --.
+turn K4 1
+wait 30
+said TRACK 1'S TRANSPOSE MOVES IT
+expect sndp2_30 0
+expect sndp0_30 0
+tap ENV
+wait 30
+expect row 3
+where
+said TUNE AND TOUCH: TUNE --, VEL AMOUNT 50, BEND RANGE --, PICKING --.
+turn K1 1
+wait 30
+said TRACK 1'S TUNE MOVES IT
+turn K3 1
+wait 30
+said TRACK 1'S BEND RANGE MOVES IT
+expect sndc2_9 1
+# the arpeggio's rows are the whole song's, as they were
+tap ENV
+wait 30
+expect row 4
+where
+unsaid --
+where
+said ARP: ARP ORDER UP
+# the ORNAMENTS page: track 3's too; its vibrato track 1's, its ornaments a lead sound's
 tap LFO
 wait 30
 expect page 4
+expect row 0
 where
 said ORNAMENTS: TRACK 3
+where
+said VIBRATO: VIB SPEED --, VIB DEPTH --, VIB DELAY --, ORNAMENT --.
 turn K2 3
 wait 30
-expect sndp2_15 26
+said TRACK 1'S VIBRATO MOVES IT
+expect sndp2_15 20
 expect sndp0_15 20
 expect esnd0_15 200
+turn K3 1
+wait 30
+said ONLY ON A LEAD SOUND
+tap LFO
+wait 30
+expect row 1
+where
+said ORNAMENTS: ORN SPEED --, HOW OFTEN --, TRILL TO --, PRESSURE BEND UP.
+tap LFO
+tap LFO
+tap LFO
+wait 30
+expect row 0
 
-# ---- a lock of VIB DEPTH on track 3's first step (step mode: EDIT held a second) holds track 3's own, never track 1's
+# ---- a step held (step mode: EDIT held a second): a knob that does nothing there locks nothing
 press EDIT
 wait 1100
 release EDIT
@@ -87,26 +150,232 @@ tap LFO
 wait 30
 turn K2 4
 wait 30
+said TRACK 1'S VIBRATO MOVES IT
 key w0 up
 wait 60
-expect lock2_0_15 34
+expect lock2_0_15 -999
+expect locks 0
 tap HOME
 wait 30
-tap PLAY
-wait 100
-expect esnd2_15 340
-expect esnd0_15 200
-expect epar15 200
-tap PLAY
-wait 60
-expect esnd2_15 260
 press EDIT
 wait 1100
 release EDIT
 wait 30
 expect seq 0
 
+# ---- the home page's PLAYING row, the same knobs: the same
+tap HOME
+tap HOME
+wait 30
+expect page 0
+expect row 2
+where
+said PLAYING: HOW OFTEN --, VIB DEPTH --, GLIDE --, ORNAMENT --.
+turn K2 1
+wait 30
+said TRACK 1'S VIBRATO MOVES IT
+turn K1 1
+wait 30
+said ONLY ON A LEAD SOUND
+
+# ---- track 4, the bass line's ROUND: INSTRUMENT its five (SYNTH next); no vibrato
+press SEL
+tapkey w3
+release SEL
+wait 30
+expect tfam3 3
+tap ENV
+wait 30
+expect row 4
+tap ENV
+tap ENV
+wait 30
+expect row 0
+where
+said INSTRUMENT: INSTRUMENT ROUND, PLAY --
+turn K1 1
+wait 30
+expect tfam3 3
+expect tidx3 1
+tap LFO
+wait 30
+turn K2 1
+wait 30
+said NOT ON A BASS SOUND
+expect sndp3_15 20
+
+# ---- track 2, the drone's: INSTRUMENT its sounds (ORGAN next, the DRONE row's SOUND with it); its vibrato track 1's,
+# no bend on its track (a key moves the drone)
+press SEL
+tapkey w1
+release SEL
+wait 30
+expect tfam1 1
+expect ch7 0
+tap ENV
+wait 30
+where
+said SOUND: TRACK 2
+where
+said INSTRUMENT: INSTRUMENT MIJWIZ
+turn K1 1
+wait 30
+expect tfam1 1
+expect tidx1 1
+expect ch7 1
+tap ENV
+tap ENV
+tap ENV
+wait 30
+expect row 3
+turn K3 1
+wait 30
+said NOT ON THE DRONE'S TRACK
+tap LFO
+wait 30
+turn K2 1
+wait 30
+said TRACK 1'S VIBRATO MOVES IT
+# a lead sound on the drone's track (SAZ: SELECT on the home page, past the drone's seven): its tone and vibrato its
+# own; what its keys would play (PLAY, GLIDE, DOUBLE, PICKING, the ornaments) is not there, a key moves the drone
+tap HOME
+wait 30
+expect row 2
+turn SELECT 20
+wait 30
+expect tfam1 0
+expect tidx1 8
+where
+said PLAYING: HOW OFTEN --, VIB DEPTH 20, GLIDE --, ORNAMENT --.
+turn K1 1
+wait 30
+said NOT ON THE DRONE'S TRACK
+tap ENV
+wait 30
+expect row 3
+where
+said TUNE AND TOUCH: TUNE 0 CT, VEL AMOUNT 50, BEND RANGE 1/2 TONE, PICKING --.
+tap ENV
+tap ENV
+tap ENV
+wait 30
+expect row 0
+where
+said INSTRUMENT: INSTRUMENT BUZUQ, PLAY --, TONE 90, BUZZ 55.
+turn K2 1
+wait 30
+said NOT ON THE DRONE'S TRACK
+expect sndc1_1 2
+tap ENV
+tap ENV
+tap ENV
+wait 30
+expect row 3
+tap HOME
+wait 30
+turn SELECT -20
+wait 30
+expect tfam1 1
+expect tidx1 1
+tap LFO
+wait 30
+expect row 0
+
+# ---- track 5, the kick's MACHINE: INSTRUMENT its four (BOOM next); nothing else of a sound's
+press SEL
+tapkey w4
+release SEL
+wait 30
+expect tfam4 4
+tap ENV
+wait 30
+expect row 3
+tap ENV
+tap ENV
+tap ENV
+wait 30
+expect row 0
+where
+said INSTRUMENT: INSTRUMENT MACHINE, PLAY --, TONE --, BUZZ --.
+turn K1 1
+wait 30
+expect tfam4 4
+expect tidx4 1
+tap ENV
+tap ENV
+wait 30
+expect row 2
+where
+said SHAPE: ATTACK --, RELEASE --, GLIDE --, TRANSPOSE --.
+turn K4 1
+wait 30
+said ONLY ON A NOTE SOUND
+tap LFO
+wait 30
+expect row 0
+turn K1 1
+wait 30
+said ONLY ON A NOTE SOUND
+
+# ---- track 1 with a left hand sound (SELECT: the 22 ready sounds, the drone's 7, then LEFT HAND STRINGS): its
+# TRANSPOSE, TUNE, vibrato and BEND RANGE are its own, the ones the drone, the left hand and the bass line follow; TONE
+# and the ornaments a lead sound's. The home page's VIB DEPTH its own too (0.22: "--" there)
+press SEL
+tapkey w0
+release SEL
+wait 30
+tap HOME
+wait 30
+expect page 0
+turn SELECT 35
+wait 30
+expect tfam0 2
+expect tidx0 6
+tap ENV
+wait 30
+expect row 2
+where
+said SHAPE: ATTACK --, RELEASE --, GLIDE --, TRANSPOSE 0 ST.
+turn K4 1
+wait 30
+expect sndp0_30 1
+expect esnd0_30 1000
+expect epar30 1000
+turn K4 -1
+wait 30
+expect epar30 0
+tap LFO
+wait 30
+expect row 0
+where
+said VIBRATO: VIB SPEED 5.5 HZ, VIB DEPTH 20, VIB DELAY --, ORNAMENT --.
+tap HOME
+wait 30
+expect row 2
+where
+said PLAYING: HOW OFTEN --, VIB DEPTH 20, GLIDE --, ORNAMENT --.
+turn K2 1
+wait 30
+expect sndp0_15 22
+expect epar15 220
+turn K2 -1
+wait 30
+expect epar15 200
+tap HOME
+wait 30
+expect row 0
+turn SELECT -35
+wait 30
+expect tfam0 0
+expect tidx0 0
+expect sndn0 0
+
 # ---- KEEP THE SOUND with track 3 picked keeps a lead sound as before: track 1's, named MY SOUND 1 there
+press SEL
+tapkey w2
+release SEL
+wait 30
+expect track 3
 tap SAVE
 wait 30
 expect save 1
@@ -119,15 +388,15 @@ expect sndn0 100
 expect sndn2 0
 expect tfam2 2
 
-# ---- back on track 1 the pages are track 1's own again
+# ---- back on track 1 the pages are track 1's own again, every knob its own
 press SEL
 tapkey w0
 release SEL
 wait 30
 tap ENV
 wait 30
+expect row 2
 where
 said SOUND: TRACK 1
 where
-said INSTRUMENT: INSTRUMENT MIJWIZ
-expect par6 70
+said SHAPE: ATTACK 10 MS, RELEASE 50 MS, GLIDE 30 MS, TRANSPOSE 0 ST.

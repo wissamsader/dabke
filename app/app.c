@@ -2974,18 +2974,41 @@ static void length_turn(int n)               /* LENGTH: the picked track a bar l
     trk_words(t, b);
 }
 
-static int home_na(int id)               /* the home page's third row (a lead sound's ornaments, vibrato and glide) with a
-                                          * track picked that has no lead sound: it does nothing there (0.22; up to 0.21
-                                          * it changed track 1's sound unseen) */
+/* One of a sound's knobs and choices (the SOUND page's rows 1 to 4, the ORNAMENTS page's 1 and 2, the home page's
+ * PLAYING row) on the picked track's sound, when it does nothing there: why (0.23, as the home page's PLAYING row has
+ * done since 0.22; RAGA MEOW's "--" with a reason); 0: it does. A lead sound: every one is its own; on the drone's track
+ * (track 2, its keys move the drone's note and the drone plays it) its keys' own (PLAY, GLIDE, DOUBLE, PICKING, the
+ * ornaments) say so. Any other sound: INSTRUMENT is its own sound in its family. TRANSPOSE, TUNE, VIB SPEED, VIB DEPTH
+ * and BEND RANGE are track 1's for every sound with none of its own (dabke.c: the drone, the left hand and the bass line
+ * follow them): on track 1 they count whatever its sound, elsewhere they say so (a bass sound has no vibrato; the
+ * drone's track's notes no bend; a drum sound none of them). The rest is a lead sound's alone: the drone, the left hand
+ * and the bass line have fixed tones, no PLAY, GLIDE, DOUBLE or PICKING, no ornaments, no VIB DELAY */
+static const char *snd_na(int id)
 {
-    return ui.page == PG_HOME && set.tsnd[picked()][0] != SF_LEAD &&
-           (id == P_ORNAMOUNT || id == P_VIBDEPTH || id == P_GLIDE || id == CH(C_ORN));
+    int t = picked(), f = set.tsnd[t][0], c = id >= K_CH && id < K_CH + NCH ? id - K_CH : -1;
+    if ((DAB_SK(id) < 0 && (c < 0 || sc_of(c) < 0)) || c == C_MODEL)
+        return 0;
+    if (f == SF_LEAD)
+        return t == PART_DRONE && (c == C_PLAY || id == P_GLIDE || c == C_DOUBLE || c == C_PICK || c == C_ORN ||
+                                   c == C_TRILLTO || id == P_ORNSPEED || id == P_ORNAMOUNT) ? "NOT ON THE DRONE'S TRACK" : 0;
+    if (id == P_TRANSPOSE || id == P_TUNE || id == P_VIBRATE || id == P_VIBDEPTH || c == C_BEND) {
+        if (t == PART_LEAD)
+            return 0;
+        if (SF_DRUM(f))
+            return "ONLY ON A NOTE SOUND";
+        if (c == C_BEND)
+            return t == PART_DRONE ? "NOT ON THE DRONE'S TRACK" : "TRACK 1'S BEND RANGE MOVES IT";
+        if (id == P_TRANSPOSE || id == P_TUNE)
+            return id == P_TUNE ? "TRACK 1'S TUNE MOVES IT" : "TRACK 1'S TRANSPOSE MOVES IT";
+        return f == SF_BASS ? "NOT ON A BASS SOUND" : "TRACK 1'S VIBRATO MOVES IT";
+    }
+    return "ONLY ON A LEAD SOUND";
 }
 static const char *knob_na(int id)       /* a knob that does nothing where it is now: why (RAGA MEOW's "--" with a reason,
                                           * said when it is turned); 0: it does something */
 {
-    if (home_na(id))
-        return "ONLY ON A LEAD SOUND";
+    if (snd_na(id))
+        return snd_na(id);
     switch (id) {
     case P_ECHOTIME: return set.ch[C_DSYNC] ? "DELAY SYNC SETS THE TIME" : 0;
     case K_TCHORUS: return trk_drum(picked()) ? "ONLY ON A NOTE SOUND" : 0;
@@ -3022,8 +3045,8 @@ static void knob_step(int id, int n)
         say(b);
         return;
     }
-    if (knob_na(id) && (!step_held() || home_na(id))) {   /* (it does nothing here: said why, nothing changes; the home
-                                              * page's third row, a step held: no lock either, it would hold track 1's) */
+    if (knob_na(id) && (!step_held() || snd_na(id))) {   /* (it does nothing here: said why, nothing changes; one of a
+                                              * sound's, a step held: no lock either, it would hold nothing heard) */
         if (step_held())
             ui.wused |= (uint16_t)(1u << ui.skey);
         say(knob_na(id));

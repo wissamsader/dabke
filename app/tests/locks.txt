@@ -10,8 +10,7 @@
 # the locks in all, track T+1's; lk_atID: the lock holding knob ID now, its value (-999: none: its normal value);
 # eparID: knob ID as the engine has it now, x 1000; knobs: 51 track 5's filter (x 0.02), 67 its delay send (x 0.01),
 # 83 its reverb send (x 0.01), 75 its pitch (x 0.25 semitone), 43 its level (x 0.01), 22 the reverb, 14 and 15 the
-# vibrato's speed and depth (esndT_ID: of track T+1's own sound, x 1000); mid_keyN: key N's light at the second level, a
-# locked step)
+# vibrato's speed and depth; mid_keyN: key N's light at the second level, a locked step)
 wait 900
 # (every track's DELAY SEND and the DELAY as 0.21 started them: what follows counts from them)
 sends021
@@ -170,8 +169,9 @@ wait 30
 expect par51 0
 expect lock4_4_51 -20
 
-# ---- the knobs of the page on screen: the reverb (the effects page's first row, K4), the vibrato's speed and depth
-# (the ornaments page's, K1 and K2): held step 9
+# ---- the knobs of the page on screen: the reverb (the effects page's first row, K4), held step 9. The ornaments page's
+# vibrato speed and depth (K1, K2) are a note sound's: on the kick's track they show "--", and turned with a step held
+# they say why and lock nothing (0.23, the pages the picked track's; 0.22 locked them, holding track 1's)
 tap FX
 wait 30
 expect page 2
@@ -190,22 +190,28 @@ expect page 4
 expect row 0
 key w8 down
 wait 30
+listen
 turn K1 5
 turn K2 5
 wait 30
-expect lock4_8_14 60
-expect lock4_8_15 30
+said ONLY ON A NOTE SOUND
+expect lock4_8_14 -999
+expect lock4_8_15 -999
 expect par14 55
 expect par15 20
-# a control that cannot be locked says so once, in plain words, and nothing else happens: the ornament (K4, a choice)
+# a control that cannot be locked says so once, in plain words, and nothing else happens: PRESSURE (the second row's
+# K4, a choice)
+tap LFO
+wait 30
+expect row 1
 listen
 turn K4 -1
 wait 30
-expect ch3 6
-said ORNAMENT CANNOT BE LOCKED TO A STEP
+expect ch11 1
+said PRESSURE CANNOT BE LOCKED TO A STEP
 turn K4 -1
 wait 30
-expect ch3 6
+expect ch11 1
 unsaid CANNOT
 key w8 up
 wait 30
@@ -243,21 +249,17 @@ expect lock4_8_127 -999
 key w8 up
 wait 60
 expect trig4_8 1
-expect locks 8
-# they play: from step 9 (857 ms) to step 13. The vibrato's are track 5's own sound's (0.23: the ORNAMENTS page shows
-# the picked track's; up to 0.22 a track without a lead sound locked track 1's): track 1's as it was
+expect locks 6
+# they play: from step 9 (857 ms) to step 13; the vibrato, never locked, as it was
 tap PLAY
 wait 700
 expect epar22 250
 wait 300
 expect epar22 350
-expect esnd4_14 6000
-expect esnd4_15 300
 expect epar14 5500
 expect epar15 200
 wait 420
 expect epar22 250
-expect esnd4_14 5500
 tap PLAY
 wait 60
 
