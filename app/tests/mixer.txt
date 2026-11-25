@@ -159,15 +159,13 @@ expect bfx 1
 turn K2 1
 wait 50
 expect bfx 0
-# the EFFECTS page's track rows: the background's (its sends, every drum track's, moved together; its tone)
+# the EFFECTS page's track rows (its first two since 0.23): the background's (its sends, every drum track's, moved
+# together; its tone)
 tap FX
 wait 50
-tap FX
-tap FX
-tap FX
-wait 50
-expect row 3
-said EFFECTS: BACKGROUND SENDS
+expect row 0
+where
+said BACKGROUND SENDS: DELAY SEND 30
 turn K1 5
 wait 50
 said BACKGROUND DELAY SEND 40
@@ -193,7 +191,7 @@ release SEL
 wait 50
 expect fx_bg 0
 expect track 3
-expect row 4
+expect row 1
 turn K2 3
 wait 50
 said TRACK 3: BASS MORE 12

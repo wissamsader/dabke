@@ -227,10 +227,10 @@ listen
 # its pitch (the TONE row, K3): three semitones down; PITCH STEPS MICRO (the EDIT page, K4): a quarter tone a click, and
 # FULL again
 tap FX
-turn SELECT 4
+turn SELECT 1
 wait 30
 expect page 2
-expect row 4
+expect row 1
 turn K3 -3
 wait 30
 expect par75 -12
@@ -285,10 +285,10 @@ expect ch39 0
 # now, the MIDImix's master is the whole level): at 97 and up, a control turned sets its top
 tap FX
 wait 30
-expect row 4
+expect row 1
 turn SELECT -1
 wait 30
-expect row 3
+expect row 0
 turn K1 -5
 wait 30
 expect par67 20

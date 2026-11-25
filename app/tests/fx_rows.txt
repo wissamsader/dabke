@@ -1,0 +1,120 @@
+# The EFFECTS page puts the picked track's own rows first, its SENDS then its TONE, then the song's, every track's:
+# ALL TRACKS DELAY AND REVERB, ALL TRACKS WEDDING PA, ALL TRACKS TAPE, and the MASTER EQ last (0.23; the owner, 11-25:
+# "If I select track one, the FX, the envelope, the LFO should be for track one, and if I select track two it should be
+# for track two". Up to 0.22 the song's three came first, the track's after them). The first time the page opens it
+# shows the track's SENDS; after that the row it showed last. SEL held and the ninth white key gives the track rows to
+# the background, as before. The titles on the screen and from the reader. From the repository's root:
+#   app/build/host/dabke_host app/tests/fx_rows.txt OUTDIR
+# (par19 DELAY MIX, par25 WEDDING PA, par63 track 1's DELAY SEND)
+wait 900
+listen
+expect track 1
+# ---- the first time: the picked track's SENDS
+tap FX
+wait 60
+expect page 2
+expect row 0
+said EFFECTS
+where
+said TRACK 1 SENDS: DELAY SEND 0, REVERB SEND 40, SPACE 20, CHORUS 0.
+shot fx-sends.png
+turn K1 5
+wait 30
+expect par63 10
+# ---- FX again: its TONE, then every track's three, the MASTER EQ, and round to the SENDS
+tap FX
+wait 60
+expect row 1
+said EFFECTS: TRACK 1 TONE
+tap FX
+wait 60
+expect row 2
+said EFFECTS: ALL TRACKS DELAY AND REVERB
+shot fx-all-delay.png
+where
+said ALL TRACKS DELAY AND REVERB: DELAY TIME 300 MS, REPEATS 45, DELAY MIX 30, REVERB MIX 60.
+turn K3 5
+wait 30
+expect par19 40
+tap FX
+wait 60
+expect row 3
+said EFFECTS: ALL TRACKS WEDDING PA
+shot fx-all-pa.png
+turn K3 5
+wait 30
+expect par25 10
+# FX held a second: the row back to its starts, named as it is
+press FX
+wait 1100
+release FX
+wait 60
+said ALL TRACKS WEDDING PA RESET
+expect par25 0
+expect row 3
+tap FX
+wait 60
+expect row 4
+said EFFECTS: ALL TRACKS TAPE
+shot fx-all-tape.png
+tap FX
+wait 60
+expect row 5
+said EFFECTS: MASTER EQ
+tap FX
+wait 60
+expect row 0
+said EFFECTS: TRACK 1 SENDS
+# ---- after that it opens on the row it showed last
+tap FX
+tap FX
+wait 60
+expect row 2
+tap HOME
+wait 60
+expect page 0
+tap FX
+wait 60
+expect page 2
+expect row 2
+# ---- track 3 picked: its own rows, the song's the same for every track
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect track 3
+where
+said ALL TRACKS DELAY AND REVERB: DELAY TIME 300 MS, REPEATS 45, DELAY MIX 40, REVERB MIX 60.
+turn SELECT -2
+wait 60
+expect row 0
+said EFFECTS: TRACK 3 SENDS
+# ---- the background (SEL held and the ninth white key): the track rows are its own
+press SEL
+tapkey w8
+release SEL
+wait 60
+expect fx_bg 1
+where
+said BACKGROUND SENDS:
+tap FX
+wait 60
+expect row 1
+said EFFECTS: BACKGROUND TONE
+tap FX
+wait 60
+said EFFECTS: ALL TRACKS DELAY AND REVERB
+# ---- a power cycle: the first time again, the SENDS
+press SEL
+tapkey w0
+release SEL
+wait 6000
+expect dirty 0
+reboot
+wait 900
+tap FX
+wait 60
+expect page 2
+expect row 0
+where
+said TRACK 1 SENDS: DELAY SEND 10

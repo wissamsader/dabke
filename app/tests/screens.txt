@@ -169,13 +169,15 @@ wait 300
 # picked track's, LEFT KEYS on BASS or not)
 expect trig0_2 1
 shot step-lead-chord.png
-# the effects page in step mode (its first row), the picked track's steps under the knobs (its locks marked, the step
-# playing, the step held), the bar shown. A step held there: its locks named in the top line, over whatever was said a
-# moment ago (here the tempo); the reverb locked (K4)
+# the effects page in step mode (its third row since 0.23, every track's DELAY AND REVERB: SELECT two on), the picked
+# track's steps under the knobs (its locks marked, the step playing, the step held), the bar shown. A step held there:
+# its locks named in the top line, over whatever was said a moment ago (here the tempo); the reverb locked (K4)
 tap FX
+wait 30
+turn SELECT 2
 wait 1500
 expect page 2
-expect row 0
+expect row 2
 shot fx-steps.png
 turn ALGO 1
 wait 30
@@ -189,6 +191,9 @@ shot fx-step-held.png
 key w4 up
 turn ALGO -1
 wait 60
+turn SELECT -2
+wait 30
+expect row 0
 tap HOME
 press EDIT
 wait 1100
@@ -252,9 +257,10 @@ tapkey w0
 release SEL
 wait 30
 expect track 1
-# every row of the knob pages (each page's button again: its next row). The EFFECTS page's six rows (its own three,
-# track 1's SENDS and TONE, the MASTER EQ), then the TONE row (SELECT back one) with tracks 2 to 8 picked in turn (SEL
-# held and a white key, on this page too): each track's FILTER, BASS, PITCH and LEVEL, where 0.19's mixer rows had them
+# every row of the knob pages (each page's button again: its next row). The EFFECTS page's six rows (track 1's SENDS
+# and TONE first since 0.23, then every track's three, the MASTER EQ), then the TONE row (SELECT two on, round) with
+# tracks 2 to 8 picked in turn (SEL held and a white key, on this page too): each track's FILTER, BASS, PITCH and
+# LEVEL, where 0.19's mixer rows had them
 tap ENV
 wait 300
 shot sound-1.png
@@ -290,12 +296,12 @@ tap FX
 wait 300
 expect row 5
 shot fx-6.png
-turn SELECT -1
+turn SELECT 2
 press SEL
 tapkey w1
 release SEL
 wait 300
-expect row 4
+expect row 1
 expect track 2
 shot fx-7.png
 press SEL

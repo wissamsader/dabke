@@ -358,7 +358,7 @@ expect par25 0
 # its own sound as it is, settings and name: SAZ on track 2 (its tone turned down), BUZUQ TREMOLO on track 3 (its
 # vibrato deeper, kept as MY SOUND 1), MY SOUND 1 on track 5, the claps on track 7. First another ready sound on track
 # 1, CASSETTE MIJWIZ (made with the wobble, tape age and hiss): the tape stays off. Then the WOBBLE turned up by hand
-# (EFFECTS, row 3, K1): MY SOUND 1, kept with none, leaves it there
+# (EFFECTS, row 5 since 0.23, K1): MY SOUND 1, kept with none, leaves it there
 press SEL
 tapkey w0
 release SEL
@@ -376,9 +376,11 @@ expect par22 25
 tap FX
 tap FX
 tap FX
+tap FX
+tap FX
 wait 30
 expect page 2
-expect row 2
+expect row 4
 turn K1 4
 wait 30
 expect par27 8

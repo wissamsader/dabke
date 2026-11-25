@@ -203,10 +203,16 @@ wait 30
 release SEL
 wait 50
 
-# ---- FX: the EFFECTS page; again, its next row when let go; held a second, the row shown back to its starts
+# ---- FX: the EFFECTS page (the picked track's rows first since 0.23, then the song's: SELECT to its delay and
+# reverb); again, its next row when let go; held a second, the row shown back to its starts
 tap FX
 wait 50
 expect page 2
+expect row 0
+turn SELECT 2
+wait 50
+expect row 2
+said EFFECTS: ALL TRACKS DELAY AND REVERB
 # (K3 DELAY MIX, K4 REVERB MIX: 0.22, as RAGA MEOW's DELAY row has them)
 turn K3 5
 turn K4 -5
@@ -215,12 +221,12 @@ expect par19 10
 expect par22 15
 press FX
 wait 400
-expect row 0
+expect row 2
 wait 700
-said DELAY AND REVERB RESET
+said ALL TRACKS DELAY AND REVERB RESET
 release FX
 wait 50
-expect row 0
+expect row 2
 # (the DELAY as it starts: 30 since 0.22; the REVERB MIX 60 since 0.22, each track's REVERB SEND lower)
 expect par19 30
 expect par22 60
@@ -228,13 +234,14 @@ press FX
 wait 300
 release FX
 wait 50
-expect row 1
-said EFFECTS: WEDDING PA
-# the picked track's SENDS (row 4): reset to its starts too, its CHORUS (K4, 0.21) none again
+expect row 3
+said EFFECTS: ALL TRACKS WEDDING PA
+# the picked track's SENDS (row 1): reset to its starts too, its CHORUS (K4, 0.21) none again
+tap FX
 tap FX
 tap FX
 wait 50
-expect row 3
+expect row 0
 said EFFECTS: TRACK 1 SENDS
 turn K1 -10
 wait 50
@@ -561,8 +568,8 @@ expect frozen 0
 
 # ---- step mode (EDIT held a second): a step held while the home row's CHORUS turns (0.21: where SPACE was), or the
 # MIDImix's bottom knob (its CHORUS): it cannot be locked (said), nothing locked, the chorus as it was. The EFFECTS
-# page's SPACE (its SENDS row, K3) with a step held locks both sends there; the step's locks removed by EDIT with the
-# step held
+# page's SPACE (its SENDS row, K3; its first row since 0.23) with a step held locks both sends there; the step's locks
+# removed by EDIT with the step held
 settle
 wait 100
 press EDIT
@@ -596,10 +603,8 @@ tap FX
 wait 50
 expect page 2
 expect row 0
-turn SELECT 3
-wait 50
-expect row 3
-said EFFECTS: TRACK 3 SENDS
+where
+said TRACK 3 SENDS: DELAY SEND
 key w2 down
 wait 250
 turn K3 -5

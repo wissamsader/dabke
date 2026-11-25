@@ -22,15 +22,14 @@ expect epar82 0
 expect epar83 120
 expect epar86 120
 listen
-# ---- track 1's SENDS (EFFECTS, row 4): its REVERB SEND up, FX held a second: 40 again, the others as they were
-tap FX
-tap FX
-tap FX
+# ---- track 1's SENDS (EFFECTS, row 1 since 0.23): its REVERB SEND up, FX held a second: 40 again, the others as
+# they were
 tap FX
 wait 50
 expect page 2
-expect row 3
-said EFFECTS: TRACK 1 SENDS
+expect row 0
+where
+said TRACK 1 SENDS: DELAY SEND
 turn K2 10
 wait 50
 expect par79 >40
@@ -64,12 +63,11 @@ press SEL
 tapkey w0
 release SEL
 wait 50
-# ---- the DELAY AND REVERB row (row 1): the REVERB MIX down, FX held a second: 60 again
-tap FX
+# ---- the DELAY AND REVERB row (row 3 since 0.23, every track's): the REVERB MIX down, FX held a second: 60 again
 tap FX
 tap FX
 wait 50
-expect row 0
+expect row 2
 turn K4 -10
 wait 50
 expect par22 <60
@@ -77,7 +75,7 @@ press FX
 wait 1100
 release FX
 wait 50
-said DELAY AND REVERB RESET
+said ALL TRACKS DELAY AND REVERB RESET
 expect par22 60
 expect epar22 600
 # ---- a record keeps its own: 0.21's starts (as sends021 sets them), saved, and after a power cycle as they were

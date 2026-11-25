@@ -311,24 +311,25 @@ turn SELECT 1
 wait 30
 expect row 0
 
-# FX: the effects; row 2, K3: the wedding PA
+# FX: the effects, the picked track's rows first (0.23; up to 0.22 the song's); row 4, K3: the wedding PA, every
+# track's (SELECT: the rows)
 tap FX
 wait 30
 expect page 2
 expect row 0
-tap FX
+turn SELECT 3
 wait 30
-expect row 1
+expect row 3
 turn K3 5
 wait 30
 expect par25 10
 turn K3 -5
 wait 30
-# the picked track's TONE (row 5, SELECT: the rows), track 1's: K1 its filter, K2 its bass (0.19's mixer rows on this
-# page, a part a row, are gone: each track's filter, bass and level are here, its MUTE on the MIXER)
-turn SELECT 3
+# the picked track's TONE (row 2), track 1's: K1 its filter, K2 its bass (0.19's mixer rows on this page, a part a
+# row, are gone: each track's filter, bass and level are here, its MUTE on the MIXER)
+turn SELECT -2
 wait 30
-expect row 4
+expect row 1
 turn K1 -3
 wait 30
 expect par47 -6
@@ -353,10 +354,10 @@ wait 30
 expect mute 0
 tap FX
 wait 30
-expect row 4
-turn SELECT -3
-wait 30
 expect row 1
+turn SELECT 2
+wait 30
+expect row 3
 
 # LFO: the ornaments; K4 the ornament (from AUTO down to SHAKE)
 tap LFO

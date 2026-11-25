@@ -36,7 +36,7 @@ expect trig4_4 1
 # ---- a step held (step 5: a hit there) and the strip's knobs turned (the step view: K1 pitch, K2 filter, K4 level;
 # K3, its CHORUS since 0.21, is a note sound's: on the kick it says so, nothing locked): each locked on that step, from
 # its normal value; the knobs themselves stay as they were. SPACE (its two sends together), on the EFFECTS page's SENDS
-# row since 0.21 (K3), turned there with the step held: both sends locked
+# row since 0.21 (K3; its first row since 0.23), turned there with the step held: both sends locked
 key w4 down
 wait 30
 expect sstep 4
@@ -52,19 +52,14 @@ expect locks 1
 expect tchorus4 0
 tap FX
 wait 30
-turn SELECT 3
-wait 30
 expect page 2
-expect row 3
+expect row 0
 turn K3 5
 wait 30
 expect lock4_4_67 40
 expect lock4_4_83 40
 expect par67 30
 expect par83 30
-turn SELECT -3
-wait 30
-expect row 0
 tap HOME
 wait 30
 expect page 0
@@ -169,13 +164,16 @@ wait 30
 expect par51 0
 expect lock4_4_51 -20
 
-# ---- the knobs of the page on screen: the reverb (the effects page's first row, K4), held step 9. The ornaments page's
+# ---- the knobs of the page on screen: the reverb (the effects page's third row, K4), held step 9. The ornaments page's
 # vibrato speed and depth (K1, K2) are a note sound's: on the kick's track they show "--", and turned with a step held
 # they say why and lock nothing (0.23, the pages the picked track's; 0.22 locked them, holding track 1's)
 tap FX
 wait 30
 expect page 2
 expect row 0
+turn SELECT 2
+wait 30
+expect row 2
 key w8 down
 wait 30
 turn K4 5

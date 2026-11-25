@@ -289,11 +289,15 @@ enum { PG_HOME, PG_SEL, PG_FX, PG_ENV, PG_LFO, PG_GLO, PG_EDIT, NPG };
 static const char *const PAGE_TITLE[NPG] = {"HOME", "MAQAM", "EFFECTS", "SOUND", "ORNAMENTS", "RHYTHM", "EDIT"};
 /* Every page has rows of four knobs (RAGA MEOW's way, fm1-organ/LOGIC.md version 2): its button again shows the next
  * row, K1 to K4 turn the row shown. The home page's rows are the picked track's (its strip as the MIDImix has it
- * first: PITCH, FILTER, CHORUS, LEVEL). The EFFECTS page: its own three, then the picked track's two (SENDS with its
- * CHORUS, TONE: the background's when SEL held and the ninth white key picked it), its last the MASTER EQ. The EDIT
- * page: the steps, the scene, its last the MIXER */
+ * first: PITCH, FILTER, CHORUS, LEVEL). The EFFECTS page: the picked track's two first (SENDS with its CHORUS, TONE:
+ * the background's when SEL held and the ninth white key picked it), then the song's three, every track's (0.23; the
+ * owner, 11-25: "If I select track one, the FX, the envelope, the LFO should be for track one"; up to 0.22 the song's
+ * came first), its last the MASTER EQ. The EDIT page: the steps, the scene, its last the MIXER */
 #define MAXROWS 8
-#define FX_TRK_ROW 3                     /* the EFFECTS page's rows from here: the picked track's SENDS and TONE */
+#define FX_TRK_ROW 0                     /* the EFFECTS page's rows from here: the picked track's SENDS and TONE */
+#define FX_DELAY_ROW 2                   /* then the song's: the delay and the reverb, */
+#define FX_PA_ROW 3                      /* the wedding PA, */
+#define FX_TAPE_ROW 4                    /* the tape */
 #define FX_EQ_ROW 5                      /* its last: the MASTER EQ */
 #define MIX_ROW 2                        /* the EDIT page's last: the MIXER */
 static const uint8_t PAGE_ROWS[NPG] = {3, 2, 6, 6, 4, 8, 3};
@@ -301,8 +305,9 @@ static const uint8_t ROWS[NPG][MAXROWS][4] = {
     [PG_HOME] = {{K_TPITCH, K_TFILT, K_TCHORUS, K_TVOL}, {K_TSEND, K_TRSEND, K_TBASS, K_TSOUND},
                  {P_ORNAMOUNT, P_VIBDEPTH, P_GLIDE, CH(C_ORN)}},
     [PG_SEL] = {{CH(C_MAQAM), CH(C_ROOT), K_QDEPTH, CH(C_PSTEPS)}, {K_NOTE, K_CENTS, CH(C_TOUCH), CH(C_USB)}},
-    [PG_FX] = {{P_ECHOTIME, P_ECHOFB, P_ECHO, P_REVERB}, {P_DRIVE, P_CHORUS, P_PA, P_BRIGHT}, {P_WOW, P_AGE, P_HISS, CH(C_DSYNC)},
-               {K_TSEND, K_TRSEND, K_TSPACE, K_TCHORUS}, {K_TFILT, K_TBASS, K_TPITCH, K_TVOL}, {K_EQLOW, K_EQMID, K_EQHIGH, K_NONE}},
+    [PG_FX] = {{K_TSEND, K_TRSEND, K_TSPACE, K_TCHORUS}, {K_TFILT, K_TBASS, K_TPITCH, K_TVOL},
+               {P_ECHOTIME, P_ECHOFB, P_ECHO, P_REVERB}, {P_DRIVE, P_CHORUS, P_PA, P_BRIGHT}, {P_WOW, P_AGE, P_HISS, CH(C_DSYNC)},
+               {K_EQLOW, K_EQMID, K_EQHIGH, K_NONE}},
     [PG_ENV] = {{CH(C_MODEL), CH(C_PLAY), P_TONE, P_BUZZ}, {P_DETUNE, P_BREATH, P_BODY, CH(C_DOUBLE)},
                 {P_ATTACK, P_RELEASE, P_GLIDE, P_TRANSPOSE}, {P_TUNE, P_VELAMT, CH(C_BEND), CH(C_PICK)},
                 {CH(C_ARPMODE), CH(C_ARPRATE), CH(C_ARPOCT), P_ARPGATE}, {CH(C_ARPPAT), CH(C_ARPREP), CH(C_ARPSWING), CH(C_ARPLATCH)}},
@@ -317,7 +322,7 @@ static const uint8_t ROWS[NPG][MAXROWS][4] = {
 static const char *const ROW_NAME[NPG][MAXROWS] = {
     [PG_HOME] = {"TRACK", "MIX", "PLAYING"},
     [PG_SEL] = {"MAQAM", "TUNING"},
-    [PG_FX] = {"DELAY AND REVERB", "WEDDING PA", "TAPE", "SENDS", "TONE", "MASTER EQ"},
+    [PG_FX] = {"SENDS", "TONE", "ALL TRACKS DELAY AND REVERB", "ALL TRACKS WEDDING PA", "ALL TRACKS TAPE", "MASTER EQ"},
     [PG_ENV] = {"INSTRUMENT", "PIPES", "SHAPE", "TUNE AND TOUCH", "ARP", "ARP RHYTHM"},
     [PG_LFO] = {"VIBRATO", "ORNAMENTS", "DRONE", "SETTINGS"},
     [PG_GLO] = {"FEEL", "ADD", "FILLS", "LEFT HAND", "SOUNDS", "ONE DRUM", "KIT", "DRUM LEVELS"},
@@ -6486,7 +6491,7 @@ static void fx_space(void)               /* the hall, taller as REVERB grows; hi
         fig(x, 134.0f - (float)k * 4.0f, s, 1.0f);
         fig_fade = 0.0f;
     }
-    if (r == 1) {                        /* (the WEDDING PA row: its four) */
+    if (r == FX_PA_ROW) {                /* (the WEDDING PA row: its four) */
         b[0] = 0;
         text_cat(b, "DRIVE ");
         int_text(set.par[P_DRIVE], v);
@@ -6610,7 +6615,7 @@ static void pic_fx(void)
         pic_knobs(PG_FX);
     else if (r >= FX_TRK_ROW && r < FX_TRK_ROW + 2 && !ui.fx_bg)
         fx_track();
-    else if (r == 2)
+    else if (r == FX_TAPE_ROW)
         fx_tape();
     else
         fx_space();
