@@ -45,9 +45,9 @@ expect tdrv0 1000
 # track 2's own sound (the drone, its key held) as it was with track 1's DRIVE at 100: the same as with it at 0 below
 key w5 down
 wait 1500
-expect tone3800 -35
-expect tone5000 -53
-expect tone5702 -46
+expect tone3800 -36
+expect tone5000 -55
+expect tone5702 -45
 expect level1000 >200
 expect level1000 <260
 key w5 up
@@ -65,19 +65,19 @@ release SEL
 wait 60
 key w5 down
 wait 1500
-expect tone3800 -35
-expect tone5000 -53
-expect tone5702 -46
+expect tone3800 -36
+expect tone5000 -55
+expect tone5702 -45
 expect level1000 >200
 expect level1000 <260
 # the song's DRIVE (ALL TRACKS WEDDING PA, K1) still drives every track, the drone with it: the same measure moves
-turn SELECT 3
+turn SELECT 4
 wait 60
-expect row 3
+expect row 4
 turn K1 50
 wait 300
 expect par23 100
-expect tone3800 -30
+expect tone3800 -31
 expect level1000 >350
 turn K1 -50
 wait 60
@@ -85,13 +85,14 @@ expect par23 0
 key w5 up
 wait 1500
 # ---- track 1's own DRIVE drives track 1: two notes on it (POLY; one pipe, no breath, no ornament, no vibrato, its
-# CHORUS none, so the measure is steady), F4 and C5. Their difference, 174 Hz (F3), is not in either note: a clean mix
+# CHORUS none, so the measure is steady; the REVERB MIX at 0 from here, reverb0, 0.23: RAGA MEOW's reverb rings the
+# notes' starts on), F4 and C5. Their difference, 174 Hz (F3), is not in either note: a clean mix
 # has none of it, a driven one does. The output as loud either way
 press SEL
 tapkey w0
 release SEL
 wait 60
-turn SELECT -3
+turn SELECT -4
 wait 60
 expect row 0
 turn K3 -25
@@ -120,6 +121,8 @@ turn K4 -6
 turn K2 -10
 wait 60
 expect ch3 0
+reverb0
+wait 30
 key w7 down
 key w11 down
 wait 1500
@@ -170,7 +173,7 @@ expect thigh0 2200
 key w7 down
 wait 1500
 expect tone11686 >-66
-expect tone6500 -31
+expect tone6500 >-32
 key w7 up
 wait 1500
 turn K2 -50

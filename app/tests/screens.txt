@@ -294,8 +294,11 @@ wait 300
 shot fx-5.png
 tap FX
 wait 300
-expect row 5
 shot fx-6.png
+tap FX
+wait 300
+expect row 6
+shot fx-7.png
 turn SELECT 2
 press SEL
 tapkey w1

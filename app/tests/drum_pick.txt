@@ -1,0 +1,123 @@
+# The EDIT page's DRUM (its first row, K3) on a drum sound's track (0.23; the owner, 11-25, on track 6: "When I press
+# Edit and I choose the drum ... stick, dum, tek, nothing changed"). Turned, it plays the drum it lands on, once, as a
+# drum machine's instrument picked; in step mode the white keys light that drum's steps alone (up to 0.22 every drum's
+# together, so turning it changed nothing that could be seen or heard), the one a tap adds or takes away. A drum added
+# to a step another drum has keeps the step's locks, and a tap takes away only the picked drum there; the step's last
+# hit taken away takes its locks with it. From the
+# repository's root:
+#   app/build/host/dabke_host app/tests/drum_pick.txt OUTDIR
+# (hitsN: drum N's hits so far, 0 dum, 1 tek, 5 stick; lit_keys: the key lights, a bit a key; tpatT_L_S: track T+1's
+# step S, lane L (its drums in turn: 0 dum, 1 tek, 2 ka, 3 slap, 4 tabl, 5 stick, 6 daf); locks: the locks in all;
+# lockT_S_ID: track T+1's lock on step S of knob ID (52: track 6's CUTOFF, x 0.02); hisT: the track's steps its own)
+wait 900
+expect running 0
+listen
+# ---- track 6 (the darbuka) picked, the EDIT page: DRUM turned plays each drum it lands on
+press SEL
+tapkey w5
+release SEL
+wait 60
+expect track 6
+tap EDIT
+wait 60
+expect page 6
+expect row 0
+expect hits0 0
+expect hits1 0
+expect hits5 0
+turn K3 1
+wait 60
+said TRACK 6: A TAP ADDS TEK
+expect hits1 1
+expect hits0 0
+turn K3 4
+wait 60
+said TRACK 6: A TAP ADDS STICK
+expect hits5 1
+turn K3 -5
+wait 60
+said TRACK 6: A TAP ADDS DUM
+expect hits0 1
+# ---- step mode: the keys light the dums of the rhythm's own steps (keys 0, 6, 9, 14, 19, 23: steps 1, 4, 6, 9, 12,
+# 14); TEK picked, its teks instead (keys 4, 11, 18, 24: steps 3, 7, 11, 15). Up to 0.22 both: 26 lit
+press EDIT
+wait 1100
+release EDIT
+wait 60
+expect seq 1
+expect track 6
+expect lit_keys 8929857
+tap EDIT
+wait 60
+expect page 6
+turn K3 1
+wait 60
+said TRACK 6: A TAP ADDS TEK
+expect hits1 3
+expect lit_keys 17041424
+# ---- a lock on step 1 (a dum, no tek): its CUTOFF, the step held while K2 turns on the step view
+tap HOME
+wait 60
+key w0 down
+wait 30
+turn K2 -5
+wait 30
+key w0 up
+wait 60
+expect lock5_0_52 -10
+expect locks 1
+expect mid_keys 1
+expect his5 0
+expect lit_keys 17041424
+# ---- tapped: a tek added beside the dum (the rhythm's step 1 has a dum and a tabl), the lock kept (the key at the
+# second level, a lock there: not lit) (the track's steps its own now)
+tapkey w0
+wait 60
+expect his5 1
+expect tpat5_1_0 2
+expect tpat5_0_0 2
+expect tpat5_4_0 2
+expect locks 1
+expect lock5_0_52 -10
+# ---- tapped again: the tek goes, the dum, the tabl and the lock stay (up to 0.22 a tap took every hit on the step)
+tapkey w0
+wait 60
+expect tpat5_1_0 0
+expect tpat5_0_0 2
+expect tpat5_4_0 2
+expect locks 1
+# ---- DUM picked again: its steps lit (step 1 at the lock's level). Tapped: the dum goes, the tabl and the lock stay
+tap EDIT
+wait 60
+turn K3 -1
+wait 60
+said TRACK 6: A TAP ADDS DUM
+expect hits0 2
+tap HOME
+wait 60
+expect lit_keys 8929856
+tapkey w0
+wait 60
+expect tpat5_0_0 0
+expect tpat5_4_0 2
+expect locks 1
+# ---- TABL picked: the step's last hit goes, its lock with it; tapped again, the tabl alone there, lit
+tap EDIT
+wait 60
+turn K3 4
+wait 60
+said TRACK 6: A TAP ADDS TABL
+tap HOME
+wait 60
+tapkey w0
+wait 60
+expect tpat5_4_0 0
+expect tpat5_0_0 0
+expect locks 0
+expect lit_key0 0
+tapkey w0
+wait 60
+expect tpat5_4_0 2
+expect tpat5_0_0 0
+expect tpat5_1_0 0
+expect lit_key0 1

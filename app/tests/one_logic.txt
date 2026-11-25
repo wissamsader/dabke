@@ -235,8 +235,9 @@ wait 300
 release FX
 wait 50
 expect row 3
-said EFFECTS: ALL TRACKS WEDDING PA
+said EFFECTS: ALL TRACKS REVERB
 # the picked track's SENDS (row 1): reset to its starts too, its CHORUS (K4, 0.21) none again
+tap FX
 tap FX
 tap FX
 tap FX

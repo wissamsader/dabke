@@ -12,6 +12,8 @@
 # recording passes. (Up to 0.19: top knob the effect, bottom the pitch, SOLO was HOLD, REC ARM recorded and picked its
 # track, BANK the rhythms, both together cleared the top sound, the master fader was the scene fader.)
 #   app/build/host/dabke_host app/tests/midimix.txt OUTDIR
+# (reverb0, from the left hand's PITCH on: the REVERB MIX at 0, 0.23: RAGA MEOW's reverb rings the note's old pitch on
+# under the measure)
 wait 900
 expect track 1
 expect mix_lvl 100
@@ -874,6 +876,8 @@ tapkey w2
 release SEL
 wait 30
 expect track 3
+reverb0
+wait 30
 key 9 down
 wait 400
 expect pitch_x10 >2900

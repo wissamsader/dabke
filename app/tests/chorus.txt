@@ -5,7 +5,10 @@
 # chorus-*.wav). From the repository's root:
 #   app/build/host/dabke_host app/tests/chorus.txt OUTDIR
 # (side_mid: the output's last 186 ms, its sides (left less right) against its middle, x 1000; 0: mono)
+# (reverb0: the REVERB MIX at 0, 0.23: what is measured here is the notes, not RAGA MEOW's reverb ringing on)
 wait 900
+reverb0
+wait 30
 expect track 1
 # the lead on the ORGAN (an even sound to measure), POLY (sound page, row 1, K1 and K2); the automatic ornaments off
 # (ornaments page, row 1, K4), the drone off (row 3, K1)

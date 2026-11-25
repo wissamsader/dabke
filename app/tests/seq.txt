@@ -157,8 +157,8 @@ wait 60
 expect running 0
 
 # ---- several drums on a track: the darbuka and tabl (track 6). The black keys play its drums (its second: the tek)
-# and choose what a tap adds; every step of this rhythm has something, so a first tap takes it away and a second adds
-# the tek
+# and choose what a tap adds or takes away, that drum alone (0.23; up to 0.22 a tap on a step took every hit there):
+# the rhythm's step 2 has a soft ka; a tap adds the tek beside it, a second takes the tek away, the ka staying
 press SEL
 tapkey w5
 release SEL
@@ -170,14 +170,17 @@ tapkey b1
 wait 60
 expect hits1 5
 expect his5 0
+expect trig5_1 2
 tapkey w1
 wait 60
 expect his5 1
-expect trig5_1 0
+expect tpat5_1_1 2
+expect tpat5_2_1 1
 tapkey w1
 wait 60
-expect tpat5_1_1 2
-expect tpat5_2_1 0
+expect tpat5_1_1 0
+expect tpat5_2_1 1
+expect trig5_1 1
 # a white key held and a black key pressed: that black key's drum (the first: the dum) is that step's, alone; the
 # hold is no tap
 key w3 down
@@ -189,18 +192,18 @@ wait 60
 expect tpat5_0_3 2
 expect tpat5_4_3 0
 expect trig5_3 1
-# a second white key while one is held, a drum sound: a step of its own (fast fingers lose no step)
-tapkey w1
-wait 60
-expect trig5_1 0
+# a second white key while one is held, a drum sound: a step of its own (fast fingers lose no step): the dum (the black
+# key's above) added on steps 2 and 10
+expect tpat5_0_1 0
+expect tpat5_0_9 0
 key w1 down
 wait 30
 tapkey w9
 wait 30
 key w1 up
 wait 60
-expect trig5_1 1
-expect trig5_9 0
+expect tpat5_0_1 2
+expect tpat5_0_9 2
 
 # ---- a note sound's steps: the lead (track 1). Nothing played on it yet: a tap adds the maqam's tonic (D) as the
 # keys play it (D4), one step long; the loop it makes is a bar long, his
@@ -819,7 +822,8 @@ wait 60
 expect nsteps 16
 expect pages 1
 said TRACK 6: 16 STEPS
-# STEP DRUM (the EDIT page's first row, K3): the drum a tapped step gets, the track's drums in turn; a tap adds that one
+# STEP DRUM (the EDIT page's first row, K3): the drum a tapped step gets or loses, the track's drums in turn, that drum
+# alone (0.23); it plays the drum it lands on (0.23: the dum turned back to below is one more of drum 0's hits, hits0)
 turn K3 1
 wait 30
 said TRACK 6: A TAP ADDS TEK
@@ -830,11 +834,12 @@ expect trig5_1 2
 tapkey w1
 wait 60
 expect his5 1
-expect trig5_1 0
+expect tpat5_1_1 2
+expect tpat5_2_1 1
 tapkey w1
 wait 60
-expect tpat5_1_1 2
-expect tpat5_0_1 0
+expect tpat5_1_1 0
+expect tpat5_2_1 1
 tap EDIT
 wait 30
 turn K3 -1
@@ -843,11 +848,9 @@ said TRACK 6: A TAP ADDS DUM
 tap HOME
 tapkey w1
 wait 60
-expect trig5_1 0
-tapkey w1
-wait 60
 expect tpat5_0_1 2
 expect tpat5_1_1 0
+expect tpat5_2_1 1
 
 # ---- a drum sound's own steps are its loop. Track 6, his: the rhythm running, SEQ stops them (kept, silent: not a
 # dum while the rhythm plays on), SEQ again plays them from the next bar; SEQ held a second clears them, the rhythm's
@@ -864,9 +867,9 @@ expect loop5 3
 expect loop_off 32
 expect his5 1
 said TRACK 6 LOOP STOPPED
-expect hits0 98
+expect hits0 109
 wait 1714
-expect hits0 98
+expect hits0 109
 expect running 1
 tap SEQ
 wait 30
@@ -874,18 +877,18 @@ expect loop5 2
 expect loop_off 0
 said TRACK 6 LOOP PLAYING
 wait 1800
-expect hits0 104
+expect hits0 115
 press SEQ
 wait 1100
 release SEQ
 wait 60
 expect his5 0
 expect loop5 0
-expect hits0 104
+expect hits0 115
 said TRACK 6 LOOP CLEARED
 expect trig5_0 2
 wait 900
-expect hits0 >104
+expect hits0 >115
 tap PLAY
 wait 60
 expect running 0

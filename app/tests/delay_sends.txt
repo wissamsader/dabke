@@ -6,7 +6,10 @@
 # turned them all at once.) From the repository's root:
 #   app/build/host/dabke_host app/tests/delay_sends.txt OUTDIR
 # (tone587: the output at the note's pitch, dB)
+# (reverb0: the REVERB MIX at 0, 0.23: what is measured here is the notes, not RAGA MEOW's reverb ringing on)
 wait 900
+reverb0
+wait 30
 expect par19 30
 expect par63 0
 expect par64 0

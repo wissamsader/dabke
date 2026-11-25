@@ -14,7 +14,10 @@
 # last 186 ms: a held note of the ORGAN reads about -30, one gone below -60; an octave above a note sounding reads its
 # harmonic, so a note moved up is checked by its old pitch gone. Key 7 is C4, 9 D4, 11 E (a quarter flat in BAYATI),
 # 14 G4, 19 C5. fz_noteT_I: track T+1's frozen note I, lowest first; frozen: the frozen tracks, a bit each)
+# (reverb0: the REVERB MIX at 0, 0.23: what is measured here is the notes, not RAGA MEOW's reverb ringing on)
 wait 900
+reverb0
+wait 30
 expect track 1
 # the lead on the ORGAN (an even sound to measure), POLY (sound page, row 1, K1 and K2); the automatic ornaments off
 # (ornaments page, row 1, K4), the drone off (row 3, K1)

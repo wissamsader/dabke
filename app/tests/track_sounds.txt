@@ -378,9 +378,10 @@ tap FX
 tap FX
 tap FX
 tap FX
+tap FX
 wait 30
 expect page 2
-expect row 4
+expect row 5
 turn K1 4
 wait 30
 expect par27 8

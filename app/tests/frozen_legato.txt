@@ -5,7 +5,10 @@
 #   app/build/host/dabke_host app/tests/frozen_legato.txt OUTDIR
 # (pitch_x10: what sounds, tenths of a hertz, over the last 93 ms: C4 2616, D4 2937, E4 a quarter flat (BAYATI) about
 # 3202; fz_note0_0: track 1's frozen note; starts0: its notes started. Keys: 7 C4, 9 D4, 11 E4)
+# (reverb0: the REVERB MIX at 0, 0.23: what is measured here is the notes, not RAGA MEOW's reverb ringing on)
 wait 900
+reverb0
+wait 30
 expect track 1
 # the ORGAN (an even sound to measure: sound page, row 1, K1), LEGATO (K2), the longest GLIDE (row 3, K3: 500 ms); no
 # vibrato, no ornaments (ornaments page, row 1, K2 and K4), the drone off (row 3, K1)

@@ -268,7 +268,7 @@ enum { K_SECOND = 200, K_QDEPTH, K_CENTS, K_DRUM, K_DLEVEL, K_DTUNE, K_DLEN, K_M
        K_TRACK = K_MUTE + 8, K_TSEND, K_TPITCH, K_TDRUM, K_FADE, K_TOPCLR, K_TLEN, K_TFILT, K_TVOL,
        K_TRSEND, K_TSPACE, K_TBASS, K_TFX, K_TMUTE, K_TSOLO, K_EQLOW, K_EQMID, K_EQHIGH, K_TSOUND, K_BDSEND, K_BRSEND,
        K_BSPACE, K_BFX, K_BMUTE, K_BSOLO, K_NOTE, K_MIXLVL, K_TCHORUS, K_TDRIVE, K_THIGH, K_BDRIVE, K_BLOW, K_BHIGH,
-       K_BCHORUS, K_NONE = 255 };
+       K_BCHORUS, K_RTYPE, K_RSIZE, K_RDAMP, K_RPRE, K_NONE = 255 };
 /* (K_MUTE + part: that part plays or is muted; the picked track's own: which it is, its DELAY SEND, its pitch, the drum
  * a tapped step gets, its LENGTH, its filter (its CUTOFF), its LEVEL, its REVERB SEND, its SPACE (both sends together;
  * on no page since 0.23, as RAGA MEOW's), its LOW (up to 0.22 its BASS), the MIXER's FX, MUTE and SOLO, its sound;
@@ -303,17 +303,18 @@ static const char *const PAGE_TITLE[NPG] = {"HOME", "MAQAM", "EFFECTS", "SOUND",
 #define MAXROWS 8
 #define FX_TRK_ROW 0                     /* the EFFECTS page's rows from here: the picked track's SENDS and TONE */
 #define FX_DELAY_ROW 2                   /* then the song's: the delay and the reverb, */
-#define FX_PA_ROW 3                      /* the wedding PA, */
-#define FX_TAPE_ROW 4                    /* the tape */
-#define FX_EQ_ROW 5                      /* its last: the MASTER EQ */
+#define FX_RVB_ROW 3                     /* the reverb's kind, SIZE, DAMP and PRE (0.23, RAGA MEOW's), */
+#define FX_PA_ROW 4                      /* the wedding PA, */
+#define FX_TAPE_ROW 5                    /* the tape */
+#define FX_EQ_ROW 6                      /* its last: the MASTER EQ */
 #define MIX_ROW 2                        /* the EDIT page's last: the MIXER */
-static const uint8_t PAGE_ROWS[NPG] = {3, 2, 6, 6, 4, 8, 3};
+static const uint8_t PAGE_ROWS[NPG] = {3, 2, 7, 6, 4, 8, 3};
 static const uint8_t ROWS[NPG][MAXROWS][4] = {
     [PG_HOME] = {{K_TPITCH, K_TFILT, K_TCHORUS, K_TVOL}, {K_TSEND, K_TRSEND, K_TBASS, K_TSOUND},
                  {P_ORNAMOUNT, P_VIBDEPTH, P_GLIDE, CH(C_ORN)}},
     [PG_SEL] = {{CH(C_MAQAM), CH(C_ROOT), K_QDEPTH, CH(C_PSTEPS)}, {K_NOTE, K_CENTS, CH(C_TOUCH), CH(C_USB)}},
     [PG_FX] = {{K_TSEND, K_TRSEND, K_TCHORUS, K_TDRIVE}, {K_TBASS, K_THIGH, K_TFILT, K_TVOL},
-               {P_ECHOTIME, P_ECHOFB, P_ECHO, P_REVERB}, {P_DRIVE, P_CHORUS, P_PA, P_BRIGHT}, {P_WOW, P_AGE, P_HISS, CH(C_DSYNC)},
+               {P_ECHOTIME, P_ECHOFB, P_ECHO, P_REVERB}, {K_RTYPE, K_RSIZE, K_RDAMP, K_RPRE}, {P_DRIVE, P_CHORUS, P_PA, P_BRIGHT}, {P_WOW, P_AGE, P_HISS, CH(C_DSYNC)},
                {K_EQLOW, K_EQMID, K_EQHIGH, K_NONE}},
     [PG_ENV] = {{CH(C_MODEL), CH(C_PLAY), P_TONE, P_BUZZ}, {P_DETUNE, P_BREATH, P_BODY, CH(C_DOUBLE)},
                 {P_ATTACK, P_RELEASE, P_GLIDE, P_TRANSPOSE}, {P_TUNE, P_VELAMT, CH(C_BEND), CH(C_PICK)},
@@ -329,7 +330,8 @@ static const uint8_t ROWS[NPG][MAXROWS][4] = {
 static const char *const ROW_NAME[NPG][MAXROWS] = {
     [PG_HOME] = {"TRACK", "MIX", "PLAYING"},
     [PG_SEL] = {"MAQAM", "TUNING"},
-    [PG_FX] = {"SENDS", "TONE", "ALL TRACKS DELAY AND REVERB", "ALL TRACKS WEDDING PA", "ALL TRACKS TAPE", "MASTER EQ"},
+    [PG_FX] = {"SENDS", "TONE", "ALL TRACKS DELAY AND REVERB", "ALL TRACKS REVERB", "ALL TRACKS WEDDING PA", "ALL TRACKS TAPE",
+               "MASTER EQ"},
     [PG_ENV] = {"INSTRUMENT", "PIPES", "SHAPE", "TUNE AND TOUCH", "ARP", "ARP RHYTHM"},
     [PG_LFO] = {"VIBRATO", "ORNAMENTS", "DRONE", "SETTINGS"},
     [PG_GLO] = {"FEEL", "ADD", "FILLS", "LEFT HAND", "SOUNDS", "ONE DRUM", "KIT", "DRUM LEVELS"},
@@ -465,7 +467,11 @@ typedef struct {
     uint8_t play23;                      /* (0.23, from the spare room, the tag as it was: 0.22 loads it whole) 1: each
                                           * track's PLAY is its own, whatever its sound; 0, a record from before: the
                                           * tracks without a lead sound go on POLY as it loads, as they played */
-    uint8_t rsv[7];                      /* (room for more) */
+    uint8_t rv23;                        /* (0.23, from the spare room: 0.22 loads it whole) 1: the reverb's four below are
+                                          * the song's; 0, a record from before: HALL, SIZE 35, DAMP 50, PRE 20 as it loads */
+    uint8_t rv[4];                       /* the reverb (RAGA MEOW's): its kind (DAB_RVB_*), SIZE, DAMP (0..100), PRE (ms,
+                                          * 0..90) */
+    uint8_t rsv[2];                      /* (room for more) */
 } xset_t;
 typedef struct {
     uint32_t magic;
@@ -1549,6 +1555,8 @@ static void ts_from16(void)
 }
 
 /* ------------------------------------------------------------------- saving --- */
+static void rv_own(void);
+static void rv_send(void);
 static void settings_defaults(void)
 {
     int i;
@@ -1556,6 +1564,7 @@ static void settings_defaults(void)
     set.magic = SET_MAGIC;
     set.size = (uint16_t)sizeof set;
     set.x.tag = X_TAG;
+    rv_own();
     set.track = 1;
     for (i = 0; i < SET_NPAR; i++)
         set.par[i] = IS_KNOB(i) ? PAR[i].start : 0;
@@ -1672,6 +1681,20 @@ static void play_own(void)               /* a record from before 0.23 (play23 0)
             play_poly(t);
     set.x.play23 = 1;
 }
+static const uint8_t RV_START[4] = {DAB_RVB_HALL, 35, 50, 20};   /* the reverb as it starts: RAGA MEOW's HALL, its SIZE
+                                          * 35 (RAGA MEOW's 55 rings 2.9 s): DABKE's hall up to 0.22, as long and as
+                                          * loud within half a dB on a lead note at its MIX 60, so a song from before
+                                          * sounds as it did */
+static const uint8_t RV_MAX[4] = {DAB_NRVB - 1, 100, 100, 90};
+static void rv_own(void)                 /* a record from before 0.23 (rv23 0), or a value out of its range: the reverb
+                                          * at its start. Nothing written for it */
+{
+    int i;
+    for (i = 0; i < 4; i++)
+        if (!set.x.rv23 || set.x.rv[i] > RV_MAX[i])
+            set.x.rv[i] = RV_START[i];
+    set.x.rv23 = 1;
+}
 static void x_start(void)                /* a record from before the one logic (DKB8 or older): its block at its starts,
                                           * each track's REVERB SEND its EFFECT's (that one send fed the delay and the
                                           * reverb), ALL picked: track 1 (it plays the keys as ALL did), each track's
@@ -1687,6 +1710,7 @@ static void x_start(void)                /* a record from before the one logic (
     if (!set.track)
         set.track = 1;
     play_own();
+    rv_own();
 }
 static void ts_sane(void)                /* each track's own sound, as it can be (a value out of its range: in it) */
 {
@@ -1721,6 +1745,7 @@ static int settings_sane(void)
     if (set.x.tag != X_TAG)                  /* (the one logic's block: a value out of its range, at its start) */
         x_start();
     play_own();
+    rv_own();
     for (i = 0; i < 3; i++)
         if (set.x.eq[i] < -24 || set.x.eq[i] > 12)
             set.x.eq[i] = 0;
@@ -1839,6 +1864,7 @@ static void push_all(void)
     dabke_par(P_BEND, 0.0f);
     solo_send();                             /* (the mutes, the background's, the effects out: SOLO is never kept) */
     eq_send();
+    rv_send();
     for (i = 0; i < DAB_NTRK; i++)           /* (each track's CHORUS) */
         chorus_send(i);
     dabke_master(1.0f);
@@ -2254,6 +2280,7 @@ static void solo_send(void)              /* each track's silence and its effects
     dabke_fx_off(f);
 }
 static void eq_send(void) { dabke_master_eq((float)set.x.eq[0], (float)set.x.eq[1], (float)set.x.eq[2]); }
+static void rv_send(void) { dabke_reverb(set.x.rv[0], (float)set.x.rv[1] * 0.01f, (float)set.x.rv[2] * 0.01f, set.x.rv[3]); }
 static int trk_fx_set(int t)             /* a track has effects set (its sends, its LOW, HIGH and DRIVE, a note sound's
                                           * CHORUS): the MIXER's "FX", else "-" */
 {
@@ -2925,6 +2952,27 @@ static void bg_send_say(int id)          /* "BACKGROUND DELAY SEND 30", "BACKGRO
         int_text(bg_send(id), b);
     app_say(a, b);
 }
+static const char *const RV_NAME[DAB_NRVB] = {"ROOM", "HALL", "TEMPLE"};
+static void rv_words(int i, int v, char *b, int brief)   /* the reverb's four in words: its kind, SIZE (SMALL, MEDIUM,
+                                          * LARGE, HUGE, as RAGA MEOW's), DAMP, PRE in ms */
+{
+    char n[12];
+    b[0] = 0;
+    if (i == 0) {
+        text_cat(b, RV_NAME[v % DAB_NRVB]);
+        return;
+    }
+    if (i == 1) {
+        text_cat(b, v < 25 ? "SMALL" : v < 55 ? "MEDIUM" : v < 80 ? "LARGE" : "HUGE");
+        if (brief)
+            return;
+        text_cat(b, " ");
+    }
+    int_text(v, n);
+    text_cat(b, n);
+    if (i == 3)
+        text_cat(b, " MS");
+}
 static void eq_words(int v, char *b)     /* "+3 DB", "-4 DB", "0 DB"; -24: "OFF" (that band out) */
 {
     char t[8];
@@ -3321,6 +3369,22 @@ static void knob_step(int id, int n)
         app_say(W[i], b);
         return;
     }
+    case K_RTYPE:                            /* the reverb (0.23, RAGA MEOW's): its kind, SIZE, DAMP, PRE; the song's */
+    case K_RSIZE:
+    case K_RDAMP:
+    case K_RPRE: {
+        int i = id - K_RTYPE, v = clamp(set.x.rv[i] + (i ? n : (n > 0) - (n < 0)), 0, RV_MAX[i]);
+        char b[24];
+        static const char *const W[4] = {"REVERB TYPE", "REVERB SIZE", "DAMP", "PRE DELAY"};
+        if (v != set.x.rv[i]) {
+            set.x.rv[i] = (uint8_t)v;
+            rv_send();
+            changed();
+        }
+        rv_words(i, v, b, 0);
+        app_say(W[i], b);
+        return;
+    }
     case K_TSOUND:                           /* the picked track's sound, as SELECT on the home page */
         track_sound_step(n);
         return;
@@ -3358,6 +3422,9 @@ static void knob_step(int id, int n)
         ui.tdrum[t] = (uint8_t)(((ui.tdrum[t] % nd) + n % nd + nd) % nd);
         text_cat(b, DRUM_NAME[dabke_sound_drum(f, ui.tdrum[t])]);
         trk_words(t, b);
+        dabke_track_hit(t, ui.tdrum[t], 0);  /* (0.23: the drum it lands on, heard once, as a drum machine's instrument
+                                              * picked; in step mode the keys light its steps alone, seq_masks. The owner,
+                                              * 11-25: "I choose the drum ... stick, dum, tek, nothing changed") */
         ui.ver++;
         return;
     }
@@ -3635,8 +3702,9 @@ static int chord_for(int t, uint8_t *out)    /* what a tapped step takes on a no
     return 1;
 }
 static void step_tap(int t, int st)          /* a white key tapped. A step with something: what begins there is removed,
-                                              * and its locks with it. A step with only locks: they go. An empty one: a
-                                              * hit (the drum played last), or the note or chord played last, a step long */
+                                              * and its locks with it (a drum sound's: the drum the EDIT page's DRUM picked,
+                                              * the others there staying, 0.23). A step with only locks: they go. An empty
+                                              * one: a hit (that drum), or the note or chord played last, a step long */
 {
     const dabke_status_t *s = dabke_status();
     int q = step_q(), tr = step_trig(t, st), i, n;
@@ -3648,9 +3716,13 @@ static void step_tap(int t, int st)          /* a white key tapped. A step with 
             lk_clear(t, st, 0);
             return;
         }
-        if (tr)                              /* (its hits go, and its locks with them) */
+        n = dabke_sound_drums(set.tsnd[t][0]);   /* (the picked drum there goes, or is added, 0.23: the others there
+                                              * stay, as the keys show the picked drum's steps alone. The step's last
+                                              * hit gone: its locks with it) */
+        for (i = 0, tr = 0; i < (n ? n : 1); i++)
+            tr += step_lane(t, st, i) != 0;
+        if (tr == 1 && step_lane(t, st, ui.tdrum[t] % (n ? n : 1)))
             lk_clear(t, st, 0);
-        n = dabke_sound_drums(set.tsnd[t][0]);
         dabke_step(t, st, ui.tdrum[t] % (n ? n : 1), DAB_STEP_FLIP);
         return;
     }
@@ -3806,6 +3878,10 @@ static void fx_hold(uint32_t btn)        /* FX on the EFFECTS page: let go, its 
             if (id >= K_EQLOW && id <= K_EQHIGH) {
                 set.x.eq[id - K_EQLOW] = 0;
                 eq_send();
+                changed();
+            } else if (id >= K_RTYPE && id <= K_RPRE) {   /* (the reverb's four: RAGA MEOW's start) */
+                set.x.rv[id - K_RTYPE] = RV_START[id - K_RTYPE];
+                rv_send();
                 changed();
             } else if (id == K_TCHORUS)      /* (the picked track's CHORUS: none) */
                 chorus_set(picked(), 0);
@@ -4257,9 +4333,16 @@ static void seq_masks(void)              /* step mode, once a frame: the shown p
                                               * second bar was asked for, while it is on its way) */
         ui.spage = (uint8_t)(trk_pages(t) - 1);
     from = ui.spage * P;
-    for (w = 0; w < P && from + w < n; w++)
-        if (step_trig(t, from + w))
-            ui.m_trig |= (uint16_t)(1u << w);
+    if (trk_drum(t)) {                       /* (a drum sound: the steps of the drum the EDIT page's DRUM picked, the one
+                                              * a tap adds or takes away, 0.23; up to 0.22 every drum's together) */
+        int nd = dabke_sound_drums(set.tsnd[t][0]), lane = ui.tdrum[t] % (nd ? nd : 1);
+        for (w = 0; w < P && from + w < n; w++)
+            if (step_lane(t, from + w, lane))
+                ui.m_trig |= (uint16_t)(1u << w);
+    } else
+        for (w = 0; w < P && from + w < n; w++)
+            if (step_trig(t, from + w))
+                ui.m_trig |= (uint16_t)(1u << w);
     for (i = 0; i < DAB_NLOCK; i++) {
         uint32_t l = sq.lock[i];
         if (l && DAB_LK_TRK(l) == t && DAB_LK_STEP(l) >= from && DAB_LK_STEP(l) < from + P && DAB_LK_STEP(l) < n)
@@ -5263,6 +5346,10 @@ static float knob_fill(int id)           /* how full a knob's glass is, 0..1: wh
     case K_EQLOW:
     case K_EQMID:
     case K_EQHIGH: return (float)(set.x.eq[id - K_EQLOW] + 24) / 36.0f;
+    case K_RTYPE:
+    case K_RSIZE:
+    case K_RDAMP:
+    case K_RPRE: return (float)set.x.rv[id - K_RTYPE] / (float)RV_MAX[id - K_RTYPE];
     case K_TSOUND: {
         int f = set.tsnd[t][0], n = sel_total();
         return n > 1 ? (float)sel_pos(t, f, f == SF_LEAD ? lead_pos(t) : set.tsnd[t][1]) / (float)(n - 1) : 0.0f;
@@ -6324,6 +6411,13 @@ static void knob_value(int id, char *b, const char **label)   /* a knob's name a
         *label = id == K_EQLOW ? "LOW" : id == K_EQMID ? "MID" : "HIGH";
         eq_words(set.x.eq[id - K_EQLOW], b);
         return;
+    case K_RTYPE:
+    case K_RSIZE:
+    case K_RDAMP:
+    case K_RPRE:
+        *label = id == K_RTYPE ? "REVERB" : id == K_RSIZE ? "SIZE" : id == K_RDAMP ? "DAMP" : "PRE";
+        rv_words(id - K_RTYPE, set.x.rv[id - K_RTYPE], b, 0);
+        return;
     case K_TSOUND:
         *label = "SOUND";
         track_sound(picked(), b);
@@ -6547,17 +6641,33 @@ static void delay_words(char *b)         /* "300 MS  3 ECHOES" ("1/8": DELAY SYN
     text_cat(b, v);
     text_cat(b, reps == 1 ? " ECHO" : " ECHOES");
 }
-static void fx_space(void)               /* the hall, taller as REVERB grows; him in it, his echoes as the delay repeats him
-                                          * (smaller and fainter, as many as REPEATS gives, as far apart as DELAY TIME),
-                                          * his ensemble beside him as CHORUS grows; the wedding PA's two horns */
+static void fx_space(void)               /* the reverb's kind drawn as RAGA MEOW draws it (a room, its ceiling flat; the
+                                          * hall's arch; the temple's pointed roof), taller as its SIZE grows (0.23; up to
+                                          * 0.22 the hall alone, taller as REVERB grew); him in it, his echoes as the delay
+                                          * repeats him (smaller and fainter, as many as REPEATS gives, as far apart as
+                                          * DELAY TIME), his ensemble beside him as CHORUS grows; the wedding PA's two horns */
 {
-    float size = par_norm(P_REVERB), top = 118.0f + (1.0f - size) * 40.0f, ch = par_norm(P_CHORUS);
+    float size = (float)set.x.rv[1] * 0.01f, top = 118.0f + (1.0f - size) * 40.0f, ch = par_norm(P_CHORUS);
     float beat = t_now / 1.2f - fm_floorf(t_now / 1.2f), sp = 22.0f + par_norm(P_ECHOTIME) * 34.0f;
     int k, r = ui.row[PG_FX], reps = set.par[P_ECHO] ? 1 + set.par[P_ECHOFB] / 15 : 0;
     char b[64], v[16];
-    a_seg(30.0f, 176.0f, 30.0f, top, 3.0f, K_RED);
-    a_seg(210.0f, 176.0f, 210.0f, top, 3.0f, K_RED);
-    a_arc(120.0f, top, 90.0f, 0.5f, 1.0f, 3.0f, K_RED);
+    if (set.x.rv[0] == DAB_RVB_ROOM) {   /* a room: low, its ceiling flat */
+        float c = top - 30.0f;
+        a_seg(30.0f, 176.0f, 30.0f, c, 3.0f, K_RED);
+        a_seg(210.0f, 176.0f, 210.0f, c, 3.0f, K_RED);
+        a_seg(30.0f, c, 210.0f, c, 3.0f, K_RED);
+    } else if (set.x.rv[0] == DAB_RVB_TEMPLE) {   /* a temple: its roof pointed, a stone on top */
+        a_seg(30.0f, 176.0f, 30.0f, top, 3.0f, K_RED);
+        a_seg(210.0f, 176.0f, 210.0f, top, 3.0f, K_RED);
+        a_seg(30.0f, top, 120.0f, top - 72.0f, 3.0f, K_RED);
+        a_seg(210.0f, top, 120.0f, top - 72.0f, 3.0f, K_RED);
+        a_seg(62.0f, top - 26.0f, 178.0f, top - 26.0f, 2.0f, K_RED);
+        a_ell(120.0f, top - 77.0f, 4.0f, 4.0f, K_RED);
+    } else {                             /* the hall's arch */
+        a_seg(30.0f, 176.0f, 30.0f, top, 3.0f, K_RED);
+        a_seg(210.0f, 176.0f, 210.0f, top, 3.0f, K_RED);
+        a_arc(120.0f, top, 90.0f, 0.5f, 1.0f, 3.0f, K_RED);
+    }
     horn(0, par_norm(P_PA), par_norm(P_DRIVE));
     horn(1, par_norm(P_PA), par_norm(P_DRIVE));
     if (ch > 0.0f) {                     /* his ensemble: two more singers, clearer as CHORUS grows */
@@ -6576,7 +6686,19 @@ static void fx_space(void)               /* the hall, taller as REVERB grows; hi
         fig(x, 134.0f - (float)k * 4.0f, s, 1.0f);
         fig_fade = 0.0f;
     }
-    if (r == FX_PA_ROW) {                /* (the WEDDING PA row: its four) */
+    if (r == FX_RVB_ROW) {               /* (the REVERB row: its four) */
+        b[0] = 0;
+        text_cat(b, RV_NAME[set.x.rv[0] % DAB_NRVB]);
+        text_cat(b, "  SIZE ");
+        int_text(set.x.rv[1], v);
+        text_cat(b, v);
+        text_cat(b, "  DAMP ");
+        int_text(set.x.rv[2], v);
+        text_cat(b, v);
+        text_cat(b, "  PRE ");
+        int_text(set.x.rv[3], v);
+        text_cat(b, v);
+    } else if (r == FX_PA_ROW) {         /* (the WEDDING PA row: its four) */
         b[0] = 0;
         text_cat(b, "DRIVE ");
         int_text(set.par[P_DRIVE], v);
@@ -7638,6 +7760,9 @@ int app_expect(const char *what, int *got)
             *got |= mute_eff(t) << t;
     } else if (!strncmp(what, "eq", 2) && what[2] >= '0' && what[2] <= '2')   /* eqN: the MASTER EQ's LOW, MID, HIGH, dB */
         *got = set.x.eq[what[2] - '0'];
+    else if (!strncmp(what, "rv", 2) && what[2] >= '0' && what[2] <= '3' && !what[3])   /* rvN: the reverb's kind, SIZE,
+                                              * DAMP, PRE (ms) */
+        *got = set.x.rv[what[2] - '0'];
     else if (!strcmp(what, "mix_fx"))        /* the MIDImix's knobs on their EFFECTS layer; its master, 0..100 */
         *got = ui.mix_fx;
     else if (!strcmp(what, "mix_lvl"))
@@ -7819,6 +7944,13 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     (void)b, (void)c, (void)d;
     if (!strcmp(cmd, "scene")) {
         set.ch[C_SCENE] = (uint8_t)(atoi(a) & 3);
+        changed();
+        return 1;
+    }
+    if (!strcmp(cmd, "reverb0")) {       /* reverb0: the REVERB MIX at 0, for the tests that measure notes or the delay
+                                          * and not the reverb (0.23: RAGA MEOW's reverb rings on smoothly where the old
+                                          * combs let a note's pitch die out) */
+        set_par(P_REVERB, 0);
         changed();
         return 1;
     }

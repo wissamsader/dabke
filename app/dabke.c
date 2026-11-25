@@ -412,11 +412,8 @@ static float mgT = 1.0f, mgS = 1.0f;    /* the MIDImix's master fader: as set, a
 static float ensBuf[1024] PLAT_POOL, chBuf[1024] PLAT_POOL, wowL[1024] PLAT_POOL, wowR[1024] PLAT_POOL;
 static int16_t echoBuf[ECHO_N] PLAT_POOL;
 static int16_t slapBuf[SLAP_N] PLAT_POOL;
-static float comb0[1557] PLAT_POOL, comb1[1617] PLAT_POOL, comb2[1491] PLAT_POOL, comb3[1422] PLAT_POOL, ap0[225] PLAT_POOL, ap1[556] PLAT_POOL;
-static float *const COMB[4] = {comb0, comb1, comb2, comb3};
-static const uint16_t COMB_N[4] = {1557, 1617, 1491, 1422};
-static uint32_t combI[4], apI[2], ensW, chW, wowW, echoW, slapW;
-static float combLp[4], ensPh, ensPh2, chPh, echoD = 0.3f * SR, echoLp, wowPh, wowPh2, agL, agR, ahL, ahR;
+static uint32_t ensW, chW, wowW, echoW, slapW;
+static float ensPh, ensPh2, chPh, echoD = 0.3f * SR, echoLp, wowPh, wowPh2, agL, agR, ahL, ahR;
 static float paH, paL, paB, paLp, paF, paHk, paLk;
 static int32_t ensLive;             /* the ensemble's taps still have something in them */
 /* each track's CHORUS (0.21, the MIDImix's bottom knob; the owner, 11-25: the knob under the cutoff "the chorus instead
@@ -657,7 +654,7 @@ static uint32_t scopeW, scopeDiv;
 enum { M_KEY, M_PAR, M_NTUNE, M_RHY, M_RUN, M_SYNC, M_ACC, M_STYLE, M_FILL, M_FADE, M_DRUM, M_OWN,
        M_TRKREC, M_UNDO, M_CLEARALL, M_LOOPSET, M_STEP, M_DHIT, M_STEPSSET, M_HOLD, M_TSND, M_PANIC,
        M_NADD, M_NDEL, M_TLEN, M_LOCK, M_LKCLEAR, M_MUTE, M_TPAR, M_HOLDOFF, M_HOLDMV, M_FREEZE, M_LOOPOFF, M_TCLEAR,
-       M_FXOFF, M_MEQ, M_MASTER, M_CHO };
+       M_FXOFF, M_MEQ, M_MASTER, M_CHO, M_RVB };
 typedef struct { uint8_t t; int16_t a, b; float f, g, h; } msg_t;
 #define QN 512u
 static msg_t q[QN];
@@ -2560,8 +2557,9 @@ static void dsteps_tell(void)
     st.dedit = dedit; st.two = tl2; st.page = (uint8_t)bar_steps(); st.steps_ver++;
     takes_tell();
 }
-static void dstep(int t, int s, int d, int how)   /* track t's step s. FLIP: its hits there go; none there, lane d's drum
-                                         * is added. ONE: lane d's drum alone there. NONE: nothing there */
+static void dstep(int t, int s, int d, int how)   /* track t's step s. FLIP: lane d's drum there goes, or is added (0.23,
+                                         * a drum at a time, as the EDIT page's DRUM shows them; up to 0.22 every hit
+                                         * there went). ONE: lane d's drum alone there. NONE: nothing there */
 {
     int j, any = 0;
     if (t < 0 || t >= DAB_NTRK || s < 0 || s >= DAB_TSTEPS || d < 0 || d >= DAB_TLANE) return;
@@ -2573,9 +2571,12 @@ static void dstep(int t, int s, int d, int how)   /* track t's step s. FLIP: its
     }
     dsteps_own(t);
     if (s < dn[t]) {
-        for (j = 0; j < DAB_TLANE; j++) if (TP_GET(t, j, s)) any = 1;
-        for (j = 0; j < DAB_TLANE; j++) tp_put(t, j, s, 0);
+        if (how == DAB_STEP_FLIP)
+            any = TP_GET(t, d, s) != 0;
+        else
+            for (j = 0; j < DAB_TLANE; j++) tp_put(t, j, s, 0);
         if (how == DAB_STEP_ONE || (how == DAB_STEP_FLIP && !any)) tp_put(t, d, s, 2);
+        else if (how == DAB_STEP_FLIP) tp_put(t, d, s, 0);
     }
     dsteps_tell();
 }
@@ -3018,6 +3019,172 @@ static void post(int t, int a, int b, float f, float g, float h)
     q_w = nx;
 }
 static uint8_t echoStale = 1, revStale = 1, slapStale = 1;
+
+/* ---- the reverb (0.23): RAGA MEOW's, as its meend.c has it (the owner, 11-25, on track 6's drums: "the reverb is not
+ * so strong ... I put it at the highest now and still barely I can hear the reverb", and "is there like a more type of
+ * reverb I can choose"). A pre-delay (PRE), four allpasses to blur the sound, then four delay lines feeding each other
+ * through a Hadamard matrix, each with its own loss and darkening (DAMP). SIZE stretches the lines and the time it
+ * rings. Its kinds (REVERB TYPE): HALL from 0.7 s (SIZE 0) to 8 s (SIZE 100); ROOM shorter (0.25 to 1.1 s), brighter,
+ * its walls close (six early reflections, 4 to 21 ms, left and right in turn); TEMPLE long  (3 to 12 s) and dark, its
+ * stone walls answering first (four slaps, 31 to 83 ms, darkened). A change of kind glides its ring, its colour and
+ * its walls (some 60 ms), never its lines' lengths. Up to 0.22: four combs and two allpasses, one hall of about a
+ * second, at an eighth of this one's level ---- */
+#define LOG2_1000 9.96578428f           /* (for T60s: a gain of 1/1000 in T seconds) */
+#define RVL 2048u                       /* (it runs at half the rate, 22.05 kHz: its lines half as long in samples, the same
+                                         * in time; its work and its memory half RAGA MEOW's, about the old hall's, so it
+                                         * costs no note. What it gives back stops at 11 kHz, under its DAMP anyway) */
+#define APL 256u
+#define PDL 2048u
+#define RSR (SR * 0.5f)
+#define RV_OUT 1.5f                     /* (its return at REVERB MIX 100: RAGA MEOW's) */
+static float rv_buf[4][RVL] PLAT_POOL;
+static float ap_buf[4][APL] PLAT_POOL;
+static int16_t pd_buf[PDL] PLAT_POOL;
+static const float RV_BASE[4] = {1499.0f, 1637.0f, 1789.0f, 1951.0f};
+static const float AP_LEN[4] = {71.0f, 53.0f, 189.0f, 138.0f};   /* (RAGA MEOW's 142, 107, 379, 277 at the half rate) */
+static const uint16_t ER_ROOM[6] = {90, 147, 205, 282, 361, 467}, ER_TEMPLE[4] = {683, 1036, 1455, 1830};
+static const float ERG_ROOM[6] = {0.42f, 0.36f, 0.31f, 0.26f, 0.21f, 0.16f}, ERG_TEMPLE[4] = {0.34f, 0.27f, 0.21f, 0.15f};
+static float rvT[4] = {(float)DAB_RVB_HALL, 0.35f, 0.5f, 0.02f};   /* as set: its kind, SIZE 0..1, DAMP 0..1, PRE s */
+static struct { float L[4], g[4], lp[4], damp, size, pre; uint32_t w; float ty, er[2], erlp[2], key[4], Lt[4]; uint32_t Li[4]; } RV;
+static struct { float x, l0, r0, l1, r1; uint8_t ph; } RH;   /* (the half rate: the sample waiting for its pair; the last
+                                         * two outputs, the one between them given in between) */
+static void reverb_clear(void)          /* (its lines empty, as it starts again after resting) */
+{
+    uint32_t i, k;
+    for (k = 0; k < 4; k++) {
+        for (i = 0; i < RVL; i++) rv_buf[k][i] = 0.0f;
+        for (i = 0; i < APL; i++) ap_buf[k][i] = 0.0f;
+    }
+    for (i = 0; i < PDL; i++) pd_buf[i] = 0;
+    RV.lp[0] = RV.lp[1] = RV.lp[2] = RV.lp[3] = 0.0f;
+    RV.erlp[0] = RV.erlp[1] = 0.0f;
+    RH.x = RH.l0 = RH.r0 = RH.l1 = RH.r1 = 0.0f;
+    RH.ph = 0;
+}
+static void reverb_ctl(void)            /* once a render: its SIZE, PRE and kind gliding to where they are set */
+{
+    float s, t60, ty = clampf(rvT[0], 0.0f, 2.0f);
+    int i;
+    RV.size += (rvT[1] - RV.size) * 0.01f;
+    RV.pre += (rvT[3] * RSR - RV.pre) * 0.02f;
+    RV.ty += (ty - RV.ty) * 0.0067f;
+    if (fm_fabsf(RV.ty - ty) < 0.001f)
+        RV.ty = ty;
+    if (fm_fabsf(RV.size - rvT[1]) < 0.0005f)
+        RV.size = rvT[1];
+    if (RV.size == RV.key[0] && RV.ty == RV.key[1] && rvT[2] == RV.key[2] && RV.key[3] != 0.0f)
+        return;                          /* (nothing moved: its lines' lengths and losses as they are) */
+    RV.key[0] = RV.size;
+    RV.key[1] = RV.ty;
+    RV.key[2] = rvT[2];
+    RV.key[3] = 1.0f;
+    s = 0.45f + 1.3f * RV.size;
+    t60 = 0.7f + 7.3f * RV.size * RV.size;
+    RV.damp = 0.85f - 0.7f * rvT[2] * (0.6f + 0.4f * RV.size);
+    if (RV.ty != (float)DAB_RVB_HALL) {  /* ROOM below HALL, TEMPLE above: their ring and colour, blended as it glides */
+        float u = RV.ty < 1.0f ? 1.0f - RV.ty : RV.ty - 1.0f, t, dm;
+        if (RV.ty < 1.0f) {
+            t = 0.25f + 0.85f * RV.size * RV.size;
+            dm = 0.93f - 0.45f * rvT[2];
+        } else {
+            t = 3.0f + 9.0f * RV.size;
+            dm = 0.6f - 0.4f * rvT[2];
+        }
+        t60 += (t - t60) * u;
+        RV.damp += (dm - RV.damp) * u;
+    }
+    RV.damp = 1.0f - (1.0f - RV.damp) * (1.0f - RV.damp);   /* (its darkening at the half rate: the same corner) */
+    RV.er[0] = RV.ty < 1.0f ? 1.0f - RV.ty : 0.0f;   /* the walls: ROOM's, TEMPLE's */
+    RV.er[1] = RV.ty > 1.0f ? RV.ty - 1.0f : 0.0f;
+    for (i = 0; i < 4; i++) {
+        float fi;
+        RV.L[i] = RV_BASE[i] * s * 0.5f;
+        RV.g[i] = fm_exp2f(-LOG2_1000 * RV.L[i] / (t60 * RSR));
+        fi = fm_floorf(RV.L[i]);         /* (its read: whole samples, and the fraction between, while L stays) */
+        RV.Li[i] = (uint32_t)(int32_t)fi + (fi == RV.L[i] ? 0u : 1u);
+        RV.Lt[i] = fi == RV.L[i] ? 0.0f : (fi + 1.0f) - RV.L[i];
+    }
+}
+static inline void reverb_walls(uint32_t w, float *ol, float *or_)   /* ROOM's and TEMPLE's early reflections, from
+                                         * the pre-delay's line (the sound before its PRE) */
+{
+    float l = 0.0f, r = 0.0f;
+    int k;
+    if (RV.er[0] > 0.0f) {
+        float g = RV.er[0] * (1.0f / 16384.0f);
+        for (k = 0; k < 6; k += 2) {
+            l += (float)pd_buf[(w - ER_ROOM[k]) & (PDL - 1u)] * ERG_ROOM[k];
+            r += (float)pd_buf[(w - ER_ROOM[k + 1]) & (PDL - 1u)] * ERG_ROOM[k + 1];
+        }
+        l *= g;
+        r *= g;
+    }
+    if (RV.er[1] > 0.0f) {               /* (the stone's slaps, darkened: a one-pole at 1.8 kHz) */
+        float g = RV.er[1] * (1.0f / 16384.0f), a, b;
+        a = ((float)pd_buf[(w - ER_TEMPLE[0]) & (PDL - 1u)] * ERG_TEMPLE[0] +
+             (float)pd_buf[(w - ER_TEMPLE[2]) & (PDL - 1u)] * ERG_TEMPLE[2]) * g;
+        b = ((float)pd_buf[(w - ER_TEMPLE[1]) & (PDL - 1u)] * ERG_TEMPLE[1] +
+             (float)pd_buf[(w - ER_TEMPLE[3]) & (PDL - 1u)] * ERG_TEMPLE[3]) * g;
+        RV.erlp[0] += (a - RV.erlp[0]) * 0.401f + DN;   /* (RAGA MEOW's 0.226 at the half rate) */
+        RV.erlp[1] += (b - RV.erlp[1]) * 0.401f + DN;
+        l += RV.erlp[0];
+        r += RV.erlp[1];
+    }
+    *ol += l;
+    *or_ += r;
+}
+static inline void reverb(float x, float *ol, float *or_)
+{
+    float o[4], h[4], v;
+    int i;
+    uint32_t w = RV.w, pd = (uint32_t)RV.pre;
+    pd_buf[w & (PDL - 1u)] = (int16_t)(clampf(x, -1.9f, 1.9f) * 16384.0f);
+    v = (float)pd_buf[(w - pd) & (PDL - 1u)] * (1.0f / 16384.0f);
+    for (i = 0; i < 4; i++) {
+        float *b = ap_buf[i], d = b[(w - (uint32_t)AP_LEN[i]) & (APL - 1u)], u = v + 0.62f * d;
+        b[w & (APL - 1u)] = u + DN;
+        v = d - 0.62f * u;
+    }
+    for (i = 0; i < 4; i++) {            /* (each line read between two samples, its place worked out with its length) */
+        const float *b = rv_buf[i];
+        float x0 = b[(w - RV.Li[i]) & (RVL - 1u)];
+        o[i] = x0 + (b[(w - RV.Li[i] + 1u) & (RVL - 1u)] - x0) * RV.Lt[i];
+        RV.lp[i] += (o[i] - RV.lp[i]) * RV.damp;
+    }
+    h[0] = (RV.lp[0] + RV.lp[1] + RV.lp[2] + RV.lp[3]) * 0.5f;
+    h[1] = (RV.lp[0] - RV.lp[1] + RV.lp[2] - RV.lp[3]) * 0.5f;
+    h[2] = (RV.lp[0] + RV.lp[1] - RV.lp[2] - RV.lp[3]) * 0.5f;
+    h[3] = (RV.lp[0] - RV.lp[1] - RV.lp[2] + RV.lp[3]) * 0.5f;
+    rv_buf[0][w & (RVL - 1u)] = v + h[0] * RV.g[0] + DN;
+    rv_buf[1][w & (RVL - 1u)] = v + h[1] * RV.g[1] + DN;
+    rv_buf[2][w & (RVL - 1u)] = v + h[2] * RV.g[2] + DN;
+    rv_buf[3][w & (RVL - 1u)] = v + h[3] * RV.g[3] + DN;
+    RV.w = w + 1u;
+    {                                    /* (each side with a share of their mid: a narrow tail never cancels in mono) */
+        float l = o[0] + 0.6f * o[2], r = o[1] + 0.6f * o[3], m = 0.2f * (l + r);
+        *ol = 0.6f * l + m;
+        *or_ = 0.6f * r + m;
+    }
+    if (RV.er[0] > 0.0f || RV.er[1] > 0.0f)
+        reverb_walls(w, ol, or_);
+}
+static inline void reverb_half(float x, float *ol, float *or_)   /* each sample in, each out; the reverb on every second,
+                                         * fed the pair's mean, its outputs and the point between them given in turn */
+{
+    if (!RH.ph) {
+        RH.x = x;
+        *ol = (RH.l0 + RH.l1) * 0.5f;
+        *or_ = (RH.r0 + RH.r1) * 0.5f;
+        RH.ph = 1;
+        return;
+    }
+    RH.l0 = RH.l1;
+    RH.r0 = RH.r1;
+    reverb((RH.x + x) * 0.5f, &RH.l1, &RH.r1);
+    *ol = RH.l0;
+    *or_ = RH.r0;
+    RH.ph = 0;
+}
 static uint8_t lite;                /* out of time with the fewest notes: the ensemble and chorus are left out */
 static volatile uint8_t load_pct;
 static uint32_t shed_wait, took;
@@ -3166,6 +3333,7 @@ static void take(const msg_t *m)
         for (i = 0; i < DAB_NPART; i++) shelf_set(i, fxOff >> i & 1u ? 0.0f : par[P_LOWEQ + i]);
         break;
     case M_MEQ: eqT[0] = m->f; eqT[1] = m->g; eqT[2] = m->h; break;
+    case M_RVB: rvT[0] = (float)(m->a % DAB_NRVB); rvT[1] = m->f; rvT[2] = m->g; rvT[3] = (float)m->b * 0.001f; break;
     case M_MASTER: mgT = clampf(m->f, 0.0f, 1.0f); break;
     case M_HOLDMV:
         hold_move(m->a >> 8 & 15, m->a & 255, m->b, 0);
@@ -3677,17 +3845,17 @@ static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busO
     else if (echoStale) { for (i = 0; i < ECHO_N; i++) echoBuf[i] = 0; echoLp = 0.0f; echoStale = 0; }
     if (!revOn) revStale = 1;
     else if (revStale) {
-        for (k = 0; k < 4; k++) { for (i = 0; i < (int)COMB_N[k]; i++) COMB[k][i] = 0.0f; combLp[k] = 0.0f; }
-        for (i = 0; i < 225; i++) ap0[i] = 0.0f;
-        for (i = 0; i < 556; i++) ap1[i] = 0.0f;
+        reverb_clear();
         revStale = 0;
     }
+    if (revOn)
+        reverb_ctl();
     if (!paOn) slapStale = 1;
     else if (slapStale) { for (i = 0; i < SLAP_N; i++) slapBuf[i] = 0; paH = paL = paB = paLp = 0.0f; slapStale = 0; }
 
     for (i = 0; i < n; i++) {
         float pre = gm[0][i], low = gm[1][i], post = gm[2][i], send = gm[3][i], rsend = gm[4][i];
-        float eL, eR, oL, oR, ew = 0.0f, wet = 0.0f, xL, xR, m, cBL = 0.0f, cBR = 0.0f;
+        float eL, eR, oL, oR, ew = 0.0f, wet = 0.0f, wetR = 0.0f, xL, xR, m, cBL = 0.0f, cBR = 0.0f;
         /* the left hand's sound through three swept taps: an ensemble */
         ensBuf[ensW] = low;
         ensPh += 0.6f / SR; WRAP(ensPh);
@@ -3741,20 +3909,15 @@ static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busO
             ew = rd * par[P_ECHO];
             oL += ew; oR += ew;
         }
-        if (revOn) {                /* a hall: four combs, two all-passes; the drums a little in it */
-            float in = rsend + ew;
-            for (k = 0; k < 4; k++) {
-                float *cb = COMB[k], y = cb[combI[k]];
-                combLp[k] += (y - combLp[k]) * 0.3f;
-                cb[combI[k]] = in + combLp[k] * 0.82f + DN;
-                if (++combI[k] >= COMB_N[k]) combI[k] = 0;
-                wet += y;
-            }
-            { float y = ap0[apI[0]], x = wet + y * 0.5f; ap0[apI[0]] = x; wet = y - x * 0.5f; if (++apI[0] >= 225u) apI[0] = 0; }
-            { float y = ap1[apI[1]], x = wet + y * 0.5f; ap1[apI[1]] = x; wet = y - x * 0.5f; if (++apI[1] >= 556u) apI[1] = 0; }
-            wet *= 0.12f * par[P_REVERB];
+        if (revOn) {                /* RAGA MEOW's reverb (0.23): its ROOM, HALL or TEMPLE, its SIZE, DAMP and PRE */
+            float rl, rr, g = par[P_REVERB] * par[P_REVERB] * RV_OUT;   /* (its MIX on a curve: 100 is RAGA MEOW's
+                                         * return, 60 about the old reverb's level, so a song from before keeps its
+                                         * balance) */
+            reverb_half(rsend + ew, &rl, &rr);
+            wet = rl * g;
+            wetR = rr * g;
         }
-        xL = oL + wet + post + cBL; xR = oR + wet + post + cBR;
+        xL = oL + wet + post + cBL; xR = oR + wetR + post + cBR;
         if (paOn) {                 /* the wedding's PA: no lows, a horn's honk, pushed into its limit, the hall's slap */
             float x = (xL + xR) * 0.5f, h, sl;
             paH += (x - paH) * paHk; x -= paH;
@@ -3939,6 +4102,10 @@ static int base_units(void)             /* what the render costs before its note
     u += 16 * ((par[P_CHORUS] > 0.001f) + (par[P_DRIVE] > 0.001f) + (par[P_PA] > 0.001f) + (par[P_WOW] > 0.001f) +
                (par[P_AGE] > 0.001f) + (par[P_HISS] > 0.001f) + (par[P_ECHO] > 0.001f) + (par[P_BRIGHT] < 0.999f) +
                (choTailP > 0) + (choTailB > 0));   /* (the tracks' own chorus: each as the CHORUS pedal costs) */
+    if (par[P_REVERB] > 0.001f && (RV.er[0] > 0.0f || RV.er[1] > 0.0f))   /* (the reverb, 0.23: RAGA MEOW's at the half
+                                         * rate, about the old hall's work, in the 67; ROOM's and TEMPLE's walls a little
+                                         * more) */
+        u += 3;
     u += 6 * ((eqT[0] != 0.0f || (eqOn & 1u)) + (eqT[1] != 0.0f || (eqOn >> 1 & 1u)) + (eqT[2] != 0.0f || (eqOn >> 2 & 1u)));
                                         /* (the MASTER EQ: two biquads a frame for each band not flat) */
     for (k = 0; k < DAB_NTRK; k++)      /* (each sounding part's DRIVE and HIGH, 0.23, as measured beside the CHORUS
@@ -4109,6 +4276,7 @@ void dabke_track_clear(int track) { post(M_TCLEAR, track, 0, 0, 0, 0); }
 void dabke_fx_off(int mask) { post(M_FXOFF, mask & 255, 0, 0, 0, 0); }
 void dabke_chorus(int track, float amount) { post(M_CHO, track, 0, amount, 0, 0); }
 void dabke_master_eq(float low, float mid, float high) { post(M_MEQ, 0, 0, low, mid, high); }
+void dabke_reverb(int type, float size, float damp, int pre_ms) { post(M_RVB, type, pre_ms, size, damp, 0); }
 void dabke_master(float level) { post(M_MASTER, 0, 0, level, 0, 0); }
 void dabke_track_hit(int track, int lane, int record) { post(M_DHIT, track, (lane & 255) | (record ? 256 : 0), 0, 0, 0); }
 void dabke_track_hit_audio(int track, int lane, int record) { dhit(track, lane, record); }
@@ -4274,6 +4442,8 @@ void dabke_init(void)
     par[P_TONE] = 0.7f; par[P_BUZZ] = 0.45f; par[P_DETUNE] = 14.0f; par[P_BREATH] = 0.15f; par[P_BODY] = 0.55f;
     par[P_ATTACK] = 0.01f; par[P_RELEASE] = 0.05f; par[P_GLIDE] = 0.03f;
     par[P_VIBRATE] = 5.5f; par[P_VIBDEPTH] = 0.2f; par[P_VIBDELAY] = 0.25f; par[P_ORNSPEED] = 12.0f; par[P_ORNAMOUNT] = 0.4f;
+    RV.size = rvT[1]; RV.ty = rvT[0]; RV.pre = rvT[3] * RSR; RV.key[3] = 0.0f;   /* (the reverb as set, from its
+                                         * start: nothing glides in) */
     par[P_ECHOTIME] = 0.3f; par[P_ECHOFB] = 0.45f; par[P_REVERB] = 0.6f; par[P_BRIGHT] = 1.0f;   /* (the REVERB MIX
                                          * at 60: 0.22) */
     par[P_VELAMT] = 0.5f; par[P_BASSTONE] = 600.0f; par[P_BASSDECAY] = 1.0f; par[P_ACCENT] = 0.5f;

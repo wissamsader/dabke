@@ -5,8 +5,11 @@
 # as they were; each track's BASS is its LOW, its FILTER its CUTOFF. Nothing is written as it loads. Made by 0.22's own
 # simulator (main 19163a2) and saved there: the song's DRIVE 40 and CHORUS 30, track 1's BASS 10 (MORE 20), its FILTER
 # -10 (DARK 20) and its CHORUS 20, track 3's BASS -8 (LESS 16). Played here as 0.23 played it before each track had a
-# DRIVE and a HIGH (6a0b351): every sample the same within one bit, so the same levels. A change then saves it, the
-# new values with it, after a power-off too. From the repository's root:
+# DRIVE and a HIGH (6a0b351): every sample the same within one bit, so the same levels. Its reverb since 0.23 is RAGA
+# MEOW's (HALL, SIZE 35, DAMP 50, PRE 20 as a record from before loads): with the REVERB MIX at 0 every sample is the
+# same as 0.23's before it (6e0523c: 770,048 of 770,048); with it, the whole song within 0.1 dB, its reverb some 2 dB
+# more present, a note's own pitch up to 10 dB apart (the old combs rang some pitches and hid others). The levels below
+# are this reverb's. A change then saves it, the new values with it, after a power-off too. From the repository's root:
 #   app/build/host/dabke_host app/tests/upgrade022.txt OUTDIR
 flash_load app/tests/dkb9-0.22.bin
 reboot
@@ -16,14 +19,14 @@ expect dirty 0
 # its sound: track 1 (the lead) D4, then A4 with it; track 3 (the left hand) C4 and F4; the rhythm
 key w5 down
 wait 1200
-expect tone6200 -40
+expect tone6200 -29
 expect tone8102 -42
-expect tone4100 -63
-expect level1000 856
+expect tone4100 -64
+expect level1000 891
 key w9 down
 wait 800
-expect tone6900 -35
-expect level1000 821
+expect tone6900 -34
+expect level1000 820
 key w5 up
 key w9 up
 wait 600
@@ -34,14 +37,14 @@ wait 60
 key w4 down
 key w7 down
 wait 1000
-expect tone6000 -32
-expect level1000 542
+expect tone6000 -28
+expect level1000 724
 key w4 up
 key w7 up
 wait 300
 tap PLAY
 wait 3000
-expect level1000 897
+expect level1000 896
 tap PLAY
 wait 1500
 # what it kept, and the new knobs at 0: every track's DRIVE (par87 to 94) and HIGH (par95 to 102)
@@ -70,6 +73,10 @@ expect par101 0
 expect par102 0
 expect tdrv0 0
 expect thigh0 0
+expect rv0 1
+expect rv1 35
+expect rv2 50
+expect rv3 20
 press SEL
 tapkey w0
 release SEL
@@ -86,12 +93,13 @@ where
 said TRACK 1 TONE: LOW MORE 20, HIGH FLAT, CUTOFF DARK 20, LEVEL 80.
 tap FX
 tap FX
+tap FX
 wait 60
-expect row 3
+expect row 4
 where
 said ALL TRACKS WEDDING PA: DRIVE 40, CHORUS 30, WEDDING PA 0, BRIGHTNESS 100.
 # a change (track 1's DRIVE, its SENDS row's K4) saves it; after a power-off all of it is there
-turn SELECT -3
+turn SELECT -4
 wait 60
 expect row 0
 turn K4 15

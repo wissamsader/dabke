@@ -251,6 +251,9 @@ void dabke_chorus(int track, float amount);   /* a track's CHORUS, 0..1 (0.21: t
 void dabke_master_eq(float low, float mid, float high);   /* the MASTER EQ, dB each, -24 (that band out, about 40 dB
                                          * down) .. +12: a shelf under 250 Hz, a wide bell at 1 kHz, a shelf over 3.5 kHz,
                                          * the last on the whole sound, after every effect; out when all three are 0 */
+enum { DAB_RVB_ROOM, DAB_RVB_HALL, DAB_RVB_TEMPLE, DAB_NRVB };   /* the reverb's kinds (0.23, RAGA MEOW's) */
+void dabke_reverb(int type, float size, float damp, int pre_ms);   /* the reverb (0.23, RAGA MEOW's): its kind
+                                         * (DAB_RVB_*), SIZE 0..1, DAMP 0..1, PRE 0..90 ms; its REVERB MIX is P_REVERB */
 void dabke_master(float level);         /* the MIDImix's master fader: the whole level, 0..1, gliding */
 #ifdef PLAT_HOST
 int dabke_host_voices(int track);

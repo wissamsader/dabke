@@ -1,5 +1,6 @@
 # The EFFECTS page puts the picked track's own rows first, its SENDS then its TONE, then the song's, every track's:
-# ALL TRACKS DELAY AND REVERB, ALL TRACKS WEDDING PA, ALL TRACKS TAPE, and the MASTER EQ last (0.23; the owner, 11-25:
+# ALL TRACKS DELAY AND REVERB, ALL TRACKS REVERB (its kind, SIZE, DAMP, PRE: RAGA MEOW's reverb, 0.23), ALL TRACKS
+# WEDDING PA, ALL TRACKS TAPE, and the MASTER EQ last (0.23; the owner, 11-25:
 # "If I select track one, the FX, the envelope, the LFO should be for track one, and if I select track two it should be
 # for track two". Up to 0.22 the song's three came first, the track's after them). The track's two as RAGA MEOW's
 # (0.23, the owner: "it should be the same like RAGA MEOW"): SENDS: DELAY SEND, REVERB SEND, CHORUS, DRIVE; TONE: LOW,
@@ -8,7 +9,7 @@
 # rows to the background, the same two: its drum tracks' sends, DRIVE, LOW and HIGH, CHORUS none ("--"), the kit's tone
 # its CUTOFF, the DRUMS its LEVEL. The titles on the screen and from the reader. From the repository's root:
 #   app/build/host/dabke_host app/tests/fx_rows.txt OUTDIR
-# (par19 DELAY MIX, par25 WEDDING PA, par63 track 1's DELAY SEND)
+# (par19 DELAY MIX, par25 WEDDING PA, par63 track 1's DELAY SEND; rv0 to rv3 the reverb's kind, SIZE, DAMP, PRE)
 wait 900
 listen
 expect track 1
@@ -42,9 +43,56 @@ said ALL TRACKS DELAY AND REVERB: DELAY TIME 300 MS, REPEATS 45, DELAY MIX 30, R
 turn K3 5
 wait 30
 expect par19 40
+# the reverb's own row (0.23, RAGA MEOW's: the owner, 11-25, "is there like a more type of reverb I can choose"): its
+# kind ROOM, HALL, TEMPLE (K1, a step a click, no wrap), SIZE, DAMP, PRE; FX held a second: HALL, 35, 50, 20 again
 tap FX
 wait 60
 expect row 3
+said EFFECTS: ALL TRACKS REVERB
+where
+said ALL TRACKS REVERB: REVERB HALL, SIZE MEDIUM 35, DAMP 50, PRE 20 MS.
+expect rv0 1
+expect rv1 35
+expect rv2 50
+expect rv3 20
+turn K1 1
+wait 30
+said REVERB TYPE TEMPLE
+expect rv0 2
+shot fx-all-reverb.png
+turn K1 5
+wait 30
+expect rv0 2
+turn K1 -9
+wait 30
+said REVERB TYPE ROOM
+expect rv0 0
+turn K2 20
+wait 30
+said REVERB SIZE LARGE 55
+expect rv1 55
+turn K3 -10
+wait 30
+said DAMP 40
+turn K4 30
+wait 30
+said PRE DELAY 50 MS
+expect rv3 50
+turn K4 90
+wait 30
+expect rv3 90
+press FX
+wait 1100
+release FX
+wait 60
+said ALL TRACKS REVERB RESET
+expect rv0 1
+expect rv1 35
+expect rv2 50
+expect rv3 20
+tap FX
+wait 60
+expect row 4
 said EFFECTS: ALL TRACKS WEDDING PA
 shot fx-all-pa.png
 turn K3 5
@@ -57,15 +105,15 @@ release FX
 wait 60
 said ALL TRACKS WEDDING PA RESET
 expect par25 0
-expect row 3
+expect row 4
 tap FX
 wait 60
-expect row 4
+expect row 5
 said EFFECTS: ALL TRACKS TAPE
 shot fx-all-tape.png
 tap FX
 wait 60
-expect row 5
+expect row 6
 said EFFECTS: MASTER EQ
 tap FX
 wait 60
