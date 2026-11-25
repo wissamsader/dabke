@@ -259,8 +259,8 @@ wait 30
 expect track 1
 # every row of the knob pages (each page's button again: its next row). The EFFECTS page's six rows (track 1's SENDS
 # and TONE first since 0.23, then every track's three, the MASTER EQ), then the TONE row (SELECT two on, round) with
-# tracks 2 to 8 picked in turn (SEL held and a white key, on this page too): each track's FILTER, BASS, PITCH and
-# LEVEL, where 0.19's mixer rows had them
+# tracks 2 to 8 picked in turn (SEL held and a white key, on this page too): each track's LOW, HIGH, CUTOFF and LEVEL
+# (0.23, as RAGA MEOW's; up to this FILTER, BASS, PITCH and LEVEL, where 0.19's mixer rows had them)
 tap ENV
 wait 300
 shot sound-1.png

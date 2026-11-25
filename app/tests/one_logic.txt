@@ -11,7 +11,7 @@ expect page 0
 expect row 0
 listen
 
-# ---- HOME: the home page's rows, HOME again the next (the picked track's strip first: PITCH, FILTER, CHORUS, LEVEL;
+# ---- HOME: the home page's rows, HOME again the next (the picked track's strip first: PITCH, CUTOFF, CHORUS, LEVEL;
 # 0.21: its CHORUS where its SPACE was, as the MIDImix's bottom knob; its sends as they were)
 turn K4 -5
 wait 50
@@ -568,8 +568,8 @@ expect frozen 0
 
 # ---- step mode (EDIT held a second): a step held while the home row's CHORUS turns (0.21: where SPACE was), or the
 # MIDImix's bottom knob (its CHORUS): it cannot be locked (said), nothing locked, the chorus as it was. The EFFECTS
-# page's SPACE (its SENDS row, K3; its first row since 0.23) with a step held locks both sends there; the step's locks
-# removed by EDIT with the step held
+# page's two sends (its SENDS row, K1 and K2; its first row since 0.23; up to this SPACE, K3, moved both) with a step
+# held lock there; the step's locks removed by EDIT with the step held
 settle
 wait 100
 press EDIT
@@ -607,7 +607,8 @@ where
 said TRACK 3 SENDS: DELAY SEND
 key w2 down
 wait 250
-turn K3 -5
+turn K1 -5
+turn K2 -5
 wait 50
 key w2 up
 wait 100
@@ -615,7 +616,8 @@ expect lock2_2_65 90
 expect lock2_2_81 90
 key w3 down
 wait 250
-spin K3 -50
+spin K1 -50
+spin K2 -50
 wait 50
 key w3 up
 wait 100

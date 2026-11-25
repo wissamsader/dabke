@@ -1,5 +1,5 @@
 # The MIDImix, RAGA MEOW's map (fm1-organ/LOGIC.md version 2), each control once: strip N is track N, nothing on a
-# strip picks its track. Fader: LEVEL. Top knob: PITCH. Middle: FILTER. Bottom: CHORUS (0.21; up to 0.20 SPACE, the
+# strip picks its track. Fader: LEVEL. Top knob: PITCH. Middle: CUTOFF. Bottom: CHORUS (0.21; up to 0.20 SPACE, the
 # delay and reverb sends together). SOLO tapped: the knobs' EFFECTS layer (top DELAY SEND, middle DELAY TIME, the one
 # delay's, bottom REVERB SEND, each all the way to 100), BANK LEFT and RIGHT lit while on it; again, back. MUTE: mutes
 # (lit while muted). REC ARM: freezes or lets go (lit while frozen). BANK LEFT and RIGHT: the picked track's sound
@@ -28,7 +28,7 @@ expect par73 0
 midi B0 19 00
 wait 300
 expect par49 -50
-said TRACK 3: FILTER DARK 100
+said TRACK 3: CUTOFF DARK 100
 midi B0 19 40
 wait 300
 expect par49 0
@@ -74,7 +74,7 @@ midi 90 1B 7F
 midi 80 1B 00
 wait 300
 expect mix_fx 0
-said KNOBS: PITCH FILTER, CHORUS
+said KNOBS: PITCH CUTOFF, CHORUS
 expect mixleds 0
 # ---- MUTE 3 (note 7): muted, lit; again: on, dark. Track 3 not picked
 midi 90 07 7F

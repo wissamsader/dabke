@@ -25,7 +25,7 @@
  * as + 3; the master fader CC 62; MUTE buttons notes 1 + 3 i, REC ARM notes 3 + 3 i, BANK LEFT 25, BANK RIGHT 26,
  * SOLO 27. Its LEDs: note on (127) / on at velocity 0 on channel 1 for the same notes. The eight strips are the eight
  * tracks (dabke.h PART_*), RAGA MEOW's map (fm1-organ/LOGIC.md version 2): the fader its LEVEL, the top knob its PITCH
- * (a note sound sliding there, 0.21), the middle its FILTER (the cutoff), the bottom its CHORUS (0.21, the owner's, as
+ * (a note sound sliding there, 0.21), the middle its CUTOFF (the filter), the bottom its CHORUS (0.21, the owner's, as
  * COMBO 0.17's: "the chorus instead of the space"; up to 0.20 its SPACE, both sends together; a drum sound has none);
  * SOLO tapped: the knobs' EFFECTS layer (top DELAY SEND, middle DELAY TIME, the one delay's, bottom REVERB SEND; BANK
  * LEFT and RIGHT lit), tapped again: back. MUTE mutes it, REC ARM freezes it or lets it go (as REC). Nothing on a strip
@@ -117,11 +117,11 @@ static const par_t PAR[P_COUNT] = {
     [P_GCLAP] = {"CLAPS", 0, 100, 100, 100, 0, U_NONE, 1},
     [P_GMETAL] = {"RIQ, SAGAT", 0, 100, 100, 100, 0, U_NONE, 1},
     [P_ARPGATE] = {"ARP LENGTH", 2, 20, 12, 500, 0, U_PCT, 1},
-#define MIXK(k) [P_FILTER + (k)] = {"FILTER", -50, 50, 0, 200, 0, U_NONE, 1}, [P_LOWEQ + (k)] = {"BASS", -50, 50, 0, 200, 0, U_NONE, 1}, \
+#define MIXK(k) [P_FILTER + (k)] = {"CUTOFF", -50, 50, 0, 200, 0, U_NONE, 1}, [P_LOWEQ + (k)] = {"LOW", -50, 50, 0, 200, 0, U_NONE, 1}, \
                 [P_HIGHEQ + (k)] = {"HIGH", -50, 50, 0, 200, 0, U_NONE, 1}, [P_TDRIVE + (k)] = {"DRIVE", 0, 100, 0, 100, 0, U_NONE, 1}
-    MIXK(0), MIXK(1), MIXK(2), MIXK(3), MIXK(4), MIXK(5), MIXK(6), MIXK(7),   /* the mixer: each part's filter, its bass,
-                                         * and its own HIGH and DRIVE (0.23, RAGA MEOW's: both start at 0, as every
-                                         * record before them keeps them) */
+    MIXK(0), MIXK(1), MIXK(2), MIXK(3), MIXK(4), MIXK(5), MIXK(6), MIXK(7),   /* the mixer: each part's filter (its CUTOFF;
+                                         * up to 0.22 "FILTER"), its LOW (up to 0.22 "BASS"), and its own HIGH and DRIVE
+                                         * (0.23, RAGA MEOW's: both start at 0, as every record before them keeps them) */
 #define TRKK(k, d0, s0) [P_SEND + (k)] = {"DELAY SEND", 0, 100, d0, 100, 0, U_NONE, 1}, \
                     [P_RSEND + (k)] = {"REVERB SEND", 0, 100, s0, 100, 0, U_NONE, 1}, \
                     [P_PITCH + (k)] = {"PITCH", -48, 48, 0, 25, 1, U_QT, 1}
@@ -267,12 +267,14 @@ static float ch_engine(int c, int v)    /* a choice as the engine takes it */
 enum { K_SECOND = 200, K_QDEPTH, K_CENTS, K_DRUM, K_DLEVEL, K_DTUNE, K_DLEN, K_MUTE,
        K_TRACK = K_MUTE + 8, K_TSEND, K_TPITCH, K_TDRUM, K_FADE, K_TOPCLR, K_TLEN, K_TFILT, K_TVOL,
        K_TRSEND, K_TSPACE, K_TBASS, K_TFX, K_TMUTE, K_TSOLO, K_EQLOW, K_EQMID, K_EQHIGH, K_TSOUND, K_BDSEND, K_BRSEND,
-       K_BSPACE, K_BFX, K_BMUTE, K_BSOLO, K_NOTE, K_MIXLVL, K_TCHORUS, K_NONE = 255 };
+       K_BSPACE, K_BFX, K_BMUTE, K_BSOLO, K_NOTE, K_MIXLVL, K_TCHORUS, K_TDRIVE, K_THIGH, K_BDRIVE, K_BLOW, K_BHIGH,
+       K_BCHORUS, K_NONE = 255 };
 /* (K_MUTE + part: that part plays or is muted; the picked track's own: which it is, its DELAY SEND, its pitch, the drum
- * a tapped step gets, its LENGTH, its filter, its LEVEL, its REVERB SEND, its SPACE (both sends together), its BASS,
- * the MIXER's FX, MUTE and SOLO, its sound; FADE: the scene fader's place; TOP: its top sound cleared; the MASTER EQ's
- * three; the background's (the rhythm's drums, SEL held and the ninth white key): its sends, its SPACE, its FX, MUTE
- * and SOLO; NOTE: the note the maqam page tunes; the picked track's CHORUS, 0.21: the MIDImix's bottom knob) */
+ * a tapped step gets, its LENGTH, its filter (its CUTOFF), its LEVEL, its REVERB SEND, its SPACE (both sends together;
+ * on no page since 0.23, as RAGA MEOW's), its LOW (up to 0.22 its BASS), the MIXER's FX, MUTE and SOLO, its sound;
+ * FADE: the scene fader's place; TOP: its top sound cleared; the MASTER EQ's three; the background's (the rhythm's
+ * drums, SEL held and the ninth white key): its sends, its SPACE (on no page since 0.23), its FX, MUTE and SOLO; NOTE: the note the maqam page tunes; the picked track's CHORUS, 0.21: the MIDImix's bottom knob; 0.23 its
+ * DRIVE and HIGH, and the background's DRIVE, LOW, HIGH (its drum tracks', as its sends) and CHORUS (none: "--")) */
 static const char *const DRUM_NAME[DAB_NDRUM] = {"DUM", "TEK", "KA", "SLAP", "TABL", "STICK", "RIQ", "DAF", "SAGAT",
                                                  "KICK", "CLAP", "SNARE", "SHAKER"};
 static const char *const DRUM_SHORT[DAB_NDRUM] = {"DUM", "TEK", "KA", "SLP", "TBL", "TIK", "RIQ", "DAF", "SAG", "KCK",
@@ -292,10 +294,12 @@ enum { PG_HOME, PG_SEL, PG_FX, PG_ENV, PG_LFO, PG_GLO, PG_EDIT, NPG };
 static const char *const PAGE_TITLE[NPG] = {"HOME", "MAQAM", "EFFECTS", "SOUND", "ORNAMENTS", "RHYTHM", "EDIT"};
 /* Every page has rows of four knobs (RAGA MEOW's way, fm1-organ/LOGIC.md version 2): its button again shows the next
  * row, K1 to K4 turn the row shown. The home page's rows are the picked track's (its strip as the MIDImix has it
- * first: PITCH, FILTER, CHORUS, LEVEL). The EFFECTS page: the picked track's two first (SENDS with its CHORUS, TONE:
- * the background's when SEL held and the ninth white key picked it), then the song's three, every track's (0.23; the
- * owner, 11-25: "If I select track one, the FX, the envelope, the LFO should be for track one"; up to 0.22 the song's
- * came first), its last the MASTER EQ. The EDIT page: the steps, the scene, its last the MIXER */
+ * first: PITCH, CUTOFF, CHORUS, LEVEL). The EFFECTS page, as RAGA MEOW's (0.23; the owner, 11-25: "it should be the same
+ * like RAGA MEOW, RAGA MEOW already has it"): the picked track's two first, its SENDS (DELAY SEND, REVERB SEND, CHORUS,
+ * DRIVE) and its TONE (LOW, HIGH, CUTOFF, LEVEL), every knob on them its own (the background's when SEL held and the
+ * ninth white key picked it); then the song's three, every track's; its last the MASTER EQ. Up to 0.22 the song's came
+ * first; up to this the track's had SPACE and PITCH, and no DRIVE or HIGH of its own. The EDIT page: the steps, the
+ * scene, its last the MIXER */
 #define MAXROWS 8
 #define FX_TRK_ROW 0                     /* the EFFECTS page's rows from here: the picked track's SENDS and TONE */
 #define FX_DELAY_ROW 2                   /* then the song's: the delay and the reverb, */
@@ -308,7 +312,7 @@ static const uint8_t ROWS[NPG][MAXROWS][4] = {
     [PG_HOME] = {{K_TPITCH, K_TFILT, K_TCHORUS, K_TVOL}, {K_TSEND, K_TRSEND, K_TBASS, K_TSOUND},
                  {P_ORNAMOUNT, P_VIBDEPTH, P_GLIDE, CH(C_ORN)}},
     [PG_SEL] = {{CH(C_MAQAM), CH(C_ROOT), K_QDEPTH, CH(C_PSTEPS)}, {K_NOTE, K_CENTS, CH(C_TOUCH), CH(C_USB)}},
-    [PG_FX] = {{K_TSEND, K_TRSEND, K_TSPACE, K_TCHORUS}, {K_TFILT, K_TBASS, K_TPITCH, K_TVOL},
+    [PG_FX] = {{K_TSEND, K_TRSEND, K_TCHORUS, K_TDRIVE}, {K_TBASS, K_THIGH, K_TFILT, K_TVOL},
                {P_ECHOTIME, P_ECHOFB, P_ECHO, P_REVERB}, {P_DRIVE, P_CHORUS, P_PA, P_BRIGHT}, {P_WOW, P_AGE, P_HISS, CH(C_DSYNC)},
                {K_EQLOW, K_EQMID, K_EQHIGH, K_NONE}},
     [PG_ENV] = {{CH(C_MODEL), CH(C_PLAY), P_TONE, P_BUZZ}, {P_DETUNE, P_BREATH, P_BODY, CH(C_DOUBLE)},
@@ -2769,7 +2773,8 @@ static int strip_id(int kid)                 /* the picked track's strip: the en
 {
     int t = picked();
     return kid == K_TSEND ? P_SEND + t : kid == K_TRSEND ? P_RSEND + t : kid == K_TFILT ? P_FILTER + t
-           : kid == K_TBASS ? P_LOWEQ + t : kid == K_TPITCH ? P_PITCH + t : kid == K_TVOL ? PART_PAR[t] : -1;
+           : kid == K_TBASS ? P_LOWEQ + t : kid == K_TPITCH ? P_PITCH + t : kid == K_TVOL ? PART_PAR[t]
+           : kid == K_TDRIVE ? P_TDRIVE + t : kid == K_THIGH ? P_HIGHEQ + t : -1;
 }
 static int32_t knob_next(int id, int32_t from, int n)   /* a knob n clicks on from a value */
 {
@@ -2791,7 +2796,8 @@ static void value_words(int id, int32_t v, char *b)   /* a knob's value in words
     b[0] = 0;
     if (id >= P_PITCH && id <= P_PITCH_LAST)
         pitch_words((int)v, b);
-    else if (id >= P_FILTER && id <= P_LOWEQ_LAST) {
+    else if ((id >= P_FILTER && id <= P_LOWEQ_LAST) || (id >= P_HIGHEQ && id <= P_HIGHEQ_LAST)) {   /* (CUTOFF; LOW and
+                                              * HIGH, 0.23) */
         if (!v)
             text_cat(b, id <= P_FILTER_LAST ? "OPEN" : "FLAT");
         else {
@@ -2805,12 +2811,13 @@ static void value_words(int id, int32_t v, char *b)   /* a knob's value in words
 static const char *strip_word(int id)        /* a strip's control, by name */
 {
     return id >= P_SEND && id <= P_SEND_LAST ? "DELAY SEND" : id >= P_RSEND && id <= P_RSEND_LAST ? "REVERB SEND"
-           : id >= P_FILTER && id <= P_FILTER_LAST ? "FILTER" : id >= P_LOWEQ && id <= P_LOWEQ_LAST ? "BASS"
+           : id >= P_FILTER && id <= P_FILTER_LAST ? "CUTOFF" : id >= P_LOWEQ && id <= P_LOWEQ_LAST ? "LOW"
+           : id >= P_HIGHEQ && id <= P_HIGHEQ_LAST ? "HIGH" : id >= P_TDRIVE && id <= P_TDRIVE_LAST ? "DRIVE"
            : id >= P_PITCH && id <= P_PITCH_LAST ? "PITCH" : "LEVEL";
 }
 static void space_say(int t);
 static void chorus_words(int t, char *b);
-static void strip_say_at(int t, int id, int32_t val)   /* a track's control just moved: "TRACK 3: FILTER DARK 30" */
+static void strip_say_at(int t, int id, int32_t val)   /* a track's control just moved: "TRACK 3: CUTOFF DARK 30" */
 {
     char b[48] = ": ", v[32];
     if (id == K_MIXLVL) {                    /* (the MIDImix's master) */
@@ -2884,22 +2891,39 @@ static void chorus_set(int t, int32_t v) /* track t's CHORUS to v */
     chorus_send(t);
     changed();
 }
-static int bg_send(int id)               /* the background's send (its drum tracks', their middle; -1: none has a drum sound) */
+/* The background's knobs on the EFFECTS page (SEL held and the ninth white key): its drum tracks' own, all of them
+ * together. Its sends, its DRIVE, LOW and HIGH (0.23) show their middle and move each of them by as much; its CHORUS is
+ * none (a drum sound has none: "--") */
+static int bg_base(int id)               /* the drum tracks' knob a background knob moves (-1: not one of a track's) */
 {
-    int t, n = 0, sum = 0;
+    return id == K_BDSEND ? P_SEND : id == K_BRSEND ? P_RSEND : id == K_BDRIVE ? P_TDRIVE : id == K_BLOW ? P_LOWEQ
+           : id == K_BHIGH ? P_HIGHEQ : -1;
+}
+static const char *bg_word(int id)       /* its name */
+{
+    return id == K_BDSEND ? "DELAY SEND" : id == K_BRSEND ? "REVERB SEND" : id == K_BDRIVE ? "DRIVE" : id == K_BLOW ? "LOW"
+           : id == K_BHIGH ? "HIGH" : id == K_BCHORUS ? "CHORUS" : "SPACE";
+}
+static int bg_send(int id)               /* a background knob's value: its drum tracks', their middle (none has a drum
+                                          * sound: 0, knob_na says so) */
+{
+    int t, n = 0, sum = 0, b = bg_base(id);
     for (t = 0; t < DAB_NTRK; t++)
         if (trk_drum(t)) {
             n++;
-            sum += id == K_BDSEND ? set.par[P_SEND + t] : id == K_BRSEND ? set.par[P_RSEND + t]
-                                                         : (set.par[P_SEND + t] + set.par[P_RSEND + t] + 1) / 2;
+            sum += b >= 0 ? set.par[b + t] : (set.par[P_SEND + t] + set.par[P_RSEND + t] + 1) / 2;
         }
-    return n ? (sum + n / 2) / n : -1;
+    return !n ? 0 : sum >= 0 ? (sum + n / 2) / n : -((-sum + n / 2) / n);
 }
-static void bg_send_say(int id)          /* "BACKGROUND DELAY SEND 30" */
+static void bg_send_say(int id)          /* "BACKGROUND DELAY SEND 30", "BACKGROUND LOW MORE 20" */
 {
-    char b[16];
-    int_text(bg_send(id), b);
-    app_say(id == K_BDSEND ? "BACKGROUND DELAY SEND" : id == K_BRSEND ? "BACKGROUND REVERB SEND" : "BACKGROUND SPACE", b);
+    char a[32] = "BACKGROUND ", b[32];
+    text_cat(a, bg_word(id));
+    if (bg_base(id) >= 0)
+        value_words(bg_base(id), bg_send(id), b);
+    else
+        int_text(bg_send(id), b);
+    app_say(a, b);
 }
 static void eq_words(int v, char *b)     /* "+3 DB", "-4 DB", "0 DB"; -24: "OFF" (that band out) */
 {
@@ -3069,8 +3093,12 @@ static const char *knob_na(int id)       /* a knob that does nothing where it is
     switch (id) {
     case P_ECHOTIME: return set.ch[C_DSYNC] ? "DELAY SYNC SETS THE TIME" : 0;
     case K_TCHORUS: return trk_drum(picked()) ? "ONLY ON A NOTE SOUND" : 0;
+    case K_BCHORUS: return "ONLY ON A NOTE SOUND";   /* (the background's: drum sounds, none has a chorus) */
     case K_BDSEND:
     case K_BRSEND:
+    case K_BDRIVE:
+    case K_BLOW:
+    case K_BHIGH:
     case K_BSPACE: {
         int t;
         for (t = 0; t < DAB_NTRK; t++)
@@ -3224,6 +3252,17 @@ static void knob_step(int id, int n)
             bg_send_say(id);
         return;
     }
+    case K_BDRIVE:                           /* the background's DRIVE, LOW and HIGH (0.23): every drum track's, each
+                                              * moved by as much (none with a drum sound: said above, knob_na) */
+    case K_BLOW:
+    case K_BHIGH: {
+        int t, b = bg_base(id);
+        for (t = 0; t < DAB_NTRK; t++)
+            if (trk_drum(t))
+                set_par(b + t, knob_next(b + t, set.par[b + t], n));
+        bg_send_say(id);
+        return;
+    }
     case K_TFX:                              /* the MIXER: the picked track's effects in (right) or out (left) */
     case K_BFX: {
         int t = picked(), bg = id == K_BFX, out = n < 0;
@@ -3290,13 +3329,15 @@ static void knob_step(int id, int n)
         say_note_tuning(ui.cur);
         ui.ver++;
         return;
-    case K_TSEND:                            /* the picked track's strip: its sends, its filter, its BASS, its pitch, its
-                                              * level */
+    case K_TSEND:                            /* the picked track's strip: its sends, its CUTOFF, its LOW, its pitch, its
+                                              * level, its DRIVE and HIGH (0.23) */
     case K_TRSEND:
     case K_TFILT:
     case K_TBASS:
     case K_TPITCH:
     case K_TVOL:
+    case K_TDRIVE:
+    case K_THIGH:
     {
         int rec = rec_strip(pid);
         int32_t nv = clamp(knob_next(pid, ctl_from(pid), n), PAR[pid].lo, PAR[pid].hi);
@@ -3707,14 +3748,18 @@ static int row_id(int pg, int r, int k)  /* a row's knob K (0..3): on the EFFECT
     int id = ROWS[pg][r % MAXROWS][k & 3];
     if (!ui.fx_bg || !((pg == PG_FX && r >= FX_TRK_ROW && r < FX_TRK_ROW + 2) || (pg == PG_EDIT && r == MIX_ROW)))
         return id;
-    switch (id) {
+    switch (id) {                        /* (0.23, the same shape as a track's, RAGA MEOW's: its SENDS, its drum tracks'
+                                          * sends, CHORUS none, their DRIVE; its TONE, their LOW and HIGH, the kit's tone
+                                          * as its CUTOFF, the DRUMS as its LEVEL. Up to this its TONE was the kit's
+                                          * tone, LOW / HIGH, its tune and the DRUMS: those two are on the RHYTHM page) */
     case K_TSEND: return K_BDSEND;
     case K_TRSEND: return K_BRSEND;
     case K_TSPACE: return K_BSPACE;
-    case K_TCHORUS: return K_NONE;       /* (the drums: no chorus of their own) */
-    case K_TFILT: return P_KITTONE;      /* (the background's TONE: the kit's tone, its LOW / HIGH, its tune, the DRUMS) */
-    case K_TBASS: return P_BALANCE;
-    case K_TPITCH: return P_KITTUNE;
+    case K_TCHORUS: return K_BCHORUS;    /* (the drums: no chorus of their own, "--") */
+    case K_TDRIVE: return K_BDRIVE;
+    case K_TBASS: return K_BLOW;
+    case K_THIGH: return K_BHIGH;
+    case K_TFILT: return P_KITTONE;
     case K_TVOL: return P_DRUMS;
     case K_TFX: return K_BFX;
     case K_TMUTE: return K_BMUTE;
@@ -3756,7 +3801,7 @@ static void fx_hold(uint32_t btn)        /* FX on the EFFECTS page: let go, its 
         ui.fx_done = 1;
         for (k = 0; k < 4; k++) {
             int id = row_id(PG_FX, r, k), pid = strip_id(id);
-            if (id == K_NONE || id == K_TSPACE || id == K_BSPACE)
+            if (id == K_NONE || id == K_TSPACE || id == K_BSPACE || id == K_BCHORUS)
                 continue;
             if (id >= K_EQLOW && id <= K_EQHIGH) {
                 set.x.eq[id - K_EQLOW] = 0;
@@ -3764,10 +3809,11 @@ static void fx_hold(uint32_t btn)        /* FX on the EFFECTS page: let go, its 
                 changed();
             } else if (id == K_TCHORUS)      /* (the picked track's CHORUS: none) */
                 chorus_set(picked(), 0);
-            else if (id == K_BDSEND || id == K_BRSEND) {   /* (the background's sends: each drum track's at its start) */
+            else if (bg_base(id) >= 0) {     /* (the background's sends, DRIVE, LOW, HIGH: each drum track's at its
+                                              * start) */
                 for (t = 0; t < DAB_NTRK; t++)
                     if (trk_drum(t))
-                        set_par((id == K_BDSEND ? P_SEND : P_RSEND) + t, PAR[(id == K_BDSEND ? P_SEND : P_RSEND) + t].start);
+                        set_par(bg_base(id) + t, PAR[bg_base(id) + t].start);
             } else if (id >= K_CH && id < K_CH + NCH)
                 set_choice(id - K_CH, CHOICE[id - K_CH].start);
             else if (pid >= 0 || IS_KNOB(id))
@@ -4048,7 +4094,7 @@ static void part_mute(int k, int on)
 }
 
 /* the MIDImix: what the main loop takes from the ring. RAGA MEOW's map (fm1-organ/LOGIC.md version 2): strip i is track
- * i. Fader: its LEVEL. Top knob: its PITCH. Middle: its FILTER. Bottom: its CHORUS (0.21; up to 0.20 its SPACE, its two
+ * i. Fader: its LEVEL. Top knob: its PITCH. Middle: its CUTOFF. Bottom: its CHORUS (0.21; up to 0.20 its SPACE, its two
  * sends together). SOLO tapped: the knobs' EFFECTS layer (top DELAY SEND, middle DELAY TIME, the one delay's, bottom
  * REVERB SEND), again: back. MUTE: its MUTE. REC ARM: freezes it or lets it go. None picks its track. BANK LEFT and
  * RIGHT: the picked track's sound before and after. The master fader: the whole level, live, never kept. In step mode
@@ -4133,7 +4179,7 @@ static void mix_take(uint32_t pkt)
     if (d1 == MIX_SOLO) {                    /* SOLO tapped: the knobs' other layer (BANK LEFT and RIGHT lit on it) */
         ui.mix_fx = (uint8_t)!ui.mix_fx;
         ui.ver++;
-        app_say(ui.mix_fx ? "KNOBS: EFFECTS" : "KNOBS: PITCH", ui.mix_fx ? "DELAY, TIME, REVERB" : "FILTER, CHORUS");
+        app_say(ui.mix_fx ? "KNOBS: EFFECTS" : "KNOBS: PITCH", ui.mix_fx ? "DELAY, TIME, REVERB" : "CUTOFF, CHORUS");
         return;
     }
     if (d1 == MIX_BANK_LEFT || d1 == MIX_BANK_RIGHT) {   /* the picked track's sound, before and after, playing on */
@@ -4987,8 +5033,8 @@ static void halfflat(int32_t x, int32_t yb, int32_t h, uint16_t c)
 static float fmodp(float a, float m) { return a - fm_floorf(a / m) * m; }   /* a % m, never below 0 */
 
 static int arp_panel_up(void) { return ui.arp_held && (ui.arp_used || ms_now - ui.arp_at >= ARP_LOOK_MS); }
-static void lock_name(int t, int id, char *b)   /* a locked knob by name, as seen from track t: its own strip's "FILTER",
-                                                  * another track's "T2 FILTER", any other knob's own word */
+static void lock_name(int t, int id, char *b)   /* a locked knob by name, as seen from track t: its own strip's "CUTOFF",
+                                                  * another track's "T2 CUTOFF", any other knob's own word */
 {
     int k, own = -1;
     char n[4] = {'T', '1', ' ', 0};
@@ -5006,7 +5052,7 @@ static void lock_name(int t, int id, char *b)   /* a locked knob by name, as see
     }
     text_cat(b, strip_word(id));
 }
-static int step_words(int t, int st, char *a, char *b2)   /* the held step: "STEP 5: FILTER DARK 30, PITCH UP 2" (a
+static int step_words(int t, int st, char *a, char *b2)   /* the held step: "STEP 5: CUTOFF DARK 30, PITCH UP 2" (a
                                                             * second line when the first is full; each 72 characters:
                                                             * a line takes no more once it is past 26). How many locks */
 {
@@ -5201,7 +5247,13 @@ static float knob_fill(int id)           /* how full a knob's glass is, 0..1: wh
     case K_TCHORUS: return (float)set.x.chor[t] * 0.01f;
     case K_BDSEND:
     case K_BRSEND:
-    case K_BSPACE: return bg_send(id) < 0 ? 0.0f : (float)bg_send(id) * 0.01f;
+    case K_BSPACE: return (float)bg_send(id) * 0.01f;
+    case K_BDRIVE:
+    case K_BLOW:
+    case K_BHIGH: {
+        const par_t *p = &PAR[bg_base(id)];
+        return fm_clampf((float)(bg_send(id) - p->lo) / (float)(p->hi - p->lo), 0.0f, 1.0f);
+    }
     case K_TFX: return trk_fx_set(t) && !(set.x.tfx >> t & 1u) ? 1.0f : 0.0f;
     case K_BFX: return set.x.bfx ? 0.0f : 1.0f;
     case K_TMUTE: return (float)(set.mute >> t & 1u);
@@ -5564,7 +5616,8 @@ static void icon(int id, float x, float y, float w, float h, float t)
     float v, mid, base;
     uint16_t hot;
     int k, c = id >= K_CH && id < K_CH + NCH ? id - K_CH : -1;
-    if (id == K_TFILT || id == K_TVOL)       /* (the picked track's filter and volume: as the mixer's rows draw them) */
+    if (id == K_TFILT || id == K_TVOL || id == K_TBASS || id == K_THIGH || id == K_TDRIVE)   /* (the picked track's
+                                              * CUTOFF, LEVEL, LOW, HIGH, DRIVE: as the mixer's rows draw them) */
         id = strip_id(id);
     v = IS_KNOB(id) ? par_norm(id) : 0.0f;
     hot = v > 0.01f ? K_AMB : K_WH;
@@ -5820,6 +5873,18 @@ static void icon(int id, float x, float y, float w, float h, float t)
             ito(i, mid - f * 14.0f * (1.0f - fm_minf(1.0f, fm_maxf(0.0f, (i - 10.0f) / 18.0f))));
         return;
     }
+    case P_HIGHEQ: case P_HIGHEQ + 1: case P_HIGHEQ + 2: case P_HIGHEQ + 3:
+    case P_HIGHEQ + 4: case P_HIGHEQ + 5: case P_HIGHEQ + 6: case P_HIGHEQ + 7: {
+        float f = (float)set.par[id] / 50.0f, i;   /* the highs raised or lowered, the rest as it is */
+        pl_start(f != 0.0f ? K_AMB : K_WH, 1);
+        for (i = 0.0f; i <= w; i += 2.0f)
+            ito(i, mid - f * 14.0f * fm_minf(1.0f, fm_maxf(0.0f, (i - (w - 28.0f)) / 18.0f)));
+        return;
+    }
+    case P_TDRIVE: case P_TDRIVE + 1: case P_TDRIVE + 2: case P_TDRIVE + 3:
+    case P_TDRIVE + 4: case P_TDRIVE + 5: case P_TDRIVE + 6: case P_TDRIVE + 7:   /* (as the song's DRIVE draws it) */
+        iwave(h * 0.3f, 1.5f, t * 2.5f, hot, v * 7.0f);
+        return;
     case K_MUTE: case K_MUTE + 1: case K_MUTE + 2: case K_MUTE + 3:
     case K_MUTE + 4: case K_MUTE + 5: case K_MUTE + 6: case K_MUTE + 7: {   /* a speaker, its sound going out, or not */
         int m = set.mute >> (id - K_MUTE) & 1u;
@@ -6194,8 +6259,8 @@ static void knob_value(int id, char *b, const char **label)   /* a knob's name a
     b[0] = 0;
     kv_locked = 0;
     if (knob_na(id)) {
-        *label = id == K_BDSEND ? "DELAY SEND" : id == K_BRSEND ? "REVERB SEND" : id == K_TCHORUS ? "CHORUS"
-                 : id == K_BSPACE ? "SPACE" : id >= K_CH && id < K_CH + NCH ? CHOICE[id - K_CH].label : PAR[id].word;
+        *label = id == K_TCHORUS ? "CHORUS" : (id >= K_BDSEND && id <= K_BSPACE) || (id >= K_BDRIVE && id <= K_BCHORUS)
+                 ? bg_word(id) : id >= K_CH && id < K_CH + NCH ? CHOICE[id - K_CH].label : PAR[id].word;
         text_cat(b, "--");
         return;
     }
@@ -6265,12 +6330,16 @@ static void knob_value(int id, char *b, const char **label)   /* a knob's name a
         return;
     case K_BDSEND:
     case K_BRSEND:
-    case K_BSPACE:                           /* the background's: its drum tracks' sends, their middle */
-        *label = id == K_BDSEND ? "DELAY SEND" : id == K_BRSEND ? "REVERB SEND" : "SPACE";
-        if (bg_send(id) < 0)
-            text_cat(b, "--");
-        else
-            int_text(bg_send(id), b);
+    case K_BSPACE:                           /* the background's: its drum tracks' sends, their middle (none with a drum
+                                              * sound: "--", above) */
+        *label = bg_word(id);
+        int_text(bg_send(id), b);
+        return;
+    case K_BDRIVE:                           /* its DRIVE, LOW, HIGH (0.23): its drum tracks', their middle */
+    case K_BLOW:
+    case K_BHIGH:
+        *label = bg_word(id);
+        value_words(bg_base(id), bg_send(id), b);
         return;
     case K_BFX:
         *label = "FX";
@@ -6579,11 +6648,12 @@ static void fx_tape(void)                /* the tape: two reels turning (WOBBLE 
     text_cat(b, v);
     TX(b, 120, 175, 0, K_INK, 1, 210);
 }
-static void fx_track(void)               /* the picked track, by name: its LEVEL a fader, its FILTER and BASS drawn (how it
-                                          * sounds, low to high), its sends */
+static void fx_track(void)               /* the picked track, by name: its LEVEL a fader, its LOW, HIGH and CUTOFF drawn
+                                          * (how it sounds, low to high), its sends and DRIVE */
 {
     int t = picked(), i, lv = par_eff(PART_PAR[t]);
     float flt = (float)set.par[P_FILTER + t] / 50.0f, bass = (float)set.par[P_LOWEQ + t] / 50.0f, px_ = 0.0f, py_ = 0.0f;
+    float high = (float)set.par[P_HIGHEQ + t] / 50.0f;
     char b[64], n[32];
     trk_name(t, b);
     text_cat(b, " ");
@@ -6594,11 +6664,13 @@ static void fx_track(void)               /* the picked track, by name: its LEVEL
     a_rim(46.0f, 104.0f, 9.0f, 50.0f, 1.0f, K_INK);
     if (lv > 0)
         box(47, 153 - lv * 48 / 100, 7, lv * 48 / 100, mute_eff(t) ? K_DIM : K_RED);
-    box(82, 92, 132, 62, K_GLASS);       /* how it sounds: FILTER (below 0 the highs close, above 0 the lows go) and BASS */
+    box(82, 92, 132, 62, K_GLASS);       /* how it sounds: its CUTOFF (below 0 the highs close, above 0 the lows go), its
+                                          * LOW and HIGH */
     a_rim(82.0f, 92.0f, 132.0f, 62.0f, 1.0f, K_INK);
     a_seg(84.0f, 123.0f, 212.0f, 123.0f, 1.0f, mixc(K_INK, K_PAPER, 0.7f));
     for (i = 0; i <= 32; i++) {          /* (20 Hz .. 20 kHz across, +-12 dB up and down) */
         float f = 20.0f * fm_exp2f((float)i * (9.97f / 32.0f)), db = 12.0f * bass / (1.0f + f * (1.0f / 250.0f)), x, y;
+        db += 12.0f * high * f / (f + 3000.0f);
         if (flt < 0.0f) {                /* (the highs: closing from 20 kHz down to 30 Hz) */
             float r = f / (20000.0f * fm_exp2f(flt * 9.4f));
             db -= 3.0103f * fm_log2f(1.0f + r * r * r * r);
@@ -6621,6 +6693,9 @@ static void fx_track(void)               /* the picked track, by name: its LEVEL
     text_cat(b, n);
     text_cat(b, "  REVERB ");
     int_text(set.par[P_RSEND + t], n);
+    text_cat(b, n);
+    text_cat(b, "  DRIVE ");
+    int_text(set.par[P_TDRIVE + t], n);
     text_cat(b, n);
     TX(b, 120, 174, 0, K_INK, 1, 216);
 }

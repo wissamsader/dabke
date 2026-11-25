@@ -1,7 +1,7 @@
 # Locks (fm1-organ/LOGIC.md): in step mode (EDIT held a second) a step held while a knob turns holds that knob at a
 # value of its own, from that step until the track's next step with a hit or a note (or another lock of the same knob);
 # then the knob is back at its normal value. Any knob whose value can change while sounding: the track's strip (K1 to
-# K4 in the step view: the home page's row shown, its first PITCH, FILTER, CHORUS (0.21: no lock), LEVEL; the MIDImix's
+# K4 in the step view: the home page's row shown, its first PITCH, CUTOFF, CHORUS (0.21: no lock), LEVEL; the MIDImix's
 # strips: tests/midimix.txt) and the knobs of the page on screen. SEQ held a second clears the picked track's loop and
 # its locks with it. From the repository's root:
 #   app/build/host/dabke_host app/tests/locks.txt OUTDIR
@@ -35,8 +35,8 @@ expect trig4_4 1
 
 # ---- a step held (step 5: a hit there) and the strip's knobs turned (the step view: K1 pitch, K2 filter, K4 level;
 # K3, its CHORUS since 0.21, is a note sound's: on the kick it says so, nothing locked): each locked on that step, from
-# its normal value; the knobs themselves stay as they were. SPACE (its two sends together), on the EFFECTS page's SENDS
-# row since 0.21 (K3; its first row since 0.23), turned there with the step held: both sends locked
+# its normal value; the knobs themselves stay as they were. Its two sends, on the EFFECTS page's SENDS row (K1, K2; its
+# first row since 0.23; up to this SPACE, K3, moved both), turned there with the step held: both locked
 key w4 down
 wait 30
 expect sstep 4
@@ -54,7 +54,8 @@ tap FX
 wait 30
 expect page 2
 expect row 0
-turn K3 5
+turn K1 5
+turn K2 5
 wait 30
 expect lock4_4_67 40
 expect lock4_4_83 40
@@ -484,7 +485,7 @@ expect locks 0
 
 # ---- the pool: 240 locks. The MIDImix's strips with a step held, each knob and fader a lock but the bottom knob (the
 # CHORUS since 0.21: none), then on its EFFECTS layer (SOLO) each top and bottom knob, the track's two sends: six steps
-# of track 1 (his: a note on its last step), forty locks a step (each strip's PITCH, FILTER, LEVEL, DELAY SEND and
+# of track 1 (his: a note on its last step), forty locks a step (each strip's PITCH, CUTOFF, LEVEL, DELAY SEND and
 # REVERB SEND). One more: "NO ROOM FOR MORE LOCKS", and nothing is lost
 press SEL
 tapkey w0
@@ -955,18 +956,18 @@ key w2 down
 wait 250
 turn K2 -5
 wait 60
-held STEP 3: SOUND BOOM, FILTER DARK 20
+held STEP 3: SOUND BOOM, CUTOFF DARK 20
 # SELECT back to the track's own sound (five back): that step's sound lock is gone, the knob's stays
 turn SELECT -5
 wait 60
 expect lock5_2_127 -999
 expect lock5_2_52 -10
-held STEP 3: FILTER DARK 20
+held STEP 3: CUTOFF DARK 20
 # and on again (the claps' CROWD: nine on); EDIT with the step held: its locks gone, its sound with them
 turn SELECT 9
 wait 60
 expect lock5_2_127 33
-held STEP 3: SOUND CROWD, FILTER DARK 20
+held STEP 3: SOUND CROWD, CUTOFF DARK 20
 listen
 tap EDIT
 wait 30

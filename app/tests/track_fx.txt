@@ -1,0 +1,341 @@
+# Each track its own effects on the EFFECTS page's track rows, as RAGA MEOW's (0.23; the owner, 11-25: "I select track
+# one, I change the drive, the chorus, I select track two, I still have the same. I told you each track should have its
+# own FX"; "it should be the same like RAGA MEOW, RAGA MEOW already has it"). TRACK n SENDS: DELAY SEND, REVERB SEND,
+# CHORUS, DRIVE; TRACK n TONE: LOW, HIGH, CUTOFF, LEVEL; every knob on them the picked track's own. DRIVE (new, RAGA
+# MEOW's track drive: what is under 6 kHz into a soft clip, as loud out as in) and HIGH (new, a shelf over 3 kHz) start
+# at 0 and act on that track alone, before its CUTOFF, its level and its sends; the song's rows (ALL TRACKS) are as they
+# were, their DRIVE and CHORUS too. FX held a second puts the row shown back for that track only; the MIXER's FX takes
+# a track's DRIVE and HIGH out with its sends; a step held locks the track's DRIVE. The background (SEL held and the
+# ninth white key): its drum tracks' DRIVE, LOW and HIGH together, as its sends. From the repository's root:
+#   app/build/host/dabke_host app/tests/track_fx.txt OUTDIR
+# (par87 + T: track T+1's DRIVE, par95 + T its HIGH, par55 + T its LOW, par47 + T its CUTOFF, par23 the song's DRIVE;
+# tdrvT, thighT: track T+1's DRIVE x 1000 and its HIGH's gain less 1 x 1000 as they sound now; toneC: the output's
+# level at the pitch C cents above MIDI note 0, dB)
+wait 900
+listen
+expect track 1
+# ---- his case: track 1's DRIVE and CHORUS up; track 2 picked shows its own, none
+tap FX
+wait 60
+expect page 2
+expect row 0
+turn K4 50
+wait 60
+said TRACK 1: DRIVE 100
+turn K3 25
+wait 60
+said TRACK 1: CHORUS 50
+expect par87 100
+expect tchorus0 50
+wait 100
+expect tdrv0 1000
+where
+said TRACK 1 SENDS: DELAY SEND 0, REVERB SEND 40, CHORUS 50, DRIVE 100.
+press SEL
+tapkey w1
+release SEL
+wait 60
+expect track 2
+where
+said TRACK 2 SENDS: DELAY SEND 0, REVERB SEND 40, CHORUS 0, DRIVE 0.
+expect par88 0
+expect tchorus1 0
+expect tdrv1 0
+expect tdrv0 1000
+# track 2's own sound (the drone, its key held) as it was with track 1's DRIVE at 100: the same as with it at 0 below
+key w5 down
+wait 1500
+expect tone3800 -35
+expect tone5000 -53
+expect tone5702 -46
+expect level1000 >200
+expect level1000 <260
+key w5 up
+wait 1500
+press SEL
+tapkey w0
+release SEL
+wait 60
+turn K4 -50
+wait 60
+said TRACK 1: DRIVE 0
+press SEL
+tapkey w1
+release SEL
+wait 60
+key w5 down
+wait 1500
+expect tone3800 -35
+expect tone5000 -53
+expect tone5702 -46
+expect level1000 >200
+expect level1000 <260
+# the song's DRIVE (ALL TRACKS WEDDING PA, K1) still drives every track, the drone with it: the same measure moves
+turn SELECT 3
+wait 60
+expect row 3
+turn K1 50
+wait 300
+expect par23 100
+expect tone3800 -30
+expect level1000 >350
+turn K1 -50
+wait 60
+expect par23 0
+key w5 up
+wait 1500
+# ---- track 1's own DRIVE drives track 1: two notes on it (POLY; one pipe, no breath, no ornament, no vibrato, its
+# CHORUS none, so the measure is steady), F4 and C5. Their difference, 174 Hz (F3), is not in either note: a clean mix
+# has none of it, a driven one does. The output as loud either way
+press SEL
+tapkey w0
+release SEL
+wait 60
+turn SELECT -3
+wait 60
+expect row 0
+turn K3 -25
+wait 60
+expect tchorus0 0
+tap ENV
+wait 60
+expect page 3
+expect row 0
+turn K2 2
+wait 60
+expect ch1 2
+tap ENV
+wait 60
+expect row 1
+turn K1 -20
+turn K2 -20
+wait 60
+expect par8 0
+expect par9 0
+tap LFO
+wait 60
+expect page 4
+expect row 0
+turn K4 -6
+turn K2 -10
+wait 60
+expect ch3 0
+key w7 down
+key w11 down
+wait 1500
+expect tone5300 <-80
+expect tone6500 -31
+expect level1000 >850
+expect level1000 <920
+key w7 up
+key w11 up
+wait 1500
+tap FX
+wait 60
+expect page 2
+expect row 0
+turn K4 50
+wait 60
+key w7 down
+key w11 down
+wait 1500
+expect tone5300 >-50
+expect level1000 >850
+expect level1000 <920
+key w7 up
+key w11 up
+wait 1500
+# ---- its HIGH (TONE, K2): a shelf over 3 kHz, its own. Up, F4's twentieth harmonic (7 kHz) is louder; down,
+# quieter; F4 itself as it was. The engine: the shelf's gain at its knob (2.2: 10 dB more, -0.95: 26 dB less)
+turn K4 -50
+wait 60
+expect par87 0
+key w7 down
+wait 1500
+expect tone11686 -70
+expect tone6500 -31
+key w7 up
+wait 1500
+turn SELECT 1
+wait 60
+expect row 1
+where
+said TRACK 1 TONE: LOW FLAT, HIGH FLAT, CUTOFF OPEN, LEVEL 80.
+turn K2 25
+wait 60
+said TRACK 1: HIGH MORE 100
+expect par95 50
+wait 100
+expect thigh0 2200
+key w7 down
+wait 1500
+expect tone11686 >-66
+expect tone6500 -31
+key w7 up
+wait 1500
+turn K2 -50
+wait 60
+said TRACK 1: HIGH LESS 100
+wait 100
+expect thigh0 -950
+key w7 down
+wait 1500
+expect tone11686 <-74
+expect tone6500 -31
+key w7 up
+wait 1500
+# another track's HIGH as it was: none
+expect thigh1 0
+expect par96 0
+# ---- the MIXER's FX: track 1's effects out, its DRIVE and HIGH with its sends (each kept as set); in again, back
+turn K2 30
+wait 60
+said TRACK 1: HIGH MORE 20
+turn SELECT -1
+wait 60
+expect row 0
+turn K4 25
+wait 100
+expect tdrv0 500
+expect thigh0 440
+tap EDIT
+tap EDIT
+tap EDIT
+wait 60
+expect page 6
+expect row 2
+turn K2 -1
+wait 200
+said TRACK 1: EFFECTS OFF
+expect tdrv0 0
+expect thigh0 0
+expect par87 50
+expect par95 10
+turn K2 1
+wait 200
+said TRACK 1: EFFECTS ON
+expect tdrv0 500
+expect thigh0 440
+# ---- FX held a second: the row shown back to its starts, the picked track's only. Track 2's DRIVE 30 first
+press SEL
+tapkey w1
+release SEL
+wait 60
+tap FX
+wait 60
+expect page 2
+expect row 0
+turn K4 15
+wait 60
+said TRACK 2: DRIVE 30
+press SEL
+tapkey w0
+release SEL
+wait 60
+turn K3 20
+wait 60
+expect tchorus0 40
+press FX
+wait 1100
+release FX
+wait 60
+said TRACK 1 SENDS RESET
+expect par87 0
+expect tchorus0 0
+expect par79 40
+expect par88 30
+expect par95 10
+expect row 0
+# ---- a step held locks track 1's DRIVE there (step mode: EDIT held a second; the EFFECTS page, step 3 held, K4 on
+# its SENDS row)
+press EDIT
+wait 1100
+release EDIT
+wait 60
+expect seq 1
+tap FX
+wait 60
+expect page 2
+expect row 0
+key w2 down
+wait 250
+turn K4 20
+wait 60
+key w2 up
+wait 100
+expect lock0_2_87 40
+expect par87 0
+press EDIT
+wait 1100
+release EDIT
+wait 60
+expect seq 0
+# ---- the background (SEL held and the ninth white key): its SENDS row's DRIVE and its TONE row's LOW and HIGH are
+# its drum tracks', moved together (tracks 5 to 8: par91 to 94, par59 to 62, par99 to 102); its CHORUS none
+tap HOME
+wait 60
+expect page 0
+press SEL
+tapkey w8
+release SEL
+wait 60
+expect fx_bg 1
+tap FX
+wait 60
+expect page 2
+expect row 0
+turn K4 10
+wait 60
+said BACKGROUND DRIVE 20
+expect par91 20
+expect par92 20
+expect par93 20
+expect par94 20
+expect par87 0
+wait 100
+expect tdrv4 200
+expect tdrv7 200
+turn K3 1
+wait 60
+said ONLY ON A NOTE SOUND
+tap FX
+wait 60
+expect row 1
+turn K1 -5
+wait 60
+said BACKGROUND LOW LESS 20
+expect par59 -10
+expect par62 -10
+turn K2 5
+wait 60
+said BACKGROUND HIGH MORE 20
+expect par99 10
+expect par102 10
+expect par95 10
+where
+said BACKGROUND TONE: LOW LESS 20, HIGH MORE 20, KIT TONE 100, DRUMS 80.
+# FX held a second: the background's TONE back to its starts, the drum tracks' LOW and HIGH flat
+press FX
+wait 1100
+release FX
+wait 60
+said BACKGROUND TONE RESET
+expect par59 0
+expect par102 0
+expect par91 20
+# ---- kept: after a power-off every track's own DRIVE and HIGH as set
+press SEL
+tapkey w0
+release SEL
+wait 60
+settle
+wait 9000
+expect dirty 0
+reboot
+wait 900
+expect par88 30
+expect par91 20
+expect par94 20
+expect par95 10
+expect par87 0
+expect lock0_2_87 40

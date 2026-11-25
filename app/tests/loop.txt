@@ -6,7 +6,8 @@
 # play whenever the rhythm runs: PLAY alone stops and starts everything. EDIT held a second is step mode
 # (tests/seq.txt); REC freezes (tests/hold.txt). The EDIT page's first row is the picked track (K1), its LENGTH (K2),
 # the drum a tapped step gets (K3) and PITCH STEPS (K4); its second row FADE (the scene fader) and TOP SOUND; the
-# effects page's SENDS and TONE rows are the picked track's sends, filter, bass, pitch and level. Dabke Syria at 140:
+# effects page's SENDS and TONE rows are the picked track's sends, CHORUS, DRIVE, LOW, HIGH, CUTOFF and level (0.23; up
+# to this its filter, bass and pitch there). Dabke Syria at 140:
 # a step 107 ms, a bar 8 steps (857 ms), 48 ticks. From the repository's root:
 #   app/build/host/dabke_host app/tests/loop.txt OUTDIR
 wait 900
@@ -215,7 +216,8 @@ expect dedit 0
 expect his5 0
 said TRACK 6 LOOP CLEARED
 # the EDIT page's first row: the picked track (K1), its LENGTH (K2), the drum a tapped step gets (K3), PITCH STEPS (K4);
-# the effects page's TONE row: its filter, its bass, its pitch (K3), its level. The kick's
+# the home page's first row, its strip: its pitch (K1; 0.23: no longer on the EFFECTS page's TONE row, as RAGA
+# MEOW's). The kick's
 tap EDIT
 wait 30
 expect page 6
@@ -224,14 +226,13 @@ turn K1 -1
 wait 30
 expect track 5
 listen
-# its pitch (the TONE row, K3): three semitones down; PITCH STEPS MICRO (the EDIT page, K4): a quarter tone a click, and
-# FULL again
-tap FX
-turn SELECT 1
+# its pitch (the home page's first row, K1): three semitones down; PITCH STEPS MICRO (the EDIT page, K4): a quarter
+# tone a click, and FULL again
+tap HOME
 wait 30
-expect page 2
-expect row 1
-turn K3 -3
+expect page 0
+expect row 0
+turn K1 -3
 wait 30
 expect par75 -12
 said TRACK 5: DOWN 3
@@ -240,8 +241,8 @@ turn K4 1
 wait 30
 expect ch44 1
 expect row 0
-tap FX
-turn K3 1
+tap HOME
+turn K1 1
 wait 30
 expect par75 -11
 said TRACK 5: DOWN 2 AND THREE QUARTERS
@@ -258,12 +259,12 @@ turn K2 -1
 wait 30
 expect tn4 16
 said TRACK 5: 16 STEPS
-tap FX
-turn K3 -20
+tap HOME
+turn K1 -20
 wait 30
 expect par75 -48
 said TRACK 5: DOWN 12
-turn K3 12
+turn K1 12
 wait 30
 expect par75 0
 said TRACK 5: IN TUNE
@@ -281,12 +282,10 @@ said TRACK 5: BOOM
 turn SELECT -1
 wait 30
 expect ch39 0
-# its DELAY SEND (the effects page's SENDS row, K1); FADE (the EDIT page's SCENE row, K1), the scene fader (FADE alone
-# now, the MIDImix's master is the whole level): at 97 and up, a control turned sets its top
+# its DELAY SEND (the effects page's SENDS row, K1; the page's first time: that row); FADE (the EDIT page's SCENE row,
+# K1), the scene fader (FADE alone now, the MIDImix's master is the whole level): at 97 and up, a control turned sets
+# its top
 tap FX
-wait 30
-expect row 1
-turn SELECT -1
 wait 30
 expect row 0
 turn K1 -5

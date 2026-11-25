@@ -2,10 +2,10 @@
 #   python3 base/tools/build.py app --host
 #   app/build/host/dabke_host app/tests/basic.txt OUTDIR
 # (knobs: dabke.h's P_* numbers, par0 the lead's level, par1 the left hand's, par2 the bass line's, par3 the drums', par4
-# the drone's, par6 tone, par5 tempo, par22 reverb, par13 glide, par47 track 1's filter, par55 its bass; choices: app.c's
-# C_* numbers, ch0 instrument, ch3 ornament, ch6 drone, ch24 left keys; centsN: key N's tuning, C = 0. The one logic
-# (fm1-organ/LOGIC.md): a track is picked with SEL held and its white key, track 1 from the first start; SEL tapped is
-# the MAQAM page; a page's button again shows its next row)
+# the drone's, par6 tone, par5 tempo, par22 reverb, par13 glide, par47 track 1's filter (CUTOFF), par55 its LOW;
+# choices: app.c's C_* numbers, ch0 instrument, ch3 ornament, ch6 drone, ch24 left keys; centsN: key N's tuning, C = 0.
+# The one logic (fm1-organ/LOGIC.md): a track is picked with SEL held and its white key, track 1 from the first start;
+# SEL tapped is the MAQAM page; a page's button again shows its next row)
 wait 900
 expect page 0
 expect track 1
@@ -325,19 +325,20 @@ wait 30
 expect par25 10
 turn K3 -5
 wait 30
-# the picked track's TONE (row 2), track 1's: K1 its filter, K2 its bass (0.19's mixer rows on this page, a part a
-# row, are gone: each track's filter, bass and level are here, its MUTE on the MIXER)
+# the picked track's TONE (row 2), track 1's, as RAGA MEOW's (0.23): K1 its LOW (up to this its BASS, on K2), K3 its
+# CUTOFF (up to this its FILTER, on K1) (0.19's mixer rows on this page, a part a row, are gone: each track's filter,
+# LOW and level are here, its MUTE on the MIXER)
 turn SELECT -2
 wait 30
 expect row 1
-turn K1 -3
+turn K3 -3
 wait 30
 expect par47 -6
-turn K2 2
+turn K1 2
 wait 30
 expect par55 4
-turn K1 3
-turn K2 -2
+turn K3 3
+turn K1 -2
 wait 30
 expect par47 0
 expect par55 0
