@@ -853,11 +853,11 @@ static void kn_to(int k, float v)       /* a knob (DAB_LKK) to a value: the whol
     tpar[t][s] = v; dirty = 1;
     if (!t) par_to(sp_id(s), v);
 }
-static int lk_knob(uint32_t l)          /* the knob a lock holds: one of a sound's on a track without a lead sound, track
-                                         * 1's (what the pages show there; 0.16's lead) */
+static int lk_knob(uint32_t l)          /* the knob a lock holds: one of a sound's, its own track's whatever sound is on it
+                                         * (0.23, as the pages show it; up to 0.22 on a track without a lead sound track
+                                         * 1's) */
 {
-    int t = DAB_LK_TRK(l);
-    return DAB_LKK(tfam[t] == SF_LEAD ? t : 0, DAB_LK_ID(l));
+    return DAB_LKK(DAB_LK_TRK(l), DAB_LK_ID(l));
 }
 static void lock_free(int k)            /* a knob no lock holds any more: its normal value again */
 {
@@ -2790,8 +2790,8 @@ static void track_sound(int t, int f, int x, int again)   /* (again: the same, a
     if (x < 0 || x >= dabke_family_size(f)) x = 0;
     if (tfam[t] == f && tidx[t] == x && !again) return;
     fz = (uint8_t)(frz & (1u << t));    /* (frozen: still frozen in the new sound, its held notes in it) */
-    for (i = DAB_NLK; i < DAB_NLKS; i++)  /* (a sound's knobs it holds: let go, as the knob a lock of its holds may change
-                                         * with its sound; held again from their next step) */
+    for (i = DAB_NLK; i < DAB_NLKS; i++)  /* (a sound's knobs it holds: let go with its sound; held again from their next
+                                         * step) */
         if (lkAt[i] && DAB_LK_TRK(lk[lkAt[i] - 1]) == t) lock_free(i);
     if (recTrk == t && !SF_DRUM(tfam[t]) != !SF_DRUM(f))   /* recording, and its sound of the other kind now (notes, drums):
                                                              * the recording ends here as REC would end it, what was played

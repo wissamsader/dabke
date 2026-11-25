@@ -1,0 +1,133 @@
+# The SOUND and ORNAMENTS pages show and change the picked track's own sound, whatever sound is on it (0.23; the
+# owner, 11-25: "When I select track one and go to the envelope it should show track one. If I select track two and go
+# to the envelope or LFO it should show track two"). Up to 0.22 a track with a drum, drone, left hand or bass sound
+# picked showed and changed track 1's. The title and the screen reader name the picked track ("SOUND: TRACK 3").
+# INSTRUMENT there is the picked track's own sound in its family: a left hand sound stays a left hand sound, track 1's
+# instrument as it was. A lock of one of a sound's knobs holds its own track's. KEEP THE SOUND keeps a lead sound as
+# before: the picked track's, else track 1's. From the repository's root:
+#   app/build/host/dabke_host app/tests/picked_sound.txt OUTDIR
+# (sndpT_ID: knob ID of track T+1's own sound, in its steps; sndcT_C: its choice C; sndnT: its name; esndT_ID: knob or
+# choice ID of it as the engine has it, x 1000; lockT_S_ID: the lock on track T+1's step S of knob ID. Knobs: 6 TONE,
+# 15 VIB DEPTH; choices: 0 INSTRUMENT, 1 PLAY; the engine's 88 PLAY)
+wait 900
+listen
+expect track 1
+expect sndc0_1 0
+expect tidx0 0
+# ---- the owner's track 3: LEFT HAND BRASS (SELECT on the home page: the left hand's sounds first, from STRINGS)
+press SEL
+tapkey w2
+release SEL
+wait 30
+expect track 3
+turn SELECT 5
+wait 30
+expect tfam2 2
+expect tidx2 11
+said TRACK 3: LEFT HAND BRASS
+# the SOUND page is track 3's, named so on the screen and by the reader; its INSTRUMENT the left hand's BRASS
+tap ENV
+wait 30
+expect page 3
+expect row 0
+where
+said SOUND: TRACK 3
+where
+said INSTRUMENT: INSTRUMENT BRASS
+shot sound-track3.png
+# PLAY there is track 3's own: track 1's as it was
+turn K2 1
+wait 30
+expect sndc2_1 1
+expect esnd2_88 1000
+expect sndc0_1 0
+expect esnd0_88 0
+expect epar88 0
+# INSTRUMENT turns track 3's sound in its own family: LEFT HAND SQUARE, still a left hand sound; track 1's MIJWIZ
+turn K1 1
+wait 30
+expect tfam2 2
+expect tidx2 12
+expect tfam0 0
+expect tidx0 0
+where
+said INSTRUMENT: INSTRUMENT SQUARE
+turn K1 -1
+wait 30
+expect tidx2 11
+expect tfam2 2
+# a knob of its sound is track 3's own (TONE); track 1's as it was
+turn K3 -2
+wait 30
+expect sndp2_6 66
+expect esnd2_6 660
+expect sndp0_6 70
+expect esnd0_6 700
+# the ORNAMENTS page: track 3's too
+tap LFO
+wait 30
+expect page 4
+where
+said ORNAMENTS: TRACK 3
+turn K2 3
+wait 30
+expect sndp2_15 26
+expect sndp0_15 20
+expect esnd0_15 200
+
+# ---- a lock of VIB DEPTH on track 3's first step (step mode: EDIT held a second) holds track 3's own, never track 1's
+press EDIT
+wait 1100
+release EDIT
+wait 30
+expect seq 1
+key w0 down
+wait 30
+tap LFO
+wait 30
+turn K2 4
+wait 30
+key w0 up
+wait 60
+expect lock2_0_15 34
+tap HOME
+wait 30
+tap PLAY
+wait 100
+expect esnd2_15 340
+expect esnd0_15 200
+expect epar15 200
+tap PLAY
+wait 60
+expect esnd2_15 260
+press EDIT
+wait 1100
+release EDIT
+wait 30
+expect seq 0
+
+# ---- KEEP THE SOUND with track 3 picked keeps a lead sound as before: track 1's, named MY SOUND 1 there
+tap SAVE
+wait 30
+expect save 1
+expect slot 0
+tap SAVE
+wait 30
+expect save 0
+expect kept 1
+expect sndn0 100
+expect sndn2 0
+expect tfam2 2
+
+# ---- back on track 1 the pages are track 1's own again
+press SEL
+tapkey w0
+release SEL
+wait 30
+tap ENV
+wait 30
+where
+said SOUND: TRACK 1
+where
+said INSTRUMENT: INSTRUMENT MIJWIZ
+expect par6 70

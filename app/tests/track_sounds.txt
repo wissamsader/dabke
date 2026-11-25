@@ -1,11 +1,11 @@
 # Each track's own sound (0.17). A note track's sound is any of the 22 ready sounds or a MY SOUND kept, with its own copy
 # of everything a sound is: its instrument and its knobs, vibrato, ornaments, glide, TRANSPOSE, TUNE, PLAY, DOUBLE,
 # PICKING, TRILL TO and BEND RANGE. The effects (the EFFECTS page), the tempo, the maqam, the rhythm, the mixer and KEY
-# TOUCH stay the whole instrument's. The SOUND and ORNAMENTS pages edit the picked track's sound (a track without a lead
-# sound picked: track 1's). A ready sound or a MY SOUND picked (SELECT on the home page, BANK, the home page's SOUND)
-# is that track's sound alone, on track 1 too: the effects stay as they are (0.22, as RAGA MEOW's instrument; up to
-# 0.21 track 1's brought its effects, as ALL's had). A track is picked with SEL held and its white key (the first
-# start: track 1). From the repository's root:
+# TOUCH stay the whole instrument's. The SOUND and ORNAMENTS pages edit the picked track's sound, whatever sound is on
+# it (0.23; up to 0.22 a track without a lead sound picked: track 1's). A ready sound or a MY SOUND picked (SELECT on
+# the home page, BANK, the home page's SOUND) is that track's sound alone, on track 1 too: the effects stay as they are
+# (0.22, as RAGA MEOW's instrument; up to 0.21 track 1's brought its effects, as ALL's had). A track is picked with SEL
+# held and its white key (the first start: track 1). From the repository's root:
 #   app/build/host/dabke_host app/tests/track_sounds.txt OUTDIR
 # (sndpT_ID: knob ID of track T+1's own sound, in its steps; sndcT_C: its choice C; sndnT: its name, 0.. a ready sound,
 # 100 + i MY SOUND i+1, -1 its instrument's; sndxT: 1 its instrument's own tone; esndT_ID: knob or choice ID of it as
@@ -271,8 +271,9 @@ wait 30
 expect seq 0
 
 # ---- a track without a lead sound picked (track 7, the claps'): the SOUND and ORNAMENTS pages show and change track
-# 1's sound, as 0.16 had the lead's there, and say so ("SOUND: TRACK 1"). A knob there changes track 1's sound, not the
-# claps' track; INSTRUMENT there is track 1's instrument; the claps' track keeps its claps and plays them
+# 7's own sound, and say so ("SOUND: TRACK 7"; 0.23, up to 0.22 track 1's, as 0.16 had the lead's there). A knob there
+# changes track 7's own sound, never track 1's; INSTRUMENT there is the claps' sound (HANDS, CROWD, ...), track 1's
+# instrument as it was; the claps' track keeps a claps sound and plays it
 press SEL
 tapkey w6
 release SEL
@@ -283,28 +284,28 @@ tap ENV
 wait 30
 listen
 where
-said SOUND: TRACK 1
-expect par6 85
+said SOUND: TRACK 7
+expect par6 70
 expect sndp6_6 70
 turn K3 -1
 wait 30
-expect par6 83
-expect sndp0_6 83
-expect esnd0_6 830
-expect sndp6_6 70
-expect esnd6_6 700
+expect par6 68
+expect sndp6_6 68
+expect esnd6_6 680
+expect sndp0_6 85
+expect esnd0_6 850
 turn K1 1
 wait 30
-expect tidx0 2
-expect tfam0 0
-expect sndc0_0 2
-expect sound -1
 expect tfam6 6
-expect sndc6_0 0
+expect tidx6 1
+expect tidx0 1
+expect tfam0 0
+expect sndc0_0 1
+expect sound 19
 tap LFO
 wait 30
 where
-said ORNAMENTS: TRACK 1
+said ORNAMENTS: TRACK 7
 expect par15 20
 tap HOME
 wait 30
@@ -346,10 +347,11 @@ expect tfam3 3
 expect tfam4 0
 expect sndn4 100
 expect esnd4_92 1000
-expect sound -1
-expect tidx0 2
-expect sndp0_6 65
+expect sound 19
+expect tidx0 1
+expect sndp0_6 85
 expect tfam6 6
+expect tidx6 1
 expect par25 0
 
 # ---- MY SOUND 1 picked on track 1: track 1's sound alone, the effects as they are (0.22); every other track keeps
@@ -362,7 +364,7 @@ tapkey w0
 release SEL
 wait 30
 expect track 1
-turn SELECT 17
+turn SELECT 1
 wait 30
 expect sound 20
 expect par27 0

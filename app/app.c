@@ -540,9 +540,15 @@ static int sc_of(int c)                  /* a choice's place in a track's own so
             return k;
     return -1;
 }
-static int ed_trk(void)                  /* whose sound the SOUND and ORNAMENTS pages show and change: the picked track's
-                                          * when it has a lead sound; else (a drum, drone, left hand or bass sound on it,
-                                          * or ALL) track 1's, as 0.16 had the lead's there */
+static int ed_trk(void)                  /* whose sound the SOUND and ORNAMENTS pages show and change: the picked track's,
+                                          * whatever sound is on it (0.23; the owner, 11-25: "If I select track two and
+                                          * go to the envelope or LFO it should show track two". Up to 0.22 a track with
+                                          * a drum, drone, left hand or bass sound picked showed and changed track 1's) */
+{
+    return picked();
+}
+static int lead_trk(void)                /* the lead sound KEEP THE SOUND keeps and the home scene's singer trills with:
+                                          * the picked track's when it has one, else track 1's (the pages' up to 0.22) */
 {
     int t = picked();
     return set.tsnd[t][0] == SF_LEAD ? t : PART_LEAD;
@@ -1093,9 +1099,9 @@ static void set_choice(int c, int v)     /* (one of a sound's choices: the sound
 {
     int n = ch_count(c), t;
     v = clamp(v, 0, n - 1);
-    if (c == C_MODEL) {                  /* INSTRUMENT: the instrument of the sound the pages show (ed_trk: a lead track
-                                          * picked, else track 1, which plays it), its own knobs with it; its name is the
-                                          * instrument's. A drum, drone, left hand or bass track keeps its sound */
+    if (c == C_MODEL) {                  /* INSTRUMENT: the instrument of the picked track's lead sound (ed_trk), its own
+                                          * knobs with it; its name is the instrument's. (A drum, drone, left hand or bass
+                                          * sound picked: its own family's sounds, instr_step) */
         int was;
         t = ed_trk();
         was = set.ts[t].ch[0];
@@ -1321,11 +1327,12 @@ static int step_lane(int t, int st, int lane)   /* a drum sound's step, one lane
 
 /* ------------------------------------------------------------------ sounds --- */
 /* A whole sound (sound_t: a MY SOUND, a ready sound, 0.16's one sound) is a track's sound and the effects. Each track
- * has its own sound (set.ts): the SOUND and ORNAMENTS pages show the picked track's when it has a lead sound, else
- * (and with ALL) track 1's (ed_trk), in set.par and set.ch as every page reads them, and what they change goes to that
- * track alone. A ready sound or a MY SOUND picked is that track's sound alone, on track 1 too: the song's effects
- * never change with it (0.22, as RAGA MEOW's instrument; up to 0.21 track 1's brought its delay, reverb, drive, chorus,
- * PA, brightness and tape with it, as ALL's had). Every other track keeps its own sound */
+ * has its own sound (set.ts): the SOUND and ORNAMENTS pages show the picked track's, whatever sound is on it (ed_trk,
+ * 0.23; up to 0.22 track 1's with a track without a lead sound picked), in set.par and set.ch as every page reads them,
+ * and what they change goes to that track alone. A ready sound or a MY SOUND picked is that track's sound alone, on
+ * track 1 too: the song's effects never change with it (0.22, as RAGA MEOW's instrument; up to 0.21 track 1's brought
+ * its delay, reverb, drive, chorus, PA, brightness and tape with it, as ALL's had). Every other track keeps its own
+ * sound */
 #define SOUND_KNOB(i) (IS_KNOB(i) && !PAR[i].keep)
 static int16_t *sk_slot(sound_t *o, int id)  /* where knob id is in a sound (0: not one of its knobs) */
 {
@@ -1372,16 +1379,17 @@ static void ts_send(int t)               /* track t's own sound, all of it, to t
         dabke_tpar(t, CHOICE[TSC[k]].eng, ch_engine(TSC[k], o->ch[k]));
     dabke_tpar(t, DAB_PLAIN, (float)o->plain);
 }
-static void view_load(void)              /* the pages: ed_trk's sound (a lead track picked: its own; else track 1's).
+static void view_of(int t)               /* the pages' sound knobs and choices (set.par, set.ch): track t's own sound.
                                           * Nothing is sent */
 {
-    const tsound_t *o = &set.ts[ed_trk()];
+    const tsound_t *o = &set.ts[t & 7];
     int k;
     for (k = 0; k < DAB_NSK; k++)
         set.par[sk_id(k)] = o->par[k];
     for (k = 0; k < NTSC; k++)
         set.ch[TSC[k]] = o->ch[k];
 }
+static void view_load(void) { view_of(ed_trk()); }   /* the pages: the picked track's sound (ed_trk) */
 
 /* a whole sound given to track t: its own sound that sound's (and its instrument on it), named. The effects kept in it
  * stay where they are, as every other track's sound does */
@@ -2115,6 +2123,15 @@ static int sel_pos(int t, int f, int x)
     }
     return 0;
 }
+static void fam_put(int t, int f, int x)  /* track t's sound now family f's sound x (not a lead sound) */
+{
+    if (f == t)
+        set_choice(HOME_CH[t], x);           /* (its own family: as its page knob does, the lead's settings with it) */
+    else
+        tsnd_put(t, f, x);
+    if (set.tsnd[t][0] != f || set.tsnd[t][1] != x)
+        tsnd_put(t, f, x);
+}
 static void trk_sound_step(int t, int n) /* track t's sound, n on in its order */
 {
     int tot = sel_total(), f = set.tsnd[t][0], pos = sel_pos(t, f, f == SF_LEAD ? lead_pos(t) : set.tsnd[t][1]), x;
@@ -2125,12 +2142,13 @@ static void trk_sound_step(int t, int n) /* track t's sound, n on in its order *
         lead_give(t, x);
         return;
     }
-    if (f == t)
-        set_choice(HOME_CH[t], x);           /* (its own family: as its page knob does, the lead's settings with it) */
-    else
-        tsnd_put(t, f, x);
-    if (set.tsnd[t][0] != f || set.tsnd[t][1] != x)
-        tsnd_put(t, f, x);
+    fam_put(t, f, x);
+}
+static int instr_other(void)             /* the SOUND page's INSTRUMENT shows and turns the picked track's sound in its own
+                                          * family (it plays no lead sound: 0.23); its number there, -1: a lead sound */
+{
+    int t = picked();
+    return set.tsnd[t][0] == SF_LEAD ? -1 : set.tsnd[t][1] % fam_size(set.tsnd[t][0]);
 }
 static void track_pick(int trk)          /* the picked track: 1 + a track (SEL held and a white key; the EDIT page's TRACK).
                                           * The steps held are no longer taps, the first page shown */
@@ -2958,8 +2976,7 @@ static void length_turn(int n)               /* LENGTH: the picked track a bar l
 
 static int home_na(int id)               /* the home page's third row (a lead sound's ornaments, vibrato and glide) with a
                                           * track picked that has no lead sound: it does nothing there (0.22; up to 0.21
-                                          * it changed track 1's sound unseen, as the SOUND and ORNAMENTS pages still
-                                          * show and say it) */
+                                          * it changed track 1's sound unseen) */
 {
     return ui.page == PG_HOME && set.tsnd[picked()][0] != SF_LEAD &&
            (id == P_ORNAMOUNT || id == P_VIBDEPTH || id == P_GLIDE || id == CH(C_ORN));
@@ -3034,6 +3051,12 @@ static void knob_step(int id, int n)
     }
     if (id >= K_CH && id < K_CH + NCH) {
         int c = id - K_CH, v = set.ch[c] + n;
+        if (c == C_MODEL && instr_other() >= 0) {   /* (INSTRUMENT, the picked track playing no lead sound: its sound
+                                              * in its own family, round and round, never a lead sound: 0.23) */
+            int t = picked(), f = set.tsnd[t][0], m = fam_size(f);
+            fam_put(t, f, ((instr_other() + n) % m + m) % m);
+            return;
+        }
         if (c == C_MAQAM || c == C_ROOT || c == C_MODEL || c == C_LEFTMODEL || c == C_DRONESND || c == C_BASSMODEL ||
             (c >= C_KICKV && c <= C_RIQV))
             v = (v % ch_count(c) + ch_count(c)) % ch_count(c);   /* (round and round) */
@@ -3248,9 +3271,12 @@ static void keep_sound(void)                 /* SAVE, the second time: the sound
         return;
     }
     ui.keep_ask = 0;
-    whole_take(&kept.s[ui.slot]);            /* (the sound the pages show, ed_trk's, and the effects) */
+    view_of(lead_trk());                     /* (a lead sound, the picked track's, else track 1's as up to 0.22, and the
+                                              * effects; the pages' own again after) */
+    whole_take(&kept.s[ui.slot]);
+    view_load();
     kept.used[ui.slot] = 1;
-    set.ts[ed_trk()].name = (uint8_t)(SOUND_OWN + ui.slot);
+    set.ts[lead_trk()].name = (uint8_t)(SOUND_OWN + ui.slot);
     changed();
     ui.save = 0;
     if (plat_store_save(OBJ_KEPT, &kept, sizeof kept) == 0 && save_settings() == 0)
@@ -5086,6 +5112,8 @@ static float knob_fill(int id)           /* how full a knob's glass is, 0..1: wh
         return 0.0f;
     if (id >= K_CH && id < K_CH + NCH) {
         int c = id - K_CH, n = ch_count(c);
+        if (c == C_MODEL && instr_other() >= 0)   /* (another family's sound: its place there) */
+            return fam_size(set.tsnd[t][0]) > 1 ? (float)instr_other() / (float)(fam_size(set.tsnd[t][0]) - 1) : 0.0f;
         return n > 1 ? (float)(set.ch[c] % n) / (float)(n - 1) : 0.0f;
     }
     switch (id) {
@@ -5785,11 +5813,23 @@ static void icon(int id, float x, float y, float w, float h, float t)
     }
     if (c < 0)
         return;
+    if (c == C_MODEL && instr_other() >= 0) {   /* (INSTRUMENT on another family's sound: its own picture, 0.23. A drum
+                                              * sound: its family's sign) */
+        int f = set.tsnd[picked()][0];
+        if (f == SF_BASS)
+            c = C_BASSMODEL;
+        else if (SF_DRUM(f)) {
+            track_icon(f, ri(x + w / 2.0f) - 5, ri(y + mid) - 5, K_AMB);
+            return;
+        }
+    }
     switch (c) {                             /* the choices */
     case C_MODEL:
     case C_LEFTMODEL:
     case C_DRONESND: {                       /* the instrument: a reed, a bow, a pluck, keys */
         int m = c == C_DRONESND ? DSND_MODEL[set.ch[c] % DAB_NDRONE] : set.ch[c];
+        if (c == C_MODEL && instr_other() >= 0)   /* (the left hand's instrument, a drone sound's) */
+            m = set.tsnd[picked()][0] == SF_DRONE ? DSND_MODEL[instr_other() % DAB_NDRONE] : instr_other();
         if (MD_PLUCKED(m)) {
             ellipse(x + 18.0f, y + mid + 6.0f, 14.0f, 11.0f, K_AMB);
             boxf(x + 28.0f, y + mid + 2.0f, w - 30.0f, 4.0f, K_WH);
@@ -6084,6 +6124,8 @@ static void knob_value(int id, char *b, const char **label)   /* a knob's name a
         *label = CHOICE[c].label;
         if (c == C_MAQAM)
             maqam_name(b, 0);
+        else if (c == C_MODEL && instr_other() >= 0)   /* (another family's sound: its own name there, "BRASS") */
+            text_cat(b, FAM_LIST[set.tsnd[picked()][0]][instr_other()]);
         else
             text_cat(b, CHOICE[c].names[set.ch[c] % CHOICE[c].n]);
         return;
@@ -6830,8 +6872,8 @@ static void speak(void)                  /* a screen reader that starts listenin
         t[0] = 0;
         text_cat(t, APP_NAME ". ");
         text_cat(t, ui.save ? "KEEP THE SOUND" : arp_panel_up() ? "ARPEGGIO" : ui.seq && pg == PG_HOME ? "STEPS" : PAGE_TITLE[pg]);
-        if (!ui.save && !arp_panel_up() && (pg == PG_ENV || pg == PG_LFO)) {   /* (whose sound they show: "SOUND: TRACK 1"
-                                              * with a track without a lead sound picked) */
+        if (!ui.save && !arp_panel_up() && (pg == PG_ENV || pg == PG_LFO)) {   /* (whose sound they show, the picked
+                                              * track's: "SOUND: TRACK 3") */
             text_cat(t, ": ");
             trk_name(ed_trk(), b);
             text_cat(t, b);

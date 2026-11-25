@@ -427,7 +427,7 @@ static void scene(int32_t x0, int32_t y0, int32_t w0, int32_t h0)
     brow = fm_clampf(s->bend, 0.0f, 2.0f) * 0.9f;
     sc_bend = s->bend;
     sc_fill = s->in_fill || (ui.fill_at && ms_now - ui.fill_at < 500u);
-    sc_trill = set.ch[C_ORN] == ORN_TRILL && ui.lead > 0.05f;
+    sc_trill = set.ts[lead_trk()].ch[sc_of(C_ORN)] == ORN_TRILL && ui.lead > 0.05f;   /* (a lead sound's ORNAMENT) */
     clap = sc_run ? clap_of(sc_ph) : (sc_lv > 0.02f ? clap_of(sc_ph) * 0.6f : 0.85f);
     nod = sc_run && sc_ph < 0.16f ? 1.0f : 0.0f;
     tassel = sc_run ? ((bi & 1) ? 1 : -1) : 0;
