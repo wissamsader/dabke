@@ -2574,11 +2574,17 @@ static void ctl_turn(int id, int32_t steps)   /* a control moved (the MIDImix's 
     set_par(id, steps);
 }
 
-static void arp_toggle(void)
+static void arp_toggle(void)            /* on or off, for every track: it plays the picked track's keys, whatever note
+                                          * sound is on it (0.23; up to 0.22 a lead sound's only). On a track whose keys it
+                                          * cannot play, a drum sound's or the drone's (a key moves the drone), it says so */
 {
+    int t = picked();
     set.arp = !set.arp;
     dabke_par(P_ARPON, (float)set.arp);
-    say(set.arp ? "ARPEGGIO ON" : "ARPEGGIO OFF");
+    if (set.arp && (trk_drum(t) || t == PART_DRONE))
+        app_say("ARPEGGIO ON:", trk_drum(t) ? "ONLY ON A NOTE SOUND" : "NOT ON THE DRONE'S TRACK");
+    else
+        say(set.arp ? "ARPEGGIO ON" : "ARPEGGIO OFF");
     changed();
 }
 

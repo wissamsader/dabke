@@ -1,0 +1,170 @@
+# The arpeggio plays the picked track's keys whatever note sound is on it: a lead sound, the left hand's, the bass
+# line's, a drone sound off the drone's track (0.23; the owner, 11-25, DRONE STRINGS on track 1, ARP tapped: "ARPEGGIO
+# ON" said and nothing played, "when I press ARP on it doesn't work". Up to 0.22 it took a lead sound's keys only, as
+# RAGA MEOW's plays any instrument). It plays in its track's sound and as its track's PLAY says. A drum sound's keys hit
+# its drums and the drone's track's keys move the drone, as before: there ARP tapped says why. The left keys on BASS
+# make the backing's chord and the bass line, not the arpeggio's notes, as before. From the repository's root:
+#   app/build/host/dabke_host app/tests/arp_tracks.txt OUTDIR
+# (arp_n: the notes in its set; arp_count, arp_firstI: the notes it played since its set began; vfamT: the family of a
+# note sounding on track T+1, 1 the drone's, 2 the left hand's, 3 the bass line's; voicesT, startsT: track T+1's notes
+# sounding, started. Keys: 7 C4, 11 E4, 14 G4; 0 F3, a lower key)
+wait 900
+listen
+expect track 1
+# ARP held: K4 its LENGTH to the top (TIED), K2 its SPEED to quarters; let go (it was used: still off)
+press ARP
+wait 20
+turn K4 10
+turn K2 -3
+wait 30
+release ARP
+wait 30
+expect arp 0
+
+# ---- the owner's: DRONE STRINGS on track 1 (SELECT on the home page: the 22 ready sounds, then the drone's), ARP on
+turn SELECT 24
+wait 30
+expect tfam0 1
+expect tidx0 2
+said TRACK 1: DRONE STRINGS
+tap ARP
+wait 30
+expect arp 1
+said ARPEGGIO ON
+key 7 down
+key 11 down
+wait 400
+expect arp_n 2
+expect vfam0 1
+wait 900
+expect arp_count >2
+expect arp_first0 60
+expect arp_first1 64
+expect arp_first2 60
+key 7 up
+key 11 up
+wait 1000
+expect voices0 0
+# as its PLAY says: POLY (as a drone sound starts) two at once where a note rings into the next; MONO one at a time
+tap ENV
+wait 30
+expect row 0
+expect sndc0_1 2
+key 7 down
+key 11 down
+wait 460
+expect voices0 2
+key 7 up
+key 11 up
+wait 1000
+turn K2 -1
+wait 30
+expect sndc0_1 1
+key 7 down
+key 11 down
+wait 400
+expect voices0 1
+wait 420
+expect voices0 1
+expect arp_count >1
+key 7 up
+key 11 up
+wait 1000
+expect voices0 0
+
+# ---- the left hand (track 3, LEFT HAND STRINGS) and the bass line (track 4, ROUND): the arpeggio in their sounds
+press SEL
+tapkey w2
+release SEL
+wait 30
+key 7 down
+key 14 down
+wait 400
+expect arp_n 2
+expect vfam2 2
+wait 500
+expect arp_count >1
+expect arp_first0 60
+expect arp_first1 67
+key 7 up
+key 14 up
+wait 1000
+press SEL
+tapkey w3
+release SEL
+wait 30
+key 7 down
+key 14 down
+wait 400
+expect arp_n 2
+expect vfam3 3
+wait 500
+expect arp_count >1
+key 7 up
+key 14 up
+wait 1000
+
+# ---- a drum sound (track 6, the darbuka's): ARP tapped says why; its keys hit its drums, no arpeggio
+press SEL
+tapkey w5
+release SEL
+wait 30
+tap ARP
+wait 30
+said ARPEGGIO OFF
+tap ARP
+wait 30
+expect arp 1
+said ARPEGGIO ON: ONLY ON A NOTE SOUND
+key 7 down
+wait 200
+expect arp_n 0
+expect starts5 >0
+key 7 up
+wait 300
+# the drone's track (track 2): its keys move the drone, as before; ARP tapped says so
+press SEL
+tapkey w1
+release SEL
+wait 30
+tap ARP
+tap ARP
+wait 30
+said ARPEGGIO ON: NOT ON THE DRONE'S TRACK
+key 7 down
+wait 200
+expect arp_n 0
+expect drone_note 60
+key 7 up
+wait 300
+
+# ---- track 1 again, MIJWIZ (a lead sound, as before), LEFT KEYS on BASS (RHYTHM page, row 4, K1): its lower keys make
+# the backing's chord and the bass line, not the arpeggio's notes; its upper keys the arpeggio's
+press SEL
+tapkey w0
+release SEL
+wait 30
+tap HOME
+wait 30
+turn SELECT -24
+wait 30
+expect tfam0 0
+tap GLO
+tap GLO
+tap GLO
+tap GLO
+wait 30
+expect row 3
+turn K1 2
+wait 30
+expect left 2
+key 0 down
+wait 200
+expect left_root 5
+expect arp_n 0
+key 14 down
+wait 200
+expect arp_n 1
+key 14 up
+key 0 up
+wait 1000

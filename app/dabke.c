@@ -344,7 +344,7 @@ static struct { uint8_t id, left; float to; } gl[NGL];
 static int glN;
 #define NMAN (DAB_NTRK + 1)             /* the manuals (dabke_key): a track's keys each, and the left keys as set */
 static uint32_t keyDn[NMAN][4];         /* the keys down, a bit a note */
-static uint32_t heldK[NMAN][4], heldArp[4];   /* the notes HOLD keeps sounding; the lead's in the arpeggio's set */
+static uint32_t heldK[NMAN][4], heldArp[4];   /* the notes HOLD keeps sounding; those in the arpeggio's set */
 static uint32_t eatK[NMAN][4];          /* the keys whose press let their held note go: their letting go does nothing */
 #define BGET(a, n) ((a)[(n) >> 5] >> ((n) & 31) & 1u)
 #define BSET(a, n) ((a)[(n) >> 5] |= 1u << ((n) & 31))
@@ -951,7 +951,7 @@ static int free_slot(void)
     }
     return slot;
 }
-static uint8_t leadTr;                  /* the track the lead's keys (and its arpeggio, its one-note playing) are on */
+static uint8_t leadTr;                  /* the track the lead's keys (and their one-note playing) are on */
 static float vel_gain(int vel)
 {
     float x = (float)(vel < 1 ? 1 : vel > 127 ? 127 : vel) * (1.0f / 127.0f);
@@ -1487,7 +1487,7 @@ static uint8_t arpSync = 1, arpWasRun;   /* (a new set or another clock: the gri
 static int32_t arpGather;               /* a new set's first note waits this many samples for the rest of a chord */
 typedef struct { uint8_t note; uint32_t off; } asnd_t;
 static asnd_t arpSnd[16];               /* the arpeggio's notes sounding, each until its time */
-static uint8_t arpTr;                   /* the track it plays on (a lead sound's, its keys') */
+static uint8_t arpTr;                   /* the track it plays on, its keys' (any note sound's since 0.23) */
 static int nArpSnd;
 static void trk_key(int manual, int note, int vel);
 static int arp_rate(void)
@@ -1754,9 +1754,11 @@ static void lead_track(int t)           /* the lead's keys move to another track
     leadTr = (uint8_t)t; one_reset(&leadO);
 }
 #define KTRK(m) ((m) < DAB_NTRK ? (m) : PART_LEFT)   /* a manual's track (8, the left keys as set: the left hand's) */
-static int arp_keys(int m)              /* a manual whose keys go into the arpeggio: a lead sound's, with ARP on */
+static int arp_keys(int m)              /* a manual whose keys go into the arpeggio, with ARP on: a track's keys with any
+                                         * note sound (0.23, as RAGA MEOW's arpeggio plays any instrument; up to 0.22 a
+                                         * lead sound's only), not the drone's track's (a key moves the drone) */
 {
-    return m < DAB_NTRK && m != PART_DRONE && tfam[m] == SF_LEAD && par[P_ARPON] != 0.0f;
+    return m < DAB_NTRK && m != PART_DRONE && !SF_DRUM(tfam[m]) && par[P_ARPON] != 0.0f;
 }
 static void hold_off(int m, int n);
 static void held_count(void);
@@ -1865,10 +1867,8 @@ static void key_on(int manual, int note, int vel, int norec)   /* (norec: heard,
     if (SF_DRUM(tfam[t])) return;       /* (a drum sound: its keys hit its drums, dabke_track_hit) */
     if (t == PART_DRONE) { droneNote = (int16_t)note; return; }   /* the drone's track: its line's note (it sounds while
                                                                     * a key is down) */
-    if (tfam[t] != SF_LEAD) { other_on(t, note, vel); return; }   /* (another note sound: as its PLAY says, 0.23; up to
-                                                                    * 0.22 every key a note of its own, POLY) */
     if (par[P_ARPON] != 0.0f) {        /* into the arpeggio's set (latched, with no key held: a new set, the held notes
-                                         * in it still) */
+                                         * in it still), whatever note sound is on the track (0.23) */
         if (arpTr != t) arp_forget();
         arpTr = (uint8_t)t;
         if (par[P_ARPLATCH] != 0.0f && !nDown) {
@@ -1886,6 +1886,8 @@ static void key_on(int manual, int note, int vel, int norec)   /* (norec: heard,
         st.arp_n = (uint8_t)nArp;
         return;
     }
+    if (tfam[t] != SF_LEAD) { other_on(t, note, vel); return; }   /* (another note sound: as its PLAY says, 0.23; up to
+                                                                    * 0.22 every key a note of its own, POLY) */
     lead_track(t);
     lead_on(note, vel);
 }
@@ -1937,13 +1939,13 @@ static void key_off(int manual, int note)
         return;
     }
     if (SF_DRUM(tfam[t]) || t == PART_DRONE) return;   /* (the drone holds its note) */
-    if (tfam[t] != SF_LEAD) { other_off(t, note); return; }
     if (arpDown[note]) {                /* an arpeggio's key: out of the set (latched: it stays) */
         arpDown[note] = 0; nDown--;
         if (par[P_ARPLATCH] == 0.0f) arp_remove(note);
         st.arp_n = (uint8_t)nArp;
         return;
     }
+    if (tfam[t] != SF_LEAD) { other_off(t, note); return; }
     if (t != leadTr) { release(R_KEY, t, note); return; }
     lead_off(note);
 }
