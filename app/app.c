@@ -448,7 +448,10 @@ typedef struct {
     uint8_t frz_n[DAB_NTRK];             /* their notes (bit 7: the left keys as set, with track 1) */
     uint8_t frz_note[DAB_NTRK][4];
     uint8_t chor[DAB_NTRK];              /* (DKX2, 0.21) each track's CHORUS, percent: the MIDImix's bottom knob */
-    uint8_t rsv[8];                      /* (room for more) */
+    uint8_t play23;                      /* (0.23, from the spare room, the tag as it was: 0.22 loads it whole) 1: each
+                                          * track's PLAY is its own, whatever its sound; 0, a record from before: the
+                                          * tracks without a lead sound go on POLY as it loads, as they played */
+    uint8_t rsv[7];                      /* (room for more) */
 } xset_t;
 typedef struct {
     uint32_t magic;
@@ -1069,13 +1072,21 @@ static void ts_send(int t);
 static void view_load(void);
 static void solo_send(void);
 static void eq_send(void);
+static void play_poly(int t) { set.ts[t & 7].ch[sc_of(C_PLAY)] = 2; }   /* track t's PLAY: POLY (not sent) */
 static void tsnd_put(int t, int f, int x)   /* track t's sound now (its own family's number kept as its choice too). A
                                              * lead instrument other than its own sound's: that instrument's own tone
-                                             * in it, its name the instrument's (the rest of its sound as it is) */
+                                             * in it, its name the instrument's (the rest of its sound as it is). A
+                                             * drone, left hand or bass sound coming on it from another family: its
+                                             * PLAY on POLY, as those sounds played up to 0.22 (0.23) */
 {
+    int was = set.tsnd[t][0];
     x = clamp(x, 0, fam_size(f) - 1);
     set.tsnd[t][0] = (uint8_t)f;
     set.tsnd[t][1] = (uint8_t)x;
+    if (f != SF_LEAD && !SF_DRUM(f) && f != was) {   /* (sent before the sound: its held notes come back as POLY) */
+        play_poly(t);
+        dabke_tpar(t, P_PLAY, ch_engine(C_PLAY, 2));
+    }
     if (f == SF_LEAD && set.ts[t].ch[0] != x) {
         static const uint8_t ID[7] = {P_TONE, P_BUZZ, P_DETUNE, P_BREATH, P_BODY, P_ATTACK, P_RELEASE};
         tsound_t *o = &set.ts[t];
@@ -1550,14 +1561,18 @@ static void settings_defaults(void)
     rhythm_name_copy(set.rhy[0], 0);         /* Dabke Syria */
     set.sound = 0;
     set.loop_on = 1;                         /* (no longer used: the loops play whenever the rhythm runs) */
-    for (i = 0; i < DAB_NTRK; i++) {         /* each track its own family's sound; its own lead sound the first ready one */
+    for (i = 0; i < DAB_NTRK; i++) {         /* each track its own family's sound; its own lead sound the first ready one
+                                              * (a track without a lead sound on POLY, as up to 0.22: 0.23) */
         static sound_t o;
         set.tsnd[i][0] = (uint8_t)i;
         set.tsnd[i][1] = set.ch[HOME_CH[i]];
         preset_make(0, &o);
         ts_from(&set.ts[i], &o);
         set.ts[i].name = 0;
+        if (set.tsnd[i][0] != SF_LEAD)
+            play_poly(i);
     }
+    set.x.play23 = 1;
 }
 static void tp_put(int t, int j, int s, int v)   /* a step of a track's lane, 2 bits */
 {
@@ -1630,6 +1645,18 @@ static int settings_from6(void)
     return 1;
 }
 
+static void play_own(void)               /* a record from before 0.23 (play23 0): the tracks without a lead sound on POLY,
+                                          * as they played up to 0.22 (their PLAY was no one's: the pages changed track
+                                          * 1's), their own from now. Nothing written for it */
+{
+    int t;
+    if (set.x.play23)
+        return;
+    for (t = 0; t < DAB_NTRK; t++)
+        if (set.tsnd[t][0] != SF_LEAD)
+            play_poly(t);
+    set.x.play23 = 1;
+}
 static void x_start(void)                /* a record from before the one logic (DKB8 or older): its block at its starts,
                                           * each track's REVERB SEND its EFFECT's (that one send fed the delay and the
                                           * reverb), ALL picked: track 1 (it plays the keys as ALL did). Nothing else moves */
@@ -1641,6 +1668,7 @@ static void x_start(void)                /* a record from before the one logic (
         set.par[P_RSEND + t] = set.par[P_SEND + t];
     if (!set.track)
         set.track = 1;
+    play_own();
 }
 static void ts_sane(void)                /* each track's own sound, as it can be (a value out of its range: in it) */
 {
@@ -1674,6 +1702,7 @@ static int settings_sane(void)
     }
     if (set.x.tag != X_TAG)                  /* (the one logic's block: a value out of its range, at its start) */
         x_start();
+    play_own();
     for (i = 0; i < 3; i++)
         if (set.x.eq[i] < -24 || set.x.eq[i] > 12)
             set.x.eq[i] = 0;
@@ -2978,11 +3007,13 @@ static void length_turn(int n)               /* LENGTH: the picked track a bar l
  * PLAYING row) on the picked track's sound, when it does nothing there: why (0.23, as the home page's PLAYING row has
  * done since 0.22; RAGA MEOW's "--" with a reason); 0: it does. A lead sound: every one is its own; on the drone's track
  * (track 2, its keys move the drone's note and the drone plays it) its keys' own (PLAY, GLIDE, DOUBLE, PICKING, the
- * ornaments) say so. Any other sound: INSTRUMENT is its own sound in its family. TRANSPOSE, TUNE, VIB SPEED, VIB DEPTH
- * and BEND RANGE are track 1's for every sound with none of its own (dabke.c: the drone, the left hand and the bass line
- * follow them): on track 1 they count whatever its sound, elsewhere they say so (a bass sound has no vibrato; the
- * drone's track's notes no bend; a drum sound none of them). The rest is a lead sound's alone: the drone, the left hand
- * and the bass line have fixed tones, no PLAY, GLIDE, DOUBLE or PICKING, no ornaments, no VIB DELAY */
+ * ornaments) say so. Any other sound: INSTRUMENT is its own sound in its family. PLAY is its own on every note sound
+ * played from keys (dabke.c other_keys), GLIDE its LEGATO's slide there; the drone's track and a drum sound have
+ * neither. TRANSPOSE, TUNE, VIB SPEED, VIB DEPTH and BEND RANGE are track 1's for every sound with none of its own
+ * (dabke.c: the drone, the left hand and the bass line follow them): on track 1 they count whatever its sound,
+ * elsewhere they say so (a bass sound has no vibrato; the drone's track's notes no bend; a drum sound none of them).
+ * The rest is a lead sound's alone: the drone, the left hand and the bass line have fixed tones, no DOUBLE or PICKING,
+ * no ornaments, no VIB DELAY */
 static const char *snd_na(int id)
 {
     int t = picked(), f = set.tsnd[t][0], c = id >= K_CH && id < K_CH + NCH ? id - K_CH : -1;
@@ -2991,6 +3022,11 @@ static const char *snd_na(int id)
     if (f == SF_LEAD)
         return t == PART_DRONE && (c == C_PLAY || id == P_GLIDE || c == C_DOUBLE || c == C_PICK || c == C_ORN ||
                                    c == C_TRILLTO || id == P_ORNSPEED || id == P_ORNAMOUNT) ? "NOT ON THE DRONE'S TRACK" : 0;
+    if (c == C_PLAY || id == P_GLIDE) {
+        if (SF_DRUM(f))
+            return "ONLY ON A NOTE SOUND";
+        return t == PART_DRONE ? "NOT ON THE DRONE'S TRACK" : 0;
+    }
     if (id == P_TRANSPOSE || id == P_TUNE || id == P_VIBRATE || id == P_VIBDEPTH || c == C_BEND) {
         if (t == PART_LEAD)
             return 0;

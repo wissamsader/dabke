@@ -122,10 +122,11 @@ enum { ORN_OFF, ORN_MORDENT, ORN_TURN, ORN_SCOOP, ORN_TRILL, ORN_SHAKE, ORN_AUTO
 /* Each track's own lead sound (dabke_tpar): a lead sound on a track plays with that track's own instrument knobs,
  * vibrato, ornaments, glide, TRANSPOSE, TUNE, PLAY, DOUBLE, PICKING, TRILL TO and BEND RANGE. The whole instrument's
  * knobs of those names (par) are track 1's, and the sounds that have none of their own follow them: the drone, the left
- * hand, the bass line. A lock of one of a sound's knobs holds its own track's, whatever sound is on it (0.23, as the
- * pages show it; up to 0.22 on a track without a lead sound: track 1's). DAB_SK: a knob's number among a sound's knobs
- * (-1: not one); DAB_LKK: knob id of track t's sound as dabke_status's lk_at counts the knobs (the whole instrument's,
- * then each track's own) */
+ * hand, the bass line. Their PLAY and GLIDE are their own track's where its keys play them (0.23: not the drone's track,
+ * whose keys move the drone; up to 0.22 they played every key POLY). A lock of one of a sound's knobs holds its own
+ * track's, whatever sound is on it (0.23, as the pages show it; up to 0.22 on a track without a lead sound: track 1's).
+ * DAB_SK: a knob's number among a sound's knobs (-1: not one); DAB_LKK: knob id of track t's sound as dabke_status's
+ * lk_at counts the knobs (the whole instrument's, then each track's own) */
 #define DAB_NSK 15
 #define DAB_SK(id) ((id) >= P_TONE && (id) <= P_ORNAMOUNT ? (id) - P_TONE : (id) == P_TRANSPOSE ? 13 : (id) == P_TUNE ? 14 : -1)
 #define DAB_NLKS (DAB_NLK + DAB_NTRK * DAB_NSK)
@@ -226,9 +227,10 @@ void dabke_mute(int mask);              /* the tracks muted, a bit each (the pan
  * effects out, the MASTER EQ, the MIDImix's master ---- */
 void dabke_freeze(int track, int on);   /* REC: the track frozen: the notes of its keys down now sound on without the
                                          * keys (on 0: its held notes let go). On a frozen track a key of a one-note
-                                         * sound moves the held note there (no new attack, held still); a POLY sound's,
-                                         * the left hand's and the bass line's keys are held too; the key of a held note
-                                         * again lets that note go (the last one: the track no longer frozen) */
+                                         * sound (LEGATO, MONO: the left hand's and the bass line's too, 0.23) moves the
+                                         * held note there (no new attack, held still); a POLY sound's keys are held
+                                         * too; the key of a held note again lets that note go (the last one: the track
+                                         * no longer frozen) */
 void dabke_loop_off(int track, int off);   /* SEQ: the track's loop (a drum sound: its own steps) stopped, kept (off 1);
                                          * playing again (0), from the next bar */
 void dabke_track_clear(int track);      /* SEQ held: the track's loop gone, every take (a drum sound: its own steps, the

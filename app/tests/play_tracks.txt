@@ -1,0 +1,302 @@
+# PLAY (LEGATO, MONO, POLY) on every note sound played from keys: the left hand's, the bass line's, a drone sound's off
+# the drone's track (0.23; the owner, 11-25, track 3 picked with LEFT HAND BRASS, the SOUND page, PLAY turned between
+# LEGATO, MONO and POLY: "nothing changed". Up to 0.22 those sounds played every key POLY, and PLAY there turned track
+# 1's). As a lead sound's: POLY, every key a note; MONO, one note at a time, each key struck, back to a key still down;
+# LEGATO, one note at a time, the sounding note moving to the next key with no new attack, and back. Its keys, its
+# loop, a frozen note on it, and track 1's left keys when LEFT KEYS splits them (they play track 3). They start on POLY,
+# as they played: a new song's, a sound of another family put on a track, a song saved before 0.23 (nothing written for
+# it); a song saved since keeps its PLAY. Track 1's PLAY never moves with them. From the repository's root:
+#   app/build/host/dabke_host app/tests/play_tracks.txt OUTDIR
+# (voicesT: track T+1's notes sounding; startsT: its notes started, each a new attack; sndcT_1: its PLAY, 0 LEGATO, 1
+# MONO, 2 POLY; esndT_88: the engine's, x 1000; fz_noteT_0: its frozen note; pitch_x10: what sounds, tenths of a hertz.
+# Keys: 7 C4, 11 E4, a quarter flat in BAYATI; 0 and 4 track 1's lower keys)
+wait 900
+listen
+expect track 1
+expect sndc0_1 0
+expect sndc1_1 2
+expect sndc2_1 2
+expect sndc3_1 2
+# the drone off (ORNAMENTS page, row 3, K1): only the keys' notes sound
+tap LFO
+tap LFO
+tap LFO
+wait 30
+expect row 2
+turn K1 -5
+wait 30
+expect ch6 0
+
+# ---- the owner's: track 3, LEFT HAND BRASS; the SOUND page is track 3's, its PLAY POLY as it starts
+press SEL
+tapkey w2
+release SEL
+wait 30
+tap HOME
+wait 30
+turn SELECT 5
+wait 30
+expect tfam2 2
+expect tidx2 11
+tap ENV
+wait 30
+expect row 0
+where
+said SOUND: TRACK 3
+where
+said INSTRUMENT: INSTRUMENT BRASS, PLAY POLY
+# POLY: two keys, two notes
+key 7 down
+wait 60
+key 11 down
+wait 60
+expect voices2 2
+expect starts2 2
+key 11 up
+key 7 up
+wait 400
+expect voices2 0
+# MONO: one note at a time on track 3, the newest key's, struck; that key let go, back to the key still down, struck
+# again. Track 1's PLAY as it was
+turn K2 -1
+wait 30
+expect sndc2_1 1
+expect esnd2_88 1000
+expect sndc0_1 0
+expect esnd0_88 0
+key 7 down
+wait 60
+key 11 down
+wait 300
+expect voices2 1
+expect starts2 4
+expect pitch_x10 >3000
+key 11 up
+wait 300
+expect voices2 1
+expect starts2 5
+expect pitch_x10 <2800
+key 7 up
+wait 400
+expect voices2 0
+# LEGATO: one note at a time, the sounding note moves to the next key and back, no new attack
+turn K2 -1
+wait 30
+expect sndc2_1 0
+key 7 down
+wait 60
+key 11 down
+wait 300
+expect voices2 1
+expect starts2 6
+expect pitch_x10 >3000
+key 11 up
+wait 300
+expect voices2 1
+expect starts2 6
+expect pitch_x10 <2800
+key 7 up
+wait 400
+expect voices2 0
+# track 1 as it was: its own PLAY, LEGATO
+press SEL
+tapkey w0
+release SEL
+wait 30
+expect sndc0_1 0
+key 7 down
+wait 60
+key 11 down
+wait 60
+expect voices0 1
+expect starts0 1
+key 11 up
+key 7 up
+wait 400
+
+# ---- the bass line (track 4, ROUND) on MONO: one note at a time (the SOUND page still shown: track 4's now)
+press SEL
+tapkey w3
+release SEL
+wait 30
+expect page 3
+expect row 0
+turn K2 -1
+wait 30
+expect sndc3_1 1
+key 7 down
+wait 60
+key 11 down
+wait 60
+expect voices3 1
+expect starts3 2
+key 11 up
+key 7 up
+wait 400
+
+# ---- LEFT KEYS on SPLIT (RHYTHM page, row 4, K1): track 1's lower keys play track 3, as track 3's PLAY says (LEGATO)
+tap GLO
+tap GLO
+tap GLO
+tap GLO
+wait 30
+expect row 3
+turn K1 1
+wait 30
+expect left 1
+press SEL
+tapkey w0
+release SEL
+wait 30
+key 0 down
+wait 60
+key 4 down
+wait 60
+expect voices2 1
+expect starts2 7
+expect voices0 0
+key 4 up
+wait 60
+expect voices2 1
+expect starts2 7
+key 0 up
+wait 400
+expect voices2 0
+turn K1 -1
+wait 30
+expect left 0
+
+# ---- its loop, as its PLAY says: C, then E while C is still down, recorded on track 3 (POLY to record, as played)
+press SEL
+tapkey w2
+release SEL
+wait 30
+tap ENV
+wait 30
+expect row 0
+turn K2 2
+wait 30
+expect sndc2_1 2
+tap PLAY
+wait 20
+tap SEQ
+wait 130
+key 7 down
+wait 200
+key 11 down
+wait 300
+key 7 up
+key 11 up
+wait 100
+tap SEQ
+wait 57
+wait 857
+# POLY: both in the overlap
+wait 550
+expect voices2 2
+wait 1350
+# MONO: one
+turn K2 -1
+wait 30
+expect sndc2_1 1
+wait 170
+expect voices2 1
+wait 1600
+# LEGATO: one
+turn K2 -1
+wait 30
+expect sndc2_1 0
+wait 1720
+expect voices2 1
+wait 50
+# POLY again: both
+turn K2 2
+wait 30
+expect sndc2_1 2
+wait 1520
+expect voices2 2
+tap PLAY
+wait 400
+said ALL STOPPED
+expect running 0
+expect voices2 0
+
+# ---- frozen (REC) on MONO: a key moves the held note there, no new note; it stays where the last key put it
+turn K2 -1
+wait 30
+expect sndc2_1 1
+expect starts2 >7
+key 7 down
+wait 300
+tap REC
+wait 60
+key 7 up
+wait 600
+expect frozen 4
+expect fz_note2_0 60
+expect voices2 1
+key 11 down
+wait 300
+expect fz_note2_0 64
+expect voices2 1
+expect pitch_x10 >3000
+key 11 up
+wait 300
+expect fz_note2_0 64
+expect voices2 1
+tap REC
+wait 400
+expect frozen 0
+expect voices2 0
+
+# ---- a sound of another family put on it starts on POLY: track 3 a lead sound (MIJWIZ, LEGATO), then back to a left
+# hand sound (SQUARE): POLY; MONO turned there is kept, and kept after a power cycle (a song saved since 0.23)
+tap HOME
+wait 30
+turn SELECT 2
+wait 30
+expect tfam2 0
+expect sndc2_1 0
+turn SELECT -1
+wait 30
+expect tfam2 2
+expect tidx2 12
+expect sndc2_1 2
+tap ENV
+wait 30
+turn K2 -1
+wait 30
+expect sndc2_1 1
+tap HOME
+wait 6000
+expect dirty 0
+reboot
+wait 900
+expect sndc2_1 1
+expect esnd2_88 1000
+expect sndc3_1 1
+expect sndc0_1 0
+
+# ---- DABKE 0.20's song (made and saved by 0.20's simulator: each track its own family's sound, their PLAY never theirs,
+# LEGATO): the tracks without a lead sound on POLY, as they played, nothing written; track 3's keys play chords
+flash_load app/tests/dkb9-0.20.bin
+reboot
+wait 900
+expect dirty 0
+expect tfam2 2
+expect sndc0_1 0
+expect sndc1_1 2
+expect sndc2_1 2
+expect sndc3_1 2
+press SEL
+tapkey w2
+release SEL
+wait 30
+key 7 down
+wait 60
+key 11 down
+wait 60
+expect voices2 2
+key 11 up
+key 7 up
+wait 400

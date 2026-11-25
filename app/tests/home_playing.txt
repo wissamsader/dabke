@@ -2,7 +2,8 @@
 # a track picked that has no lead sound (the drone's, the left hand's, the bass line's, a drum sound's) it does nothing
 # there, as RAGA MEOW's knobs that do nothing: "--" on its four glasses, turned it says why and changes nothing, a step
 # held locks nothing (0.22; up to 0.21 it changed track 1's sound, unseen). A lead sound on that track: its own again.
-# The SOUND and ORNAMENTS pages are as they were (they show track 1's there, and say so). From the repository's root:
+# Since 0.23 the row follows the SOUND and ORNAMENTS pages, the picked track's: on a left hand sound GLIDE is its own
+# (its PLAY's LEGATO slides with it), VIB DEPTH says it is track 1's. From the repository's root:
 #   app/build/host/dabke_host app/tests/home_playing.txt OUTDIR
 # (sndpT_ID: knob ID of track T+1's own sound, in its steps; sndcT_C: its choice C. Knobs: 13 GLIDE, 15 VIB DEPTH,
 # 18 HOW OFTEN; choice 3 ORNAMENT)
@@ -31,7 +32,7 @@ expect track 3
 expect tfam2 2
 expect row 2
 where
-said PLAYING: HOW OFTEN --, VIB DEPTH --, GLIDE --, ORNAMENT --.
+said PLAYING: HOW OFTEN --, VIB DEPTH --, GLIDE 30 MS, ORNAMENT --.
 turn K1 3
 wait 30
 said ONLY ON A LEAD SOUND
@@ -43,6 +44,7 @@ expect sndp0_15 20
 turn K3 -2
 wait 30
 expect sndp0_13 >6
+expect sndp2_13 2
 turn K4 1
 wait 30
 expect sndc0_3 6

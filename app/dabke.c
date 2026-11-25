@@ -366,9 +366,12 @@ static uint8_t accNotes[8];
 static int nAcc;
 static float dlv[DAB_NDRUM], dtune[DAB_NDRUM], ddec[DAB_NDRUM];
 
-/* the lead's keys held, oldest first (one note at a time: the last one sounds) */
-static uint8_t mstack[16];
-static int nms, monoNote = -1;
+/* One note at a time (PLAY on LEGATO or MONO): the keys held, oldest first, the last one sounding. The lead's keys keep
+ * one such set, for the track they play (leadTr); each other note sound played from keys keeps its own, track by track
+ * (0.23: the left hand's, the bass line's, a drone sound's off the drone's track; up to 0.22 they played every key) */
+typedef struct { uint8_t st[16]; int n, mono; } one_t;
+static one_t leadO = {{0}, 0, -1}, othO[DAB_NTRK];
+static void one_reset(one_t *o) { o->n = 0; o->mono = -1; }
 static float lastPitch = 60.0f;
 static uint32_t leadIdle;           /* samples since the last lead note let go (the drone's hold) */
 
@@ -1059,29 +1062,36 @@ static int start(int m, int tr, int note, int vel)   /* a note of that role on t
     }
     return slot;
 }
-static void move_voice(voice_t *v, int note, int vel)   /* legato: a sounding note moves to another, no new attack */
+static void move_voice(voice_t *v, int note, int vel)   /* legato: a sounding note moves to another, no new attack, with
+                                                         * its track's GLIDE. (Another note sound than a lead's, 0.23:
+                                                         * track 1's tuning, as render_voice gives it, no ornament, and
+                                                         * lastPitch, where the next lead note glides from, as it is) */
 {
-    float now = v->base + v->gl, nb = key_pitch(note) + (float)v->oct + KT[v->tr].tune;
+    int lead = v->fam == SF_LEAD;
+    float now = v->base + v->gl, nb = key_pitch(note) + (float)v->oct + (lead ? KT[v->tr].tune : K.tune);
     v->n = (uint8_t)note; v->base = nb; v->gl = KT[v->tr].glideK < 1.0f ? now - nb : 0.0f;
     if (v->gl > 24.0f || v->gl < -24.0f) v->gl = 0.0f;
     v->vel += (vel_gain(vel) * (v->oct ? 0.6f : 1.0f) - v->vel) * 0.5f;
-    if (!ornOff) orn_start(v);
-    else {                              /* (a fast arpeggio's note: no ornament, as a note it starts gets none) */
+    if (lead && !ornOff) orn_start(v);
+    else if (lead) {                    /* (a fast arpeggio's note: no ornament, as a note it starts gets none) */
         v->up = step_up(note, v->tr); v->down = step_down(note, v->tr);
         v->orn = ORN_OFF; v->shake = -1.0f; v->ot = 0.0f;
     }
     v->age = 0.0f;
-    if (v->oct == 0) lastPitch = nb;
+    if (v->oct == 0 && lead) lastPitch = nb;
 }
-static void retarget(int note, int vel)             /* one note at a time, legato: the sounding note moves to another key */
+#define KEYV(i, t) (vo[i].used && vo[i].m == R_KEY && vo[i].tr == (t) && vo[i].gate)
+static void retarget(int t, int note, int vel)   /* one note at a time, legato: track t's key note sounding moves to
+                                                  * another key */
 {
     int i;
     for (i = 0; i < NV; i++)
-        if (vo[i].used && vo[i].m == R_KEY && vo[i].tr == leadTr && vo[i].gate) move_voice(&vo[i], note, vel);
+        if (KEYV(i, t)) move_voice(&vo[i], note, vel);
 }
-static void loop_one(int t, int note)   /* a loop's note on a lead sound that plays one note at a time (LEGATO, MONO), as
-                                         * its keys would: LEGATO moves the note sounding there, MONO starts it afresh
-                                         * (0.22; up to 0.21 a loop played every sound POLY) */
+static void loop_one(int t, int note)   /* a loop's note on a sound that plays one note at a time (LEGATO, MONO), as its
+                                         * keys would: LEGATO moves the note sounding there, MONO starts it afresh (0.22,
+                                         * a lead sound's; 0.23, any note sound's played from keys; up to 0.21 a loop
+                                         * played every sound POLY) */
 {
     int i, moved = 0, legato = (int)tpar[t][S_PLAY] == 0 && !MD_PLUCKED(TT[t].model);
     for (i = 0; i < NV; i++) {
@@ -1691,45 +1701,57 @@ static void left_after_off(void)        /* a left key let go, the left hand play
 static void trk_first_key(void);
 static void trk_key(int manual, int note, int vel);
 static int lead_poly(void) { return (int)tpar[leadTr][S_PLAY] == 2; }   /* (the lead's track's own sound's PLAY) */
-#define LEADV(i) (vo[i].used && vo[i].m == R_KEY && vo[i].tr == leadTr && vo[i].gate)
-static void lead_on(int note, int vel)  /* a lead sound's key, on its track (leadTr): one note or many, as it plays */
+static int other_keys(int t)            /* track t plays another note sound than a lead's from its keys, as its PLAY says
+                                         * (0.23): the left hand's, the bass line's, a drone sound's off the drone's track
+                                         * (there a key moves the drone) */
 {
-    int i, legato = (int)tpar[leadTr][S_PLAY] == 0 && !MD_PLUCKED(TT[leadTr].model), sounding = 0;
-    if (lead_poly()) { start(R_KEY, leadTr, note, vel); return; }
-    for (i = 0; i < nms; i++) if (mstack[i] == note) { for (; i < nms - 1; i++) mstack[i] = mstack[i + 1]; nms--; break; }
-    if (nms >= 16) { for (i = 0; i < 15; i++) mstack[i] = mstack[i + 1]; nms = 15; }
-    mstack[nms++] = (uint8_t)note;
-    for (i = 0; i < NV; i++) if (LEADV(i)) sounding = 1;
-    if (legato && sounding && monoNote >= 0) retarget(note, vel);
-    else {
-        for (i = 0; i < NV; i++) if (LEADV(i)) vo[i].gate = 0;
-        start(R_KEY, leadTr, note, vel);
-    }
-    monoNote = note;
+    return t >= 0 && t < DAB_NTRK && t != PART_DRONE && tfam[t] != SF_LEAD && !SF_DRUM(tfam[t]);
 }
-static void lead_off(int note)
+static void one_on(one_t *o, int t, int note, int vel)   /* a key of track t: one note or many, as its PLAY says (o: the
+                                                          * keys it holds) */
+{
+    int i, legato = (int)tpar[t][S_PLAY] == 0 && !MD_PLUCKED(TT[t].model), sounding = 0;
+    if ((int)tpar[t][S_PLAY] == 2) { start(R_KEY, t, note, vel); return; }
+    for (i = 0; i < o->n; i++) if (o->st[i] == note) { for (; i < o->n - 1; i++) o->st[i] = o->st[i + 1]; o->n--; break; }
+    if (o->n >= 16) { for (i = 0; i < 15; i++) o->st[i] = o->st[i + 1]; o->n = 15; }
+    o->st[o->n++] = (uint8_t)note;
+    for (i = 0; i < NV; i++) if (KEYV(i, t)) sounding = 1;
+    if (legato && sounding && o->mono >= 0) retarget(t, note, vel);
+    else {
+        for (i = 0; i < NV; i++) if (KEYV(i, t)) vo[i].gate = 0;
+        start(R_KEY, t, note, vel);
+    }
+    o->mono = note;
+}
+static void one_off(one_t *o, int t, int note)
 {
     int i, was = -1;
-    if (lead_poly()) { release(R_KEY, leadTr, note); return; }
-    for (i = 0; i < nms; i++) if (mstack[i] == note) { was = i; break; }
-    if (was < 0) { release(R_KEY, leadTr, note); return; }
-    for (i = was; i < nms - 1; i++) mstack[i] = mstack[i + 1];
-    nms--;
-    if (note != monoNote) return;
-    if (nms > 0) {                  /* back to the key still held */
-        int top = mstack[nms - 1];
-        if ((int)tpar[leadTr][S_PLAY] == 0 && !MD_PLUCKED(TT[leadTr].model)) retarget(top, 100);
-        else { for (i = 0; i < NV; i++) if (LEADV(i)) vo[i].gate = 0; start(R_KEY, leadTr, top, 100); }
-        monoNote = top;
+    if ((int)tpar[t][S_PLAY] == 2) { release(R_KEY, t, note); return; }
+    for (i = 0; i < o->n; i++) if (o->st[i] == note) { was = i; break; }
+    if (was < 0) { release(R_KEY, t, note); return; }
+    for (i = was; i < o->n - 1; i++) o->st[i] = o->st[i + 1];
+    o->n--;
+    if (note != o->mono) return;
+    if (o->n > 0) {                 /* back to the key still held */
+        int top = o->st[o->n - 1];
+        if ((int)tpar[t][S_PLAY] == 0 && !MD_PLUCKED(TT[t].model)) retarget(t, top, 100);
+        else { for (i = 0; i < NV; i++) if (KEYV(i, t)) vo[i].gate = 0; start(R_KEY, t, top, 100); }
+        o->mono = top;
     } else {
-        for (i = 0; i < NV; i++) if (LEADV(i)) vo[i].gate = 0;
-        monoNote = -1;
+        for (i = 0; i < NV; i++) if (KEYV(i, t)) vo[i].gate = 0;
+        o->mono = -1;
     }
 }
+static void lead_on(int note, int vel) { one_on(&leadO, leadTr, note, vel); }   /* a lead sound's key, on its track
+                                                                                 * (leadTr) */
+static void lead_off(int note) { one_off(&leadO, leadTr, note); }
+static void other_on(int t, int note, int vel) { one_on(&othO[t & 7], t, note, vel); }   /* another note sound's key
+                                                                                         * (other_keys) */
+static void other_off(int t, int note) { one_off(&othO[t & 7], t, note); }
 static void lead_track(int t)           /* the lead's keys move to another track: its one-note playing starts afresh */
 {
     if (t == leadTr) return;
-    leadTr = (uint8_t)t; nms = 0; monoNote = -1;
+    leadTr = (uint8_t)t; one_reset(&leadO);
 }
 #define KTRK(m) ((m) < DAB_NTRK ? (m) : PART_LEFT)   /* a manual's track (8, the left keys as set: the left hand's) */
 static int arp_keys(int m)              /* a manual whose keys go into the arpeggio: a lead sound's, with ARP on */
@@ -1741,10 +1763,12 @@ static void held_count(void);
 static void hold_move(int m, int from, int to, int slide);
 #define FZTRK(m) ((m) < DAB_NTRK ? (m) : PART_LEAD)   /* the track a manual's notes freeze with (the left keys as set:
                                          * track 1's, whose split they are) */
-static int frz_one(int m)               /* a frozen track that plays one note at a time: a lead sound's, not POLY, no
-                                         * arpeggio (a key moves its held note) */
+static int frz_one(int m)               /* a frozen track that plays one note at a time: a lead sound's (or, 0.23, another
+                                         * note sound's played from keys), not POLY, no arpeggio (a key moves its held
+                                         * note) */
 {
-    return m < DAB_NTRK && (frz >> m & 1u) && tfam[m] == SF_LEAD && (int)tpar[m][S_PLAY] != 2 && !arp_keys(m);
+    return m < DAB_NTRK && (frz >> m & 1u) && (tfam[m] == SF_LEAD || other_keys(m)) && (int)tpar[m][S_PLAY] != 2 &&
+           !arp_keys(m);
 }
 static int frz_legato(int m)            /* (and LEGATO, not plucked: its held note slides with the GLIDE, as its keys do) */
 {
@@ -1834,13 +1858,15 @@ static void key_on(int manual, int note, int vel, int norec)   /* (norec: heard,
         lower_hold(note, 1, 1);
         if (syncOn && !running) set_run(1);
         if (accOn) { find_root(); return; }
-        start(R_KEY, PART_LEFT, note, vel);
+        if (other_keys(PART_LEFT)) other_on(PART_LEFT, note, vel);   /* (as its track's PLAY says, 0.23) */
+        else start(R_KEY, PART_LEFT, note, vel);
         return;
     }
     if (SF_DRUM(tfam[t])) return;       /* (a drum sound: its keys hit its drums, dabke_track_hit) */
     if (t == PART_DRONE) { droneNote = (int16_t)note; return; }   /* the drone's track: its line's note (it sounds while
                                                                     * a key is down) */
-    if (tfam[t] != SF_LEAD) { start(R_KEY, t, note, vel); return; }
+    if (tfam[t] != SF_LEAD) { other_on(t, note, vel); return; }   /* (another note sound: as its PLAY says, 0.23; up to
+                                                                    * 0.22 every key a note of its own, POLY) */
     if (par[P_ARPON] != 0.0f) {        /* into the arpeggio's set (latched, with no key held: a new set, the held notes
                                          * in it still) */
         if (arpTr != t) arp_forget();
@@ -1906,11 +1932,12 @@ static void key_off(int manual, int note)
     if (manual == DAB_NTRK) {
         lower_hold(note, 1, 0);
         if (accOn) { left_after_off(); return; }
-        release(R_KEY, PART_LEFT, note);
+        if (other_keys(PART_LEFT)) other_off(PART_LEFT, note);
+        else release(R_KEY, PART_LEFT, note);
         return;
     }
     if (SF_DRUM(tfam[t]) || t == PART_DRONE) return;   /* (the drone holds its note) */
-    if (tfam[t] != SF_LEAD) { release(R_KEY, t, note); return; }
+    if (tfam[t] != SF_LEAD) { other_off(t, note); return; }
     if (arpDown[note]) {                /* an arpeggio's key: out of the set (latched: it stays) */
         arpDown[note] = 0; nDown--;
         if (par[P_ARPLATCH] == 0.0f) arp_remove(note);
@@ -2005,21 +2032,26 @@ static void trk_tell(int notes)
     }
     if (notes) st.loop_ver++;
 }
+static void loop_start(int t, int note)   /* a loop's note on: as its track's PLAY says (a lead sound's, 0.22; another
+                                           * note sound's played from keys, 0.23), POLY as played */
+{
+    if ((tfam[t] == SF_LEAD || other_keys(t)) && (int)tpar[t][S_PLAY] != 2) loop_one(t, note);
+    else start(R_LOOP, t, note, 100);
+}
 static void trk_note(int t, int note, int on)   /* track t's note sounds (or stops) in that track's own way (a drum
                                                  * sound on it: silent, the loop kept) */
 {
     if (t == PART_DRONE) { if (on && !SF_DRUM(tfam[t])) droneNote = (int16_t)note; }   /* (the drone holds its last note) */
-    else if (t == PART_LEFT && accOn && !SF_DRUM(tfam[t])) {   /* (the left hand's loop: its own notes, as he played
-                                                                * them, and the chord the bass line follows) */
-        if (on) { start(R_LOOP, t, note, 100); lower_hold(note, 2, 1); find_root(); }
+    else if (t == PART_LEFT && accOn && !SF_DRUM(tfam[t])) {   /* (the left hand's loop: its own notes, as its PLAY says,
+                                                                * and the chord the bass line follows, as he played it) */
+        if (on) { loop_start(t, note); lower_hold(note, 2, 1); find_root(); }
         else {
             release(R_LOOP, t, note);
             if (lowerHeld[note] & 2) { lower_hold(note, 2, 0); left_after_off(); }
         }
-    } else if (on) {
-        if (tfam[t] == SF_LEAD && (int)tpar[t][S_PLAY] != 2) loop_one(t, note);
-        else start(R_LOOP, t, note, 100);
-    } else {
+    } else if (on)
+        loop_start(t, note);
+    else {
         release(R_LOOP, t, note);
         if (t == PART_LEFT && (lowerHeld[note] & 2)) { lower_hold(note, 2, 0); if (accOn) left_after_off(); }
     }
@@ -2599,7 +2631,9 @@ static void held_end(int m, int n)      /* a held note let go, as its key would 
     if (m == DAB_NTRK) {
         trk_key(PART_LEFT, n, 0);
         lower_hold(n, 4, 0);
-        if (accOn) left_after_off(); else release(R_KEY, PART_LEFT, n);
+        if (accOn) left_after_off();
+        else if (other_keys(PART_LEFT)) other_off(PART_LEFT, n);
+        else release(R_KEY, PART_LEFT, n);
     } else if (SF_DRUM(tfam[t])) {
     } else if (t == PART_DRONE) {
         trk_key(t, n, 0);               /* (the drone stays on its note) */
@@ -2607,7 +2641,9 @@ static void held_end(int m, int n)      /* a held note let go, as its key would 
         if (par[P_ARPLATCH] == 0.0f) { arp_remove(n); st.arp_n = (uint8_t)nArp; }
     } else {
         trk_key(t, n, 0);
-        if (tfam[t] == SF_LEAD && t == leadTr) lead_off(n); else release(R_KEY, t, n);
+        if (tfam[t] == SF_LEAD && t == leadTr) lead_off(n);
+        else if (other_keys(t)) other_off(t, n);
+        else release(R_KEY, t, n);
     }
 }
 static void hold_release(void)          /* every held note let go */
@@ -2732,18 +2768,24 @@ static void hold_move(int m, int from, int to, int slide)   /* a held note to an
     for (i = 0; i < NV; i++)            /* its voices (a DOUBLE's octave too): the new note, from the next block */
         if (vo[i].used && vo[i].m == R_KEY && vo[i].tr == t && vo[i].n == from && vo[i].gate) {
             voice_t *v = &vo[i];
-            if (slide) {                /* (its ornament and its loudness as they are: a held note's) */
-                float now = v->base + v->gl, nb = key_pitch(to) + (float)v->oct + KT[t].tune;
+            if (slide) {                /* (its ornament and its loudness as they are: a held note's. Another note sound
+                                         * than a lead's: track 1's tuning, as it sounds) */
+                int lead = v->fam == SF_LEAD;
+                float now = v->base + v->gl, nb = key_pitch(to) + (float)v->oct + (lead ? KT[t].tune : K.tune);
                 v->base = nb; v->gl = KT[t].glideK < 1.0f ? now - nb : 0.0f;
                 if (v->gl > 24.0f || v->gl < -24.0f) v->gl = 0.0f;
-                if (v->oct == 0) lastPitch = nb;
+                if (v->oct == 0 && lead) lastPitch = nb;
             }
             v->n = (uint8_t)to;
             v->up = step_up(to, t); v->down = step_down(to, t);
         }
-    if (tfam[t] == SF_LEAD && t == leadTr && !lead_poly()) {   /* (one note at a time: the note under its key) */
-        for (i = 0; i < nms; i++) if (mstack[i] == from) mstack[i] = (uint8_t)to;
-        if (monoNote == from) monoNote = to;
+    {                                   /* (one note at a time: the note under its key) */
+        one_t *o = tfam[t] == SF_LEAD && t == leadTr && !lead_poly() ? &leadO
+                   : other_keys(t) && (int)tpar[t][S_PLAY] != 2 ? &othO[t] : 0;
+        if (o) {
+            for (i = 0; i < o->n; i++) if (o->st[i] == from) o->st[i] = (uint8_t)to;
+            if (o->mono == from) o->mono = to;
+        }
     }
     trk_key(t, from, 0); trk_key(t, to, 100);   /* (recording: the note ends there, the new one goes on) */
 }
@@ -2771,12 +2813,15 @@ static void held_again(int t, const uint32_t *keep, const uint32_t *keepL, const
                 lead_track(t);
                 lead_on(n, 100);
             } else
-                start(R_KEY, t, n, 100);
+                other_on(t, n, 100);
         }
         if (BGET(keepL, n)) {           /* (the left keys as set: the left hand's notes, or its chord's root) */
             BSET(heldK[DAB_NTRK], n);
             lower_hold(n, 4, 1);
-            if (!accOn) start(R_KEY, PART_LEFT, n, 100);
+            if (!accOn) {
+                if (other_keys(PART_LEFT)) other_on(PART_LEFT, n, 100);
+                else start(R_KEY, PART_LEFT, n, 100);
+            }
         }
     }
     if (t == PART_LEFT && accOn && nLower) find_root();
@@ -2813,7 +2858,8 @@ static void track_sound(int t, int f, int x, int again)   /* (again: the same, a
     if (t == PART_BASS && bassNote >= 0) bassNote = -1;
     if (t == PART_DRONE) drnV[0] = drnV[1] = -1;
     if (t == arpTr) arp_forget();
-    if (t == leadTr) { nms = 0; monoNote = -1; }
+    if (t == leadTr) one_reset(&leadO);
+    one_reset(&othO[t]);
     tfam[t] = (uint8_t)f; tidx[t] = (uint8_t)x;
     st.tfam[t] = (uint8_t)f; st.tidx[t] = (uint8_t)x;
     derive();
@@ -2826,7 +2872,7 @@ static void track_sound(int t, int f, int x, int again)   /* (again: the same, a
             for (n = 0; n < 128; n++)
                 if (BGET(keyDn[t], n) && !BGET(heldK[t], n)) {
                     if (f == SF_LEAD) { lead_track(t); lead_on(n, 100); }
-                    else start(R_KEY, t, n, 100);
+                    else other_on(t, n, 100);
                 }
     }
     held_count();
@@ -2855,7 +2901,7 @@ static void take(const msg_t *m)
             if (m->a == P_PRESSURE && m->b) pressTr = (uint8_t)m->b;   /* (eased off: the bend comes back on the same tracks) */
             if (m->a == P_ARPON && m->f == 0.0f && par[P_ARPON] != 0.0f) { par[P_ARPON] = 0.0f; arp_flush(); }
             if (m->a == P_ARPLATCH && m->f == 0.0f && par[P_ARPLATCH] != 0.0f) { par[P_ARPLATCH] = 0.0f; arp_latch_off(); }
-            if (m->a == P_PLAY && m->f != par[P_PLAY]) { nms = 0; monoNote = -1; }
+            if (m->a == P_PLAY && m->f != par[P_PLAY]) one_reset(&leadO);
             if (m->a < DAB_NLK) {       /* a knob a lock can hold: its normal value, heard unless a lock holds it now */
                 parN[m->a] = m->f;
                 if (!lkAt[m->a]) {
@@ -2875,7 +2921,10 @@ static void take(const msg_t *m)
                 parN[k] = m->f;
                 if (!lkAt[k]) kn_to(k, m->f);
             } else if (s >= 0) {
-                if (s == S_PLAY && t == leadTr && m->f != tpar[t][s]) { nms = 0; monoNote = -1; }
+                if (s == S_PLAY && m->f != tpar[t][s]) {   /* (PLAY changed: its one-note playing starts afresh) */
+                    if (t == leadTr) one_reset(&leadO);
+                    one_reset(&othO[t]);
+                }
                 tpar[t][s] = m->f; dirty = 1;
                 if (!t) par[m->a] = m->f;   /* (track 1's: the whole instrument's of that name) */
             }
@@ -3002,7 +3051,8 @@ static void take(const msg_t *m)
         if (recWait) { recTrk = -1; recWait = 0; }
         st.held_n = 0; st.hold = 0; frz = 0; st.frozen = 0; st.holds = 0;
         for (i = 0; i < DAB_NTRK; i++) st.fz_n[i] = 0;
-        nLower = 0; nAcc = 0; bassNote = -1; holding = 0; nArp = 0; nArpSnd = 0; nDown = 0; nms = 0; monoNote = -1;
+        nLower = 0; nAcc = 0; bassNote = -1; holding = 0; nArp = 0; nArpSnd = 0; nDown = 0; one_reset(&leadO);
+        for (i = 0; i < DAB_NTRK; i++) one_reset(&othO[i]);
         for (i = 0; i < 128; i++) arpDown[i] = 0;
         running = 0; st.running = 0; fadeDir = 0; droneG = 0.0f; chordRoot = -1; st.left_root = -1;
         snapArm = -1;
@@ -4033,7 +4083,9 @@ void dabke_init(void)
     for (i = 0; i < NV; i++) vo[i].used = 0;
     for (i = 0; i < 128; i++) { lowerHeld[i] = 0; arpDown[i] = 0; recOpen[i] = 0; }
     nLower = 0; nAcc = 0; bassNote = -1; holding = 0; chordRoot = -1; accId = -1;
-    nArp = 0; nArpSnd = 0; nDown = 0; nms = 0; monoNote = -1; droneNote = -1; drnV[0] = drnV[1] = -1;
+    nArp = 0; nArpSnd = 0; nDown = 0; droneNote = -1; drnV[0] = drnV[1] = -1;
+    one_reset(&leadO);
+    for (i = 0; i < DAB_NTRK; i++) one_reset(&othO[i]);
     arpPlayed = 0; arpSync = 1; st.arp_n = 0;
     running = 0; st.running = 0; fadeDir = 0; fadeG = 1.0f; droneG = 0.0f; drumLive = 0; fill = 0; inFill = 0; st.in_fill = 0;
     recTrk = -1; recWait = 0; recOver = 0; dedit = 0;
