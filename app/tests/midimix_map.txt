@@ -1,7 +1,8 @@
 # The MIDImix, RAGA MEOW's map (fm1-organ/LOGIC.md version 2), each control once: strip N is track N, nothing on a
 # strip picks its track. Fader: LEVEL. Top knob: PITCH. Middle: CUTOFF. Bottom: CHORUS (0.21; up to 0.20 SPACE, the
-# delay and reverb sends together). SOLO tapped: the knobs' EFFECTS layer (top DELAY SEND, middle DELAY TIME, the one
-# delay's, bottom REVERB SEND, each all the way to 100), BANK LEFT and RIGHT lit while on it; again, back. MUTE: mutes
+# delay and reverb sends together). SOLO tapped: the knobs' EFFECTS layer (top the DELAY MIX, middle the DELAY TIME,
+# bottom the REVERB MIX: the song's, the same from any strip, each all the way to 100, 0.24; up to 0.23 the top and
+# bottom were the track's DELAY SEND and REVERB SEND), BANK LEFT and RIGHT lit while on it; again, back. MUTE: mutes
 # (lit while muted). REC ARM: freezes or lets go (lit while frozen). BANK LEFT and RIGHT: the picked track's sound
 # before and after. The master fader: the whole level, live, never kept. No light blinks.
 wait 900
@@ -43,26 +44,42 @@ said TRACK 3: CHORUS 0
 expect par65 100
 expect par81 100
 expect track 1
-# ---- SOLO tapped: the EFFECTS layer, BANK LEFT and RIGHT lit (bits 16, 17), SOLO's own light never
+# ---- SOLO tapped: the EFFECTS layer, BANK LEFT and RIGHT lit (bits 16, 17), SOLO's own light never. Strip 3's top
+# knob: the DELAY MIX (0.24), its bottom knob the REVERB MIX, the song's; track 3's two sends (100, as sends021 left
+# them) stay; strip 5's top knob and strip 8's bottom knob: the same two, back as they were (0 and 25)
 midi 90 1B 7F
 midi 80 1B 00
 wait 300
 expect mix_fx 1
-said KNOBS: EFFECTS DELAY, TIME, REVERB
+said KNOBS: EFFECTS DELAY MIX, TIME, REVERB MIX
 expect mixleds 196608
-midi B0 18 00
+midi B0 18 7F
 wait 300
-expect par65 0
+expect par19 100
+said DELAY MIX 100
+expect par65 100
 expect par81 100
 midi B0 1A 40
 wait 300
-expect par81 50
-expect par65 0
+expect par22 50
+expect par81 100
+expect par65 100
 midi B0 1A 7F
 wait 300
+expect par22 100
+expect epar22 1000
+said REVERB MIX 100
 expect par81 100
-expect epar81 1000
-said TRACK 3: REVERB SEND 100
+midi B0 2E 00
+wait 300
+expect par19 0
+said DELAY MIX 0
+midi B0 3C 20
+wait 300
+expect par22 25
+said REVERB MIX 25
+expect par65 100
+expect par81 100
 midi B0 19 7F
 wait 300
 expect par20 70

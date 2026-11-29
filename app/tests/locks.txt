@@ -484,9 +484,10 @@ said STEP 3: LOCKS REMOVED
 expect locks 0
 
 # ---- the pool: 240 locks. The MIDImix's strips with a step held, each knob and fader a lock but the bottom knob (the
-# CHORUS since 0.21: none), then on its EFFECTS layer (SOLO) each top and bottom knob, the track's two sends: six steps
-# of track 1 (his: a note on its last step), forty locks a step (each strip's PITCH, CUTOFF, LEVEL, DELAY SEND and
-# REVERB SEND). One more: "NO ROOM FOR MORE LOCKS", and nothing is lost
+# CHORUS since 0.21: none): ten steps of track 1 (his: a note on its last step), twenty-four locks a step (each strip's
+# PITCH, CUTOFF and LEVEL). One more: "NO ROOM FOR MORE LOCKS", and nothing is lost. (Up to 0.23 six steps of forty,
+# with the EFFECTS layer's top and bottom knobs, each strip's DELAY SEND and REVERB SEND; since 0.24 those knobs are
+# the song's DELAY MIX and REVERB MIX, one lock each a step whichever strip turns them: tests/midimix.txt)
 press SEL
 tapkey w0
 release SEL
@@ -531,26 +532,6 @@ midi B0 3A 20
 midi B0 3B 20
 midi B0 3C 20
 midi B0 3D 20
-midi 90 1B 7F
-midi 80 1B 00
-midi B0 10 20
-midi B0 12 20
-midi B0 14 20
-midi B0 16 20
-midi B0 18 20
-midi B0 1A 20
-midi B0 1C 20
-midi B0 1E 20
-midi B0 2E 20
-midi B0 30 20
-midi B0 32 20
-midi B0 34 20
-midi B0 36 20
-midi B0 38 20
-midi B0 3A 20
-midi B0 3C 20
-midi 90 1B 7F
-midi 80 1B 00
 wait 60
 key w0 up
 wait 30
@@ -588,26 +569,6 @@ midi B0 3A 20
 midi B0 3B 20
 midi B0 3C 20
 midi B0 3D 20
-midi 90 1B 7F
-midi 80 1B 00
-midi B0 10 20
-midi B0 12 20
-midi B0 14 20
-midi B0 16 20
-midi B0 18 20
-midi B0 1A 20
-midi B0 1C 20
-midi B0 1E 20
-midi B0 2E 20
-midi B0 30 20
-midi B0 32 20
-midi B0 34 20
-midi B0 36 20
-midi B0 38 20
-midi B0 3A 20
-midi B0 3C 20
-midi 90 1B 7F
-midi 80 1B 00
 wait 60
 key w1 up
 wait 30
@@ -645,26 +606,6 @@ midi B0 3A 20
 midi B0 3B 20
 midi B0 3C 20
 midi B0 3D 20
-midi 90 1B 7F
-midi 80 1B 00
-midi B0 10 20
-midi B0 12 20
-midi B0 14 20
-midi B0 16 20
-midi B0 18 20
-midi B0 1A 20
-midi B0 1C 20
-midi B0 1E 20
-midi B0 2E 20
-midi B0 30 20
-midi B0 32 20
-midi B0 34 20
-midi B0 36 20
-midi B0 38 20
-midi B0 3A 20
-midi B0 3C 20
-midi 90 1B 7F
-midi 80 1B 00
 wait 60
 key w2 up
 wait 30
@@ -702,26 +643,6 @@ midi B0 3A 20
 midi B0 3B 20
 midi B0 3C 20
 midi B0 3D 20
-midi 90 1B 7F
-midi 80 1B 00
-midi B0 10 20
-midi B0 12 20
-midi B0 14 20
-midi B0 16 20
-midi B0 18 20
-midi B0 1A 20
-midi B0 1C 20
-midi B0 1E 20
-midi B0 2E 20
-midi B0 30 20
-midi B0 32 20
-midi B0 34 20
-midi B0 36 20
-midi B0 38 20
-midi B0 3A 20
-midi B0 3C 20
-midi 90 1B 7F
-midi 80 1B 00
 wait 60
 key w3 up
 wait 30
@@ -759,26 +680,6 @@ midi B0 3A 20
 midi B0 3B 20
 midi B0 3C 20
 midi B0 3D 20
-midi 90 1B 7F
-midi 80 1B 00
-midi B0 10 20
-midi B0 12 20
-midi B0 14 20
-midi B0 16 20
-midi B0 18 20
-midi B0 1A 20
-midi B0 1C 20
-midi B0 1E 20
-midi B0 2E 20
-midi B0 30 20
-midi B0 32 20
-midi B0 34 20
-midi B0 36 20
-midi B0 38 20
-midi B0 3A 20
-midi B0 3C 20
-midi 90 1B 7F
-midi 80 1B 00
 wait 60
 key w4 up
 wait 30
@@ -816,45 +717,173 @@ midi B0 3A 20
 midi B0 3B 20
 midi B0 3C 20
 midi B0 3D 20
-midi 90 1B 7F
-midi 80 1B 00
-midi B0 10 20
-midi B0 12 20
-midi B0 14 20
-midi B0 16 20
-midi B0 18 20
-midi B0 1A 20
-midi B0 1C 20
-midi B0 1E 20
-midi B0 2E 20
-midi B0 30 20
-midi B0 32 20
-midi B0 34 20
-midi B0 36 20
-midi B0 38 20
-midi B0 3A 20
-midi B0 3C 20
-midi 90 1B 7F
-midi 80 1B 00
 wait 60
 key w5 up
 wait 30
-expect locks 240
-expect lock0_5_47 -25
-expect lock0_0_63 25
-expect lock0_0_79 25
-listen
 key w6 down
 wait 30
 midi B0 10 20
+midi B0 11 20
+midi B0 12 20
+midi B0 13 20
+midi B0 14 20
+midi B0 15 20
+midi B0 16 20
+midi B0 17 20
+midi B0 18 20
+midi B0 19 20
+midi B0 1A 20
+midi B0 1B 20
+midi B0 1C 20
+midi B0 1D 20
+midi B0 1E 20
+midi B0 1F 20
+midi B0 2E 20
+midi B0 2F 20
+midi B0 30 20
+midi B0 31 20
+midi B0 32 20
+midi B0 33 20
+midi B0 34 20
+midi B0 35 20
+midi B0 36 20
+midi B0 37 20
+midi B0 38 20
+midi B0 39 20
+midi B0 3A 20
+midi B0 3B 20
+midi B0 3C 20
+midi B0 3D 20
 wait 60
 key w6 up
+wait 30
+key w7 down
+wait 30
+midi B0 10 20
+midi B0 11 20
+midi B0 12 20
+midi B0 13 20
+midi B0 14 20
+midi B0 15 20
+midi B0 16 20
+midi B0 17 20
+midi B0 18 20
+midi B0 19 20
+midi B0 1A 20
+midi B0 1B 20
+midi B0 1C 20
+midi B0 1D 20
+midi B0 1E 20
+midi B0 1F 20
+midi B0 2E 20
+midi B0 2F 20
+midi B0 30 20
+midi B0 31 20
+midi B0 32 20
+midi B0 33 20
+midi B0 34 20
+midi B0 35 20
+midi B0 36 20
+midi B0 37 20
+midi B0 38 20
+midi B0 39 20
+midi B0 3A 20
+midi B0 3B 20
+midi B0 3C 20
+midi B0 3D 20
+wait 60
+key w7 up
+wait 30
+key w8 down
+wait 30
+midi B0 10 20
+midi B0 11 20
+midi B0 12 20
+midi B0 13 20
+midi B0 14 20
+midi B0 15 20
+midi B0 16 20
+midi B0 17 20
+midi B0 18 20
+midi B0 19 20
+midi B0 1A 20
+midi B0 1B 20
+midi B0 1C 20
+midi B0 1D 20
+midi B0 1E 20
+midi B0 1F 20
+midi B0 2E 20
+midi B0 2F 20
+midi B0 30 20
+midi B0 31 20
+midi B0 32 20
+midi B0 33 20
+midi B0 34 20
+midi B0 35 20
+midi B0 36 20
+midi B0 37 20
+midi B0 38 20
+midi B0 39 20
+midi B0 3A 20
+midi B0 3B 20
+midi B0 3C 20
+midi B0 3D 20
+wait 60
+key w8 up
+wait 30
+key w9 down
+wait 30
+midi B0 10 20
+midi B0 11 20
+midi B0 12 20
+midi B0 13 20
+midi B0 14 20
+midi B0 15 20
+midi B0 16 20
+midi B0 17 20
+midi B0 18 20
+midi B0 19 20
+midi B0 1A 20
+midi B0 1B 20
+midi B0 1C 20
+midi B0 1D 20
+midi B0 1E 20
+midi B0 1F 20
+midi B0 2E 20
+midi B0 2F 20
+midi B0 30 20
+midi B0 31 20
+midi B0 32 20
+midi B0 33 20
+midi B0 34 20
+midi B0 35 20
+midi B0 36 20
+midi B0 37 20
+midi B0 38 20
+midi B0 39 20
+midi B0 3A 20
+midi B0 3B 20
+midi B0 3C 20
+midi B0 3D 20
+wait 60
+key w9 up
+wait 30
+expect locks 240
+expect lock0_9_47 -25
+expect lock0_0_47 -25
+expect lock0_0_0 25
+listen
+key w10 down
+wait 30
+midi B0 10 20
+wait 60
+key w10 up
 wait 60
 said NO ROOM FOR MORE LOCKS
 expect locks 240
-expect lock0_6_71 -999
-expect lock0_0_63 25
-expect lock0_5_47 -25
+expect lock0_10_71 -999
+expect lock0_0_47 -25
+expect lock0_9_47 -25
 # SEQ held a second (PLAY first): track 1's loop and all of its locks gone
 tap PLAY
 wait 100

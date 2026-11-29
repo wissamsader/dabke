@@ -27,8 +27,9 @@
  * tracks (dabke.h PART_*), RAGA MEOW's map (fm1-organ/LOGIC.md version 2): the fader its LEVEL, the top knob its PITCH
  * (a note sound sliding there, 0.21), the middle its CUTOFF (the filter), the bottom its CHORUS (0.21, the owner's, as
  * COMBO 0.17's: "the chorus instead of the space"; up to 0.20 its SPACE, both sends together; a drum sound has none);
- * SOLO tapped: the knobs' EFFECTS layer (top DELAY SEND, middle DELAY TIME, the one delay's, bottom REVERB SEND; BANK
- * LEFT and RIGHT lit), tapped again: back. MUTE mutes it, REC ARM freezes it or lets it go (as REC). Nothing on a strip
+ * SOLO tapped: the knobs' EFFECTS layer (top the DELAY MIX, middle the DELAY TIME, bottom the REVERB MIX: the song's,
+ * the same from any strip, 0.24; up to 0.23 the top and bottom its track's DELAY SEND and REVERB SEND; BANK LEFT and
+ * RIGHT lit), tapped again: back. MUTE mutes it, REC ARM freezes it or lets it go (as REC). Nothing on a strip
  * picks its track: it moves its own strip's track whatever the keys play, and what moved is said. BANK LEFT and RIGHT:
  * the picked track's sound, before and after. The master fader: the whole level, live, never kept. */
 static const uint8_t MIX_BASE[8] = {16, 20, 24, 28, 46, 50, 54, 58};
@@ -2863,9 +2864,10 @@ static void strip_say_at(int t, int id, int32_t val)   /* a track's control just
             say(b);
         return;
     }
-    if (id == P_ECHOTIME) {                  /* (the one delay's time, from any strip's middle knob) */
+    if (id == P_ECHOTIME || id == P_ECHO || id == P_REVERB) {   /* (the song's DELAY TIME, DELAY MIX, REVERB MIX: any
+                                              * strip's knob on the EFFECTS layer, no track named, 0.24) */
         par_text_at(id, val, v);
-        app_say("DELAY TIME", v);
+        app_say(PAR[id].word, v);
         return;
     }
     if (id >= P_PITCH && id <= P_PITCH_LAST) {
@@ -4171,10 +4173,12 @@ static void part_mute(int k, int on)
 
 /* the MIDImix: what the main loop takes from the ring. RAGA MEOW's map (fm1-organ/LOGIC.md version 2): strip i is track
  * i. Fader: its LEVEL. Top knob: its PITCH. Middle: its CUTOFF. Bottom: its CHORUS (0.21; up to 0.20 its SPACE, its two
- * sends together). SOLO tapped: the knobs' EFFECTS layer (top DELAY SEND, middle DELAY TIME, the one delay's, bottom
- * REVERB SEND), again: back. MUTE: its MUTE. REC ARM: freezes it or lets it go. None picks its track. BANK LEFT and
- * RIGHT: the picked track's sound before and after. The master fader: the whole level, live, never kept. In step mode
- * with a step held, a strip's knob or fader is locked on it (its CHORUS cannot be: said) */
+ * sends together). SOLO tapped: the knobs' EFFECTS layer (top the DELAY MIX, middle the DELAY TIME, bottom the REVERB
+ * MIX: the song's, any strip's knob, 0.24, as DRIFT's; up to 0.23 the top and bottom its track's DELAY SEND and REVERB
+ * SEND, which stay on the EFFECTS page's SENDS row), again: back. MUTE: its MUTE. REC ARM: freezes it or lets it go.
+ * None picks its track. BANK LEFT and RIGHT: the picked track's sound before and after. The master fader: the whole
+ * level, live, never kept. In step mode with a step held, a strip's knob or fader is locked on it (its CHORUS cannot
+ * be: said; on the EFFECTS layer the DELAY MIX, DELAY TIME or REVERB MIX, as the EFFECTS page's knobs lock them) */
 static void mix_master(int v)            /* the MIDImix's master fader, 0..100: the whole level (live; 100 again at power-on
                                           * and when the controller goes) */
 {
@@ -4207,8 +4211,11 @@ static void mix_take(uint32_t pkt)
                 continue;
             if (d1 == MIX_BASE[i] + 3u)
                 id = PART_PAR[t];
-            else if (ui.mix_fx)
-                id = d1 == MIX_BASE[i] ? P_SEND + t : d1 == MIX_BASE[i] + 1u ? P_ECHOTIME : P_RSEND + t;
+            else if (ui.mix_fx)              /* the EFFECTS layer: the song's DELAY MIX, DELAY TIME, REVERB MIX, each all
+                                              * the way, the same whichever strip turns it (0.24, as DRIFT's; the owner,
+                                              * 11-29: "delay mix and reverb mix as well"; up to 0.23 the top and bottom
+                                              * knobs were the strip's track's DELAY SEND and REVERB SEND) */
+                id = d1 == MIX_BASE[i] ? P_ECHO : d1 == MIX_BASE[i] + 1u ? P_ECHOTIME : P_REVERB;
             else if (d1 == MIX_BASE[i])
                 id = P_PITCH + t;
             else if (d1 == MIX_BASE[i] + 1u)
@@ -4255,7 +4262,7 @@ static void mix_take(uint32_t pkt)
     if (d1 == MIX_SOLO) {                    /* SOLO tapped: the knobs' other layer (BANK LEFT and RIGHT lit on it) */
         ui.mix_fx = (uint8_t)!ui.mix_fx;
         ui.ver++;
-        app_say(ui.mix_fx ? "KNOBS: EFFECTS" : "KNOBS: PITCH", ui.mix_fx ? "DELAY, TIME, REVERB" : "CUTOFF, CHORUS");
+        app_say(ui.mix_fx ? "KNOBS: EFFECTS" : "KNOBS: PITCH", ui.mix_fx ? "DELAY MIX, TIME, REVERB MIX" : "CUTOFF, CHORUS");
         return;
     }
     if (d1 == MIX_BANK_LEFT || d1 == MIX_BANK_RIGHT) {   /* the picked track's sound, before and after, playing on */

@@ -4,13 +4,14 @@
 # knob its CHORUS (0.21: a note sound's, a drum sound has none; up to 0.20 its SPACE, its delay and reverb sends
 # together), MUTE it off and on, REC ARM freezes it or lets it go (as REC). Nothing on a strip picks its track: it
 # moves its own strip's track whatever the keys play, and the screen says what moved, once it is plain that one control
-# moved alone ("TRACK 6: LEVEL 70"), without changing the page. SOLO tapped: the knobs' EFFECTS layer (top DELAY SEND,
-# middle DELAY TIME, the one delay's, bottom REVERB SEND, each all the way to 100; BANK LEFT and RIGHT lit), again:
-# back. BANK LEFT and RIGHT: the picked track's sound before and after. The master fader: the whole level, live, never
-# kept. No light blinks: each shows what its label says. In step mode a strip's knob moved with a step held is locked
-# on that step (the CHORUS cannot be: said); a knob of the recording track (SEQ) is kept as locks on the steps the
-# recording passes. (Up to 0.19: top knob the effect, bottom the pitch, SOLO was HOLD, REC ARM recorded and picked its
-# track, BANK the rhythms, both together cleared the top sound, the master fader was the scene fader.)
+# moved alone ("TRACK 6: LEVEL 70"), without changing the page. SOLO tapped: the knobs' EFFECTS layer (top the DELAY
+# MIX, middle the DELAY TIME, bottom the REVERB MIX: the song's, the same from any strip, each all the way to 100,
+# 0.24; BANK LEFT and RIGHT lit), again: back. BANK LEFT and RIGHT: the picked track's sound before and after. The
+# master fader: the whole level, live, never kept. No light blinks: each shows what its label says. In step mode a
+# strip's knob moved with a step held is locked on that step (the CHORUS cannot be: said); a knob of the recording
+# track (SEQ) is kept as locks on the steps the recording passes. (Up to 0.19: top knob the effect, bottom the pitch,
+# SOLO was HOLD, REC ARM recorded and picked its track, BANK the rhythms, both together cleared the top sound, the
+# master fader was the scene fader.)
 #   app/build/host/dabke_host app/tests/midimix.txt OUTDIR
 # (reverb0, from the left hand's PITCH on: the REVERB MIX at 0, 0.23: RAGA MEOW's reverb rings the note's old pitch on
 # under the measure)
@@ -1175,39 +1176,89 @@ expect frozen 0
 said TRACK 5: A DRUM SOUND HOLDS NO NOTE
 expect_no_out USB 90 0F 7F
 
-# SOLO (note 27) tapped: the knobs' EFFECTS layer: top DELAY SEND, middle DELAY TIME (the one delay: any strip's
-# middle knob), bottom REVERB SEND, the faders their LEVEL still. BANK LEFT and RIGHT lit while on it (SOLO itself
-# never lit); tapped again: back, the BANK lights dark (0.19: SOLO was HOLD)
+# SOLO (note 27) tapped: the knobs' EFFECTS layer (0.24, as DRIFT's; the owner, 11-29: "delay mix and reverb mix as
+# well"): top the DELAY MIX, middle the DELAY TIME, bottom the REVERB MIX, the song's, each all the way and the same
+# whichever strip turns it, no track's send moving (the sends stay on the EFFECTS page's SENDS row; up to 0.23 the top
+# and bottom knobs were the strip's track's DELAY SEND and REVERB SEND); the faders their LEVEL still. BANK LEFT and
+# RIGHT lit while on it (SOLO itself never lit); tapped again: back, the BANK lights dark (0.19: SOLO was HOLD)
 out
 midi 90 1B 7F
 midi 80 1B 7F
 wait 100
 expect mix_fx 1
-said KNOBS: EFFECTS DELAY, TIME, REVERB
+said KNOBS: EFFECTS DELAY MIX, TIME, REVERB MIX
 expect mixleds 196608
 expect_out USB 90 19 7F
 expect_out USB 90 1A 7F
 expect_no_out USB 90 1B 7F
+# strip 3's top knob all the way: the DELAY MIX 100, on the screen and in the engine (1.0); every track's DELAY SEND
+# and strip 3's pitch as they were
 wait 300
 midi B0 18 7F
 wait 200
-expect par65 100
-said TRACK 3: DELAY SEND 100
-expect par81 40
+expect par19 100
+said DELAY MIX 100
+expect epar19 1000
 expect par73 0
+expect par63 0
+expect par64 0
+expect par65 0
+expect par66 0
+expect par67 0
+expect par68 0
+expect par69 0
+expect par70 0
+# another strip's top knob (strip 7, CC 54): the same DELAY MIX, down to 0; then strip 1's (CC 16): 30, as it was
 wait 300
-midi B0 1A 00
+midi B0 36 00
 wait 200
-expect par81 0
-said TRACK 3: REVERB SEND 0
-expect par65 100
-# the REVERB SEND all the way: 100, on the screen and in the engine (1.0), not half of it
+expect par19 0
+said DELAY MIX 0
+expect par77 0
+wait 300
+midi B0 10 26
+wait 200
+expect par19 30
+said DELAY MIX 30
+expect par63 0
+expect par64 0
+expect par65 0
+expect par66 0
+expect par67 0
+expect par68 0
+expect par69 0
+expect par70 0
+# strip 3's bottom knob all the way: the REVERB MIX 100 (1.0 in the engine), every track's REVERB SEND and strip 3's
+# CHORUS as they were; strip 8's (CC 60): the same REVERB MIX, back to 0, as it was
 wait 300
 midi B0 1A 7F
 wait 200
-expect par81 100
-said TRACK 3: REVERB SEND 100
-expect epar81 1000
+expect par22 100
+said REVERB MIX 100
+expect epar22 1000
+expect tchorus2 0
+expect par79 40
+expect par80 40
+expect par81 40
+expect par82 0
+expect par83 12
+expect par84 12
+expect par85 12
+expect par86 12
+wait 300
+midi B0 3C 00
+wait 200
+expect par22 0
+said REVERB MIX 0
+expect par79 40
+expect par80 40
+expect par81 40
+expect par82 0
+expect par83 12
+expect par84 12
+expect par85 12
+expect par86 12
+# the middle knob: the one delay's DELAY TIME, from any strip's middle knob, as before
 wait 300
 midi B0 19 7F
 wait 200
@@ -1242,24 +1293,26 @@ said KNOBS: PITCH CUTOFF, CHORUS
 expect mixleds 0
 expect_out USB 90 19 00
 expect_out USB 90 1A 00
-# the top knob its PITCH again, the sends as the layer left them; the bottom knob the CHORUS again (up to 0.20: SPACE,
-# the two sends together): track 3's all the way, then none, its sends as they were
+# the top knob its PITCH again, the bottom knob the CHORUS again (up to 0.20: SPACE, the two sends together): track
+# 3's all the way, then none; the DELAY MIX, the REVERB MIX and the sends as the layer left them
 midi B0 18 50
 wait 30
 expect par73 12
-expect par65 100
+expect par19 30
+expect par65 0
 midi B0 18 40
 wait 30
 expect par73 0
 midi B0 1A 7F
 wait 30
 expect tchorus2 100
-expect par65 100
-expect par81 100
+expect par22 0
+expect par65 0
+expect par81 40
 midi B0 1A 00
 wait 30
 expect tchorus2 0
-expect par81 100
+expect par81 40
 # PLAY, the knobs on their own layer: the BANK lights stay dark while the rhythm runs
 out
 tap PLAY
@@ -1314,22 +1367,29 @@ said CHORUS CANNOT BE LOCKED TO A STEP
 expect tchorus0 0
 expect lock0_2_63 -999
 expect locks 4
-# the EFFECTS layer with the step held: the top knob locks the DELAY SEND there; the middle locks the one delay's
-# time there, as DELAY TIME on the EFFECTS page does (its own value does not move)
+# the EFFECTS layer with the step held: the top knob locks the DELAY MIX there, the middle the one delay's DELAY
+# TIME, the bottom the REVERB MIX, as those knobs on the EFFECTS page do (their own values do not move); no track's
+# send is locked (0.24; up to 0.23 the top and bottom knobs locked the strip's track's sends)
 midi 90 1B 7F
 midi 80 1B 7F
 wait 30
 expect mix_fx 1
 midi B0 10 20
 wait 30
-expect lock0_2_63 25
-expect par63 0
+expect lock0_2_19 25
+expect par19 30
+expect lock0_2_63 -999
 midi B0 11 7F
 wait 30
 expect lock0_2_20 70
 expect par20 30
+midi B0 12 20
+wait 30
+expect lock0_2_22 25
+expect par22 0
+expect lock0_2_79 -999
 unsaid CANNOT
-expect locks 6
+expect locks 7
 midi 90 1B 7F
 midi 80 1B 7F
 wait 30
@@ -1338,7 +1398,7 @@ expect mix_fx 0
 midi B0 3E 40
 wait 30
 expect mix_lvl 50
-expect locks 6
+expect locks 7
 unsaid CANNOT
 midi B0 3E 7F
 wait 30
@@ -1349,21 +1409,25 @@ wait 60
 expect trig0_2 0
 expect mid_key4 1
 expect lit_key4 0
-# the rhythm running: the lock holds from its step (the filter as the engine has it: -0.5; the delay send 0.25) and
-# lets go at the bar's end, with nothing of the lead's to end it sooner: a lock only step, held to the next of the
-# same knob
+# the rhythm running: the lock holds from its step (the filter as the engine has it: -0.5; the DELAY MIX and the
+# REVERB MIX 0.25, track 1's DELAY SEND as it was) and lets go at the bar's end, with nothing of the lead's to end it
+# sooner: a lock only step, held to the next of the same knob
 tap PLAY
 wait 400
 expect epar47 -500
 expect lk_at47 -25
 expect epar0 0
-expect epar63 250
+expect epar19 250
+expect epar22 250
+expect epar63 0
 tap PLAY
 wait 90
 expect running 0
 expect epar47 0
 expect epar0 800
 expect lk_at47 -999
+expect epar19 300
+expect epar22 0
 expect epar63 0
 # SOLO in step mode is the EFFECTS layer too; a strip's knob with no step held is the knob itself (its own track's,
 # said), and the track picked stays picked
@@ -1383,7 +1447,7 @@ midi B0 15 20
 wait 200
 expect par48 -25
 expect track 1
-expect locks 6
+expect locks 7
 said TRACK 2: CUTOFF DARK 50
 midi B0 15 40
 wait 30
