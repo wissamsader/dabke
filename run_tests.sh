@@ -20,10 +20,11 @@ for t in app/tests/*.txt; do
         fail=1
     fi
 done
-# (0.25) the move of the saves into the pool, on the FM-1's own storage.c (app/tests/store_check.c)
+# (0.25) the move of the saves into the pool, on the FM-1's own storage.c (app/tests/store_check.c); (0.26) 0.25's pool
+# (app/tests/store25.c, 0.25's own store) taken over by 0.26's eight sectors, one run
 BASE=base
 [ -f "$BASE/device/storage.c" ] || BASE=../fm1-organ/fm1-base
-if cc -O2 -std=c99 -w -I "$BASE/include" -I "$BASE" -I app -o "$OUT/store_check" app/tests/store_check.c &&
+if cc -O2 -std=c99 -w -I "$BASE/include" -I "$BASE" -I app -o "$OUT/store_check" app/tests/store_check.c app/tests/store25.c &&
    "$OUT/store_check" > "$OUT/store_check.log" 2>&1; then
     echo "ok    store_check  ($(grep -c ' ok$' "$OUT/store_check.log") checks)"
 else

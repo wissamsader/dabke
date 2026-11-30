@@ -4,12 +4,13 @@
 # at a time); never kept; the silenced tracks' MUTE lit. Nothing waits for a button's letting go (his MIDImix's are not
 # known to come): SOLO steps the knobs' layer on its press, and a MUTE with it puts the layer back where it was. REC ARM
 # held a second, once a letting go has been seen from the MIDImix since power-on: its track cleared as SEQ held a
-# second clears it (said), the freeze or the letting go its press made at once taken back (midimix_norelease.txt: none
-# ever seen, a REC ARM is a tap). BANK: the sound of the track whose strip was touched last (also in midimix_map.txt).
+# second clears it (said, and its words last on the screen: 0.26, up to 0.25 "LET GO" came after them), the freeze or
+# the letting go its press made at once taken back (midimix_norelease.txt: none ever seen, a REC ARM is a tap). BANK: the sound of the track whose strip was touched last (also in midimix_map.txt).
 # From the repository's root:
 #   app/build/host/dabke_host app/tests/midimix_buttons.txt OUTDIR
 # (solo: the SOLOs, a bit a track; mute_eff: the tracks silent, a bit each; mixleds: the MIDImix's lit buttons, MUTE
-# bits 0..7, REC ARM 8..15, BANK LEFT 16, BANK RIGHT 17; loopN: track N's loop, 0 empty)
+# bits 0..7, REC ARM 8..15, BANK LEFT 16, BANK RIGHT 17; loopN: track N's loop, 0 empty; shown TEXT: the screen's
+# message has TEXT)
 wait 900
 expect solo 0
 expect mix_layer 0
@@ -188,11 +189,13 @@ wait 400
 expect trk_n2 0
 expect loop2 0
 expect frozen 0
-said TRACK 3 LOOP CLEARED
+shown TRACK 3 LOOP CLEARED
+unsaid LET GO
 expect mixleds 0
 expect track 1
 midi 80 09 7F
 wait 300
+shown TRACK 3 LOOP CLEARED
 expect frozen 0
 expect trk_n2 0
 unsaid TRACK 3

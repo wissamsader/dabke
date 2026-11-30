@@ -4875,7 +4875,10 @@ static void recarm_hold(void)            /* (every frame) a REC ARM held a secon
                 set.x.frz_note[t][k] = ui.ra_note[i][k];
             frozen_back(t);
         }
-        ui.frz_seen = (uint8_t)(trk_frozen(t) ? ui.frz_seen | 1u << t : ui.frz_seen & ~(1u << t));
+        ui.frz_seen = (uint8_t)(ui.ra_frz[i] == 1 ? ui.frz_seen | 1u << t : ui.frz_seen & ~(1u << t));   /* (0.26) the
+                                              * hold as it will be once the engine has it: no "LET GO" said after the
+                                              * clear, its words last on the screen (up to 0.25 the engine's state then,
+                                              * not yet changed: "LET GO" a moment after) */
         was = loop_state(t);
         track_clear_now(t, was, 0);
     }
@@ -6184,6 +6187,9 @@ static void small_fig(float x, float y, float s, float open)   /* in his teal di
 }
 
 /* ---- KEEP THE JAM and START FRESH ---- */
+#define KEEP_DX 34.0f                    /* (the shelf's cassettes: one every 34 px, 26 wide, centred: 0.26's six) */
+#define KEEP_W 26.0f
+#define KEEP_X0 (120.0f - ((float)(KEEP_N - 1) * KEEP_DX + KEEP_W) * 0.5f)
 static void keep_page(void)              /* SAVE: KEEP THE JAM (0.25), RAGA MEOW's shelf: the places, L and NEW, the one
                                           * SELECT points at slid out (red: a jam kept there); under the label what is there
                                           * now (up to 0.24 eight MY SOUND places) */
@@ -6195,19 +6201,20 @@ static void keep_page(void)              /* SAVE: KEEP THE JAM (0.25), RAGA MEOW
     top_line(0);
     banner("KEEP THE JAM", 120.0f, 26.0f, 150.0f, 2);
     box(14, 150, 212, 5, K_WOOD);
-    for (i = 0; i < KEEP_N; i++) {
-        float x = 30.0f + (float)i * 48.0f, out = i == ui.slot ? -14.0f : 0.0f;
+    for (i = 0; i < KEEP_N; i++) {       /* (0.26: six, narrower, as RAGA MEOW's nine on its shelf) */
+        float x = KEEP_X0 + (float)i * KEEP_DX, out = i == ui.slot ? -14.0f : 0.0f;
         int used = i < KEEP_NEW && jam_used[i];
         char d[4] = {(char)('1' + i), 0, 0, 0};
-        box((int32_t)x, (int32_t)(96.0f + out), 36, 54, used ? K_RED : K_CREAM2);
-        a_rim(x, 96.0f + out, 36.0f, 54.0f, 1.0f, K_INK);
+        box((int32_t)x, (int32_t)(96.0f + out), (int32_t)KEEP_W, 54, used ? K_RED : K_CREAM2);
+        a_rim(x, 96.0f + out, KEEP_W, 54.0f, 1.0f, K_INK);
         if (used) {                      /* (a jam there: its label, a dot on it) */
-            box((int32_t)x + 6, (int32_t)(106.0f + out), 24, 10, K_CREAM2);
-            a_ell(x + 18.0f, 111.0f + out, 3.0f, 3.0f, K_INK);
+            box((int32_t)x + 4, (int32_t)(106.0f + out), (int32_t)KEEP_W - 8, 10, K_CREAM2);
+            a_ell(x + KEEP_W * 0.5f, 111.0f + out, 3.0f, 3.0f, K_INK);
         }
-        TX(i < DAB_NJAM ? d : NM[i - DAB_NJAM], (int32_t)x + 18, (int32_t)(142.0f + out), 1, used ? K_CREAM : K_INK, 1, 0);
+        TX(i < DAB_NJAM ? d : NM[i - DAB_NJAM], (int32_t)(x + KEEP_W * 0.5f), (int32_t)(142.0f + out), i == KEEP_NEW ? 0 : 1,
+           used ? K_CREAM : K_INK, 1, 0);
     }
-    a_rim(30.0f + (float)ui.slot * 48.0f - 3.0f, 79.0f, 42.0f, 60.0f, 2.0f, K_RED);
+    a_rim(KEEP_X0 + (float)ui.slot * KEEP_DX - 3.0f, 79.0f, KEEP_W + 6.0f, 60.0f, 2.0f, K_RED);
     if (in_strip(164, 240)) {
         jam_label(ui.slot, b);
         TXF(b, 120, 178, 1, K_RED, 1, 210);
@@ -8932,6 +8939,26 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         }
         return 1;
     }
+    if (!strcmp(cmd, "shown")) {         /* shown TEXT: the screen's message now (its top line) has TEXT in it (0.26) */
+        char want[96];
+        const char *w = plat_host_line + 5;
+        int k = 0, on = ui.msg_until && ms_now < ui.msg_until;
+        while (*w == ' ')
+            w++;
+        while (w[k] && w[k] != '\n' && w[k] != '\r' && k < 95) {
+            want[k] = w[k];
+            k++;
+        }
+        while (k > 0 && want[k - 1] == ' ')
+            k--;
+        want[k] = 0;
+        if (!on || !strstr(ui.msg, want)) {
+            printf("FAIL shown \"%s\", the screen says \"%s\"\n", want, on ? ui.msg : "");
+            host_fail_n++;
+        } else
+            printf("  ok shown \"%s\"\n", ui.msg);
+        return 1;
+    }
     if (!strcmp(cmd, "held")) {          /* held TEXT: the held step's line on the screen is TEXT (no step held: "") */
         char x[72] = "", y[72], want[96];
         const char *w = plat_host_line + 4;
@@ -9021,7 +9048,9 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         for (i = 0; i < 0x100000u; i++) {
             int mine = (i - MAP[OBJ_SETTINGS] < 0x2000u) || (i - MAP[OBJ_SEQ] < 0x2000u) || (i - MAP[OBJ_KEPT] < 0x2000u) ||
                        (i - MAP[OBJ_LIVE] < 0x2000u) || (i - MAP[OBJ_LAST] < 0x2000u) || (i - MAP[OBJ_JAM0] < 0x2000u) ||
-                       (i - MAP[OBJ_JAM1] < 0x2000u);   /* (0.25: the simulator's places of the pool's objects) */
+                       (i - MAP[OBJ_JAM1] < 0x2000u) || (i - MAP[OBJ_JAM2] < 0x2000u) ||
+                       (i - MAP[OBJ_JAM3] < 0x2000u);   /* (0.25: the simulator's places of the pool's objects; 0.26
+                                         * four places) */
             if (fa[i] != fb[i]) {
                 if (mine)
                     own++;

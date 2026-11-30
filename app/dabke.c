@@ -1768,6 +1768,7 @@ typedef struct {
                                          * of it while its track is frozen (plain notes, not in the set), a bit a note */
     uint32_t k, next, played;           /* the next tick, when it is due, the notes played in this set */
     uint8_t sync, wasRun;               /* (a new set or another clock: the grid found again) */
+    uint8_t kr;                         /* (0.26) the SPEED k is counted in: another, and the grid is found again */
     int32_t gather;                     /* a new set's first note waits this many samples for the rest of a chord */
     asnd_t snd[16];                     /* its notes sounding, each until its time */
     int nSnd;
@@ -1997,10 +1998,15 @@ static void arp_step(int t, uint32_t clock, int n)   /* track t's, each block of
         }
     if (!a->n) return;
     if (a->gather > 0) { a->gather -= n; return; }   /* (20 ms: the keys of a chord are seldom down at once) */
-    if (a->sync || a->wasRun != running) {   /* the grid found again: the tick now plays at once, then the beat's grid */
+    if (a->sync || a->wasRun != running || a->kr != r) {   /* the grid found again: the tick now plays at once, then the
+                                         * beat's grid. (0.26) Its SPEED changed: the next note on the new SPEED's next
+                                         * point after the clock (COMBO's arp_point). Up to 0.25 k stayed the old SPEED's
+                                         * count, read at the new one: slower, silent about as long as it had played;
+                                         * faster, every tick due at once (the owner, 12-01: "changing ARP SPEED stops the
+                                         * arp") */
         uint32_t kf = (clock / BEAT) * (uint32_t)r + (clock % BEAT) * (uint32_t)r / BEAT;
         int first = a->sync;
-        a->sync = 0; a->wasRun = running;
+        a->sync = 0; a->wasRun = running; a->kr = (uint8_t)r;
         a->k = kf + 1u; a->next = arp_time(t, a->k, r);
         if (first) arp_tick(t, kf, clock, r);
     }

@@ -1,0 +1,65 @@
+# His FM-1 as 0.25 left it, after the update to 0.26 (four places): the session as it plays (KEY TOUCH on PLAIN, the
+# tempo 150, a loop on track 1, two MY SOUNDs), a jam in places 1 (150) and 2 (another rhythm, 154) and L (place 2's,
+# left at a load). The image: 0.25's simulator (the session saved, flash_dump: app/tests/dkba-0.25.bin; its objects
+# at their map places, as it keeps them). All of it loads as it was; places 3 and 4 free; nothing written until
+# something changes; a jam kept in place 3 is there after a power-off with all the rest. (The FM-1's own pool, 0.25's
+# six sectors grown to eight with nothing moved, a power cut anywhere: app/tests/store_check.c.) From the repository's
+# root:
+#   app/build/host/dabke_host app/tests/upgrade025.txt OUTDIR
+# (jam_used: the places with a jam, a bit each, L 16; jam_tempoP: place P's tempo, 4 L's; kept: the MY SOUNDs, a bit
+# each; ch12: KEY TOUCH, 0 PLAIN)
+flash_load app/tests/dkba-0.25.bin
+reboot
+wait 900
+expect dirty 0
+expect store_hold 0
+expect jam_used 19
+expect jam_tempo0 150
+expect jam_tempo1 154
+expect jam_tempo4 154
+expect jam_size2 -1
+expect jam_size3 -1
+expect tempo 150
+expect ch12 0
+expect kept 3
+expect trk_n0 2
+expect jam_bad 0
+wait 6000
+expect store_writes 0
+listen
+wait 300
+tap SAVE
+wait 60
+expect slot 2
+said KEEP THE JAM
+# a jam kept in place 3 (the loop, 150): there after a power-off, with places 1, 2 and L as they were
+tap SAVE
+wait 100
+said KEPT IN 3:
+expect jam_used 23
+expect jam_tempo2 150
+wait 6000
+expect dirty 0
+reboot
+wait 900
+expect jam_used 23
+expect jam_tempo0 150
+expect jam_tempo1 154
+expect jam_tempo2 150
+expect jam_tempo4 154
+expect kept 3
+expect ch12 0
+expect trk_n0 2
+listen
+# place 2 loads: its rhythm, 154; the session (150) into L
+tap SAVE
+wait 60
+expect slot 3
+turn SELECT -2
+wait 60
+expect slot 1
+tap PLAY
+wait 600
+said LOADED 2:
+expect tempo 154
+expect jam_tempo4 150

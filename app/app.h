@@ -27,23 +27,31 @@
  * more places than two would need sectors DABKE does not have. The move from the pairs (app.c store_move, at the first
  * start of 0.25): the settings (OBJ_SETTINGS, type 0, outside the pool's numbers: the OBJ_PANEL between) into OBJ_LIVE,
  * the kept sounds (OBJ_KEPT) after the sequencer's part, OBJ_KEPT then dropped. The map's offsets of the pooled objects
- * are the simulator's only (its flash image); the FM-1 keeps them in the pool */
-enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_KEPT, OBJ_SEQ, OBJ_LIVE, OBJ_LAST, OBJ_JAM0, OBJ_JAM1, OBJ_NOBJ };
-#define APP_STORE_MAP {0x9B000u, 0xDC000u, 0x99000u, 0x9D000u, 0xA1000u, 0xA3000u, 0xA5000u, 0xA7000u}
+ * are the simulator's only (its flash image); the FM-1 keeps them in the pool.
+ * (0.26) Four places (the owner, 12-01: "five or four"): two sectors more for DABKE, 0x9F000 and 0xA0000, right after
+ * its six (erased in his flash, fm1-switch vault-mac/ours-13-before-dabke-0.25-1201.vault): the pool one run of eight,
+ * 0x99000 .. 0xA0FFF. Seven copies at most, one sector always free. 0.25's six-sector pool is the first six of these
+ * as it is: nothing moves, the two new ones are free. The new places' objects (OBJ_JAM2, OBJ_JAM3) take the numbers
+ * after the ones before (a copy's number is in it). (A fifth place would need a sector not in this run: fm1-base's
+ * pool is one run; tools/fm1-base-pool-at.patch, not applied, is what it would take) */
+enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_KEPT, OBJ_SEQ, OBJ_LIVE, OBJ_LAST, OBJ_JAM0, OBJ_JAM1, OBJ_JAM2, OBJ_JAM3, OBJ_NOBJ };
+#define APP_STORE_MAP {0x9B000u, 0xDC000u, 0x99000u, 0x9D000u, 0xA1000u, 0xA3000u, 0xA5000u, 0xA7000u, 0xA9000u, \
+                       0xAB000u}
 #define APP_STORE_POOL
-#define APP_STORE_POOL_BASE 0x99000u     /* (DABKE's six sectors, 0x99000 .. 0x9EFFF) */
-#define APP_STORE_POOL_N 6u
-#define APP_STORE_POOL_OLD 6u            /* (its three pairs were these six sectors: their copies are pool copies as they are) */
-#define APP_STORE_POOL_OBJ0 OBJ_KEPT     /* OBJ_KEPT .. OBJ_JAM1 */
-#define APP_STORE_POOL_OBJN 6u
-#define DAB_NJAM 2                       /* KEEP THE JAM's places (the pool's room: five copies, three of them the session's
-                                          * two and L) */
+#define APP_STORE_POOL_BASE 0x99000u     /* (DABKE's eight sectors, 0x99000 .. 0xA0FFF) */
+#define APP_STORE_POOL_N 8u
+#define APP_STORE_POOL_OLD 8u            /* (0.24's three pairs were the first six sectors: their copies are pool copies as
+                                          * they are; 0.25's pool those six) */
+#define APP_STORE_POOL_OBJ0 OBJ_KEPT     /* OBJ_KEPT .. OBJ_JAM3 */
+#define APP_STORE_POOL_OBJN 8u
+#define DAB_NJAM 4                       /* KEEP THE JAM's places (the pool's room: seven copies, three of them the
+                                          * session's two and L) */
 
 /* backup and restore over USB (fm1.toml backup = true; base/tools/fm1_backup.py --magic DKBK, one-feel-plan-1201.md
  * B7, as DRIFT has it): the session, L and the places (not the panel's calibration: the unit's) */
-#define APP_BACKUP_OBJS {OBJ_LIVE, OBJ_SEQ, OBJ_LAST, OBJ_JAM0, OBJ_JAM1}
+#define APP_BACKUP_OBJS {OBJ_LIVE, OBJ_SEQ, OBJ_LAST, OBJ_JAM0, OBJ_JAM1, OBJ_JAM2, OBJ_JAM3}
 #define APP_BACKUP_MAGIC 0x4B424B44u     /* "DKBK" */
-#define APP_BACKUP_VERSION 1u
+#define APP_BACKUP_VERSION 2u            /* (0.26: four places; 0.25's file, two, is another version: refused whole) */
 #define APP_BACKUP_WHAT "REPLACES ALL JAMS"
 #define APP_BACKUP_BUF jam_buf
 extern uint8_t jam_buf[];

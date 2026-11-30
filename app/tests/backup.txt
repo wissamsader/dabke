@@ -3,7 +3,7 @@
 # they were in the file (checked whole first: a damaged file changes nothing), the session loaded as at a start;
 # refused while the rhythm runs (STOP FIRST). From the repository's root:
 #   app/build/host/dabke_host app/tests/backup.txt OUTDIR
-# (jam_used: the places with a jam, a bit each, L the third; jam_tempoP: place P's tempo, 2: L's; restore_rc: the
+# (jam_used: the places with a jam, a bit each, L the fifth (16); jam_tempoP: place P's tempo, 4: L's; restore_rc: the
 # restore's answer, 0 done, 10 playing, 4 to 6 damaged)
 wait 900
 listen
@@ -40,20 +40,20 @@ expect dirty 0
 # ---- then: a new jam (NEW: the one before in L), place 2 kept at 140, the session's loop gone
 tap SAVE
 wait 60
-turn SELECT 2
+turn SELECT 4
 wait 60
-expect slot 3
+expect slot 5
 tap PLAY
 wait 400
 expect tempo 140
 expect trk_n0 0
-expect jam_used 5
+expect jam_used 17
 tap SAVE
 wait 60
 expect slot 1
 tap SAVE
 wait 100
-expect jam_used 7
+expect jam_used 19
 expect jam_tempo1 140
 # ---- a restore while the rhythm runs: refused, nothing changes
 tap PLAY
@@ -62,7 +62,7 @@ expect running 1
 restore out:dabke.bak
 wait 100
 expect restore_rc 10
-expect jam_used 7
+expect jam_used 19
 tap PLAY
 wait 100
 expect running 0
@@ -72,7 +72,13 @@ backup_damage out:bad.bak
 restore out:bad.bak
 wait 100
 expect restore_rc >3
-expect jam_used 7
+expect jam_used 19
+# ---- a backup 0.25 made (two places: app/tests/dkbk-0.25.bak, its simulator): another version, refused whole,
+# nothing changes (0.26's has four places)
+restore app/tests/dkbk-0.25.bak
+wait 100
+expect restore_rc 3
+expect jam_used 19
 # ---- the restore: place 1 as it was, no place 2, no L; the session at 160 with its loop, as at a start
 restore out:dabke.bak
 wait 900

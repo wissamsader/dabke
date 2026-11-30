@@ -1,20 +1,20 @@
 # KEEP THE JAM (0.25, fm1-organ/docs/one-feel-plan-1201.md B1 and B3, as COMBO 0.25's; up to 0.24 SAVE kept a MY
-# SOUND): SAVE opens it; SELECT picks a place: 1, 2 (DABKE's six sectors hold two whole jams beside the session as it
-# plays and L), L (the jam he left at the last load or NEW) and NEW. SAVE keeps the whole jam, as it plays, in the place
+# SOUND): SAVE opens it; SELECT picks a place: 1 to 4 (0.26: DABKE's eight sectors hold four whole jams beside the
+# session as it plays and L; 0.25's six, two), L (the jam he left at the last load or NEW) and NEW. SAVE keeps the whole jam, as it plays, in the place
 # (in use: asked first, SAVE again replaces it): the rhythm and the tempo, the maqam, every track's sound, the loops,
 # what REC holds, each latched arpeggio, the rhythm running. PLAY loads it: kept as it played, it all plays at once;
 # the jam he was in goes into L. PLAY on L: that jam back, this one into L. PLAY on NEW: a clean jam, the first start's,
 # this one into L. The FM-1's own settings (KEY TOUCH here) stay as they are. The places and L stay after a power-off.
 # A jam with more notes and locks than an object holds is not kept, and said so. From the repository's root:
 #   app/build/host/dabke_host app/tests/jam.txt OUTDIR
-# (jam_used: the places with a jam, a bit each, L the third; jam_tempoP: place P's tempo, 2: L's; slot: the place
-# SELECT points at, 0 and 1 the places, 2 L, 3 NEW; frozen, his: a bit a track; trk_nT: track T+1's loop's notes;
+# (jam_used: the places with a jam, a bit each, L the fifth (16); jam_tempoP: place P's tempo, 4: L's; slot: the place
+# SELECT points at, 0 to 3 the places, 4 L, 5 NEW; frozen, his: a bit a track; trk_nT: track T+1's loop's notes;
 # tarp_nT: its arpeggio's set; tarp_lat: the latched ones playing; ch12: KEY TOUCH; jam_fail: jams not kept)
 wait 900
 listen
 expect jam_used 0
 expect save 0
-# ---- SAVE: the page, on place 1 (the first free); SELECT: 2, L, NEW, round to 1, each said
+# ---- SAVE: the page, on place 1 (the first free); SELECT: 2 to 4, L, NEW, round to 1, each said
 tap SAVE
 wait 60
 expect save 1
@@ -24,13 +24,17 @@ turn SELECT 1
 wait 60
 expect slot 1
 said PLACE 2: FREE
+turn SELECT 2
+wait 60
+expect slot 3
+said PLACE 4: FREE
 turn SELECT 1
 wait 60
-expect slot 2
+expect slot 4
 said L: NOTHING IN IT YET
 turn SELECT 1
 wait 60
-expect slot 3
+expect slot 5
 said NEW: A CLEAN JAM
 turn SELECT 1
 wait 60
@@ -186,8 +190,8 @@ expect fz_note3_0 41
 expect tarp_n2 2
 expect tarp_lat 4
 expect ch12 1
-expect jam_used 5
-expect jam_tempo2 142
+expect jam_used 17
+expect jam_tempo4 142
 
 # ---- L (SELECT there, PLAY): the jam he left back (142, no loop), the one he was in (place 1's, as it played) now in
 # L. The rhythm running as it loads: it all plays at once, what that jam's PLAY had stopped too (track 4 frozen, track
@@ -195,17 +199,17 @@ expect jam_tempo2 142
 tap SAVE
 wait 60
 expect slot 1
-turn SELECT 1
+turn SELECT 3
 wait 60
-expect slot 2
+expect slot 4
 said L:
 tap PLAY
 wait 600
 said LOADED L: DABKE 3-3-2 142
 expect tempo 142
 expect trk_n0 0
-expect jam_tempo2 122
-expect jam_used 5
+expect jam_tempo4 122
+expect jam_used 17
 expect running 1
 expect frozen 8
 expect tarp_n2 2
@@ -219,9 +223,9 @@ expect running 0
 tap SAVE
 wait 60
 expect slot 1
-turn SELECT 2
+turn SELECT 4
 wait 60
-expect slot 3
+expect slot 5
 tap SAVE
 wait 60
 said START A NEW JAM? SAVE AGAIN OR PLAY
@@ -238,9 +242,10 @@ expect tarp2 0
 expect tarp_n2 0
 expect track 1
 expect ch12 1
-expect jam_tempo2 142
+expect jam_tempo4 142
 
-# ---- a place in use: SAVE asks first, SAVE again replaces it
+# ---- a place in use: SAVE asks first, SAVE again replaces it (SAVE opens on the first free place: 3 after 2 is kept;
+# SELECT back to 2)
 turn ALGO 5
 wait 60
 expect tempo 150
@@ -250,9 +255,12 @@ expect slot 1
 tap SAVE
 wait 100
 said KEPT IN 2:
-expect jam_used 7
+expect jam_used 19
 expect jam_tempo1 150
 tap SAVE
+wait 60
+expect slot 2
+turn SELECT -1
 wait 60
 expect slot 1
 tap SAVE
@@ -267,6 +275,9 @@ wait 60
 expect tempo 160
 tap SAVE
 wait 60
+expect slot 2
+turn SELECT -1
+wait 60
 expect slot 1
 tap SAVE
 wait 60
@@ -280,15 +291,18 @@ wait 5000
 expect dirty 0
 reboot
 wait 900
-expect jam_used 7
+expect jam_used 19
 expect jam_tempo0 122
 expect jam_tempo1 160
-expect jam_tempo2 142
+expect jam_tempo4 142
 expect tempo 160
 expect trk_n0 0
 expect ch12 1
-# place 1 loads after it too: its loop, its rhythm, its tempo (SAVE opens on place 1: none is free)
+# place 1 loads after it too: its loop, its rhythm, its tempo (SAVE opens on place 3, the first free: SELECT back to 1)
 tap SAVE
+wait 60
+expect slot 2
+turn SELECT -2
 wait 60
 expect slot 0
 tap PLAY
@@ -300,11 +314,60 @@ tap PLAY
 wait 200
 expect running 0
 
+# ---- places 3 and 4 (0.26): a jam kept in each, at 130 and 134; all four and L after a power-off; place 4 loads
+turn ALGO 4
+wait 60
+expect tempo 130
+tap SAVE
+wait 60
+expect slot 2
+tap SAVE
+wait 100
+said KEPT IN 3:
+turn ALGO 2
+wait 60
+tap SAVE
+wait 60
+expect slot 3
+tap SAVE
+wait 100
+said KEPT IN 4:
+expect jam_used 31
+expect jam_tempo2 130
+expect jam_tempo3 134
+turn ALGO 7
+wait 60
+expect tempo 148
+wait 5000
+expect dirty 0
+reboot
+wait 900
+expect jam_used 31
+expect jam_tempo2 130
+expect jam_tempo3 134
+expect tempo 148
+# every place in use: SAVE opens on place 1 (none free); SELECT to place 4, PLAY loads it, the session (148) into L
+tap SAVE
+wait 60
+expect slot 0
+turn SELECT 3
+wait 60
+expect slot 3
+said PLACE 4:
+tap PLAY
+wait 600
+said LOADED 4:
+expect tempo 134
+expect jam_tempo4 148
+expect trk_n0 2
+
 # ---- a jam too big for an object (some 5 KB of notes: the loops' room filled with a hum of notes): not kept, said, the
 # place and the jam as they were
 jam_fill
 wait 60
 tap SAVE
+wait 60
+turn SELECT 3
 wait 60
 expect slot 0
 tap SAVE
@@ -315,4 +378,4 @@ wait 100
 said TOO MANY NOTES TO KEEP
 expect jam_fail 1
 expect jam_tempo0 122
-expect jam_used 7
+expect jam_used 31
