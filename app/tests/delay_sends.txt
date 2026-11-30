@@ -1,11 +1,11 @@
 # Each track's own delay (0.22; the owner, 11-25: "if I put on track 1 delay 100 the track 2 and others shouldn't be
 # affected"). Every track starts out of the delay (its DELAY SEND 0) and the EFFECTS page's DELAY (how loud the delay
-# is) at 30, as RAGA MEOW's DELAY MIX. A note on track 1 ends with nothing after it; the MIDImix's EFFECTS layer
-# (SOLO), strip 1's top knob all the way: the DELAY MIX at 100 (0.24, the song's; up to 0.23 that knob was track 1's
-# DELAY SEND), every track's DELAY SEND still 0, and the note still ends with nothing after it. Track 1's DELAY SEND
-# all the way (the EFFECTS page's SENDS row, K1): every other track's still 0, and the same note rings on in the
-# delay. (Up to 0.21 every note track's started at 100, the drums' at 30, the DELAY at 0: the DELAY turned them all at
-# once.) From the repository's root:
+# is) at 30, as RAGA MEOW's DELAY MIX. A note on track 1 ends with nothing after it. The MIDImix's SENDS layer (SOLO
+# tapped once, 0.25), strip 2's top knob all the way: track 2's DELAY SEND at 100 and no other's, the DELAY MIX as it
+# was, and track 1's note still ends with nothing after it (0.24's EFFECTS layer turned the song's DELAY MIX there; up
+# to 0.23 that knob was the strip's DELAY SEND). Track 1's DELAY SEND all the way (the EFFECTS page's SENDS row, K1):
+# every other track's as it was, and the same note rings on in the delay. (Up to 0.21 every note track's started at
+# 100, the drums' at 30, the DELAY at 0: the DELAY turned them all at once.) From the repository's root:
 #   app/build/host/dabke_host app/tests/delay_sends.txt OUTDIR
 # (tone587: the output at the note's pitch, dB)
 # (reverb0: the REVERB MIX at 0, 0.23: what is measured here is the notes, not RAGA MEOW's reverb ringing on)
@@ -41,20 +41,21 @@ key 21 up
 wait 450
 expect tone587 <-85
 wait 500
-# ---- the MIDImix's EFFECTS layer, strip 1's top knob all the way: the DELAY MIX at 100, no track's DELAY SEND moved:
-# the note still ends there
+# ---- the MIDImix's SENDS layer (0.25), strip 2's top knob all the way: track 2's DELAY SEND at 100, no other track's
+# and not the DELAY MIX: track 1's note still ends there
 midi 90 1B 7F
 midi 80 1B 7F
 wait 100
-expect mix_fx 1
-midi B0 10 7F
+expect mix_layer 1
+midi B0 14 7F
 wait 300
-said DELAY MIX 100
-expect par19 100
-expect epar19 1000
+said TRACK 2: DELAY SEND 100
+expect par19 30
+expect epar19 300
+expect par64 100
+expect epar64 1000
 expect par63 0
 expect epar63 0
-expect par64 0
 expect par65 0
 expect par66 0
 expect par67 0
@@ -67,6 +68,9 @@ key 21 up
 wait 450
 expect tone587 <-85
 wait 500
+midi B0 14 00
+wait 300
+expect par64 0
 # ---- track 1's DELAY SEND all the way (the EFFECTS page, the picked track's SENDS row, K1): its note rings on; the
 # others' sends stay at 0
 tap FX
@@ -81,6 +85,14 @@ expect par64 0
 expect epar64 0
 expect par65 0
 expect par67 0
+# (and the DELAY MIX all the way, the EFFECTS page's ALL TRACKS DELAY AND REVERB, K3: 0.24 turned it from the MIDImix)
+tap FX
+tap FX
+wait 60
+expect row 2
+turn K3 50
+wait 300
+expect par19 100
 key 21 down
 wait 300
 key 21 up

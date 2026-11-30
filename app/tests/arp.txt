@@ -679,13 +679,16 @@ tap PLAY
 wait 60
 expect running 0
 
-# ---- the arpeggio leaves a track without leaving a note behind. Track 3 (SEL held, the third white key) with a lead
-# sound (SELECT: its own thirteen, then the lead's), ARP on, a key held there: in the arpeggio. Track 1 picked (SEL
-# held, the first white key) and a key tapped: the arpeggio is track 1's now, the first key a plain key with nothing
-# sounding. ARP off, the first key let go: nothing sounds on any track. (The key's note used to start on track 1 at
-# ARP off and never stop.) gated: the notes sounding by a key, a frozen track or a loop, all tracks
+# ---- (0.25) EACH TRACK ITS OWN ARPEGGIO (one-feel-plan-1201.md B5, as COMBO 0.22 and RAGA MEOW): track 1's on; track 3
+# picked (SEL held, the third white key) with a lead sound (SELECT: its own thirteen, then the lead's): its own is off
+# (ARP dark), a key there plays plain. ARP tapped there: track 3's on, track 1's on still; a key held there is in track
+# 3's. Track 1 picked: its own again (ARP lit), a key tapped there in its own; track 3's set as it was. Up to 0.24 one
+# arpeggio played the picked track's keys and left a track when another track's keys played. gated: the notes sounding
+# by a key, a frozen track or a loop, all tracks
+listen
 expect track 1
 expect arp 1
+expect tarp0 1
 press SEL
 tapkey w2
 release SEL
@@ -694,54 +697,170 @@ expect track 3
 turn SELECT 13
 wait 60
 expect tfam2 0
+expect arp 0
+expect tarp2 0
+expect tarp0 1
 key 11 down
 wait 300
-expect arp_n 1
+expect tarp_n2 0
+expect voices2 >0
+key 11 up
+wait 300
+expect gated 0
+tap ARP
+wait 30
+said ARPEGGIO ON
+expect arp 1
+expect tarp2 1
+expect tarp0 1
+key 11 down
+wait 300
+expect tarp_n2 1
+expect tarp_count2 >0
 press SEL
 tapkey w0
 release SEL
 wait 30
 expect track 1
+expect arp 1
 tapkey 16
 wait 100
-expect arp_n 0
-tap ARP
-wait 30
-expect arp 0
-expect voices0 0
+expect tarp_n2 1
 key 11 up
 wait 500
+expect tarp_n2 0
 expect gated 0
-# the same with the arpeggio's notes held on track 3 by REC (track 3 frozen): the arpeggio gone to track 1, nothing is
-# held
-tap ARP
-wait 30
-expect arp 1
+# a latched arpeggio plays on when another track is picked: track 3's LATCH on (ARP held, SEL: its second row, K1), a
+# chord let go plays on; track 1 picked, a key held there: track 1's own arpeggio, track 3's still playing; track 3's
+# PLAY's stop keeps it silent, PLAY brings it back (the rhythm stopped by a PLAY above: the first brings it back)
 press SEL
 tapkey w2
 release SEL
 wait 30
 expect track 3
+press ARP
+wait 20
+tap SEL
+turn K1 1
+wait 30
+release ARP
+wait 30
+expect ta_2_7 1
+expect ta_0_7 0
+key 7 down
 key 11 down
 wait 200
-tap REC
-wait 30
+key 7 up
 key 11 up
-wait 200
-expect frozen 4
-expect hold 1
-expect arp_n 1
+wait 500
+expect tarp_n2 2
+expect tarp_lat 4
 press SEL
 tapkey w0
 release SEL
 wait 30
 expect track 1
-tapkey 16
+key 14 down
+wait 400
+expect tarp_n0 1
+expect tarp_n2 2
+expect voices2 >0
+key 14 up
+wait 300
+expect tarp_n0 0
+expect tarp_n2 2
+expect tarp_count2 >4
+expect running 0
+tap PLAY
 wait 100
-expect hold 0
-expect arp_n 0
-# track 3 holds nothing now, so it is frozen no more
+said ALL BACK
+expect running 1
+tap PLAY
+wait 100
+said ALL STOPPED
+expect running 0
+expect tarp_n2 0
+expect tarp_kept 4
+expect kept_arp 4
+wait 300
+expect gated 0
+tap PLAY
+wait 100
+said ALL BACK
+expect tarp_n2 2
+expect tarp_kept 0
+expect running 1
+# its ARP off (track 3 picked): its notes end, nothing kept; on again, nothing in it
+press SEL
+tapkey w2
+release SEL
+wait 30
+tap ARP
+wait 60
+said ARPEGGIO OFF
+expect tarp_n2 0
+expect tarp2 0
+tap ARP
+wait 60
+expect tarp2 1
+tap PLAY
+wait 100
+expect running 0
+# ---- a frozen track's arpeggio (REC with its keys in it: held), a key played on top of it: a plain note, not into its
+# set, ending with its key; REC with it down adds it to the hold (into the set); REC alone lets it all go (0.25, as COMBO
+# 0.30; up to 0.24 a key on a frozen track was held too)
+expect track 3
+press ARP
+wait 20
+turn K1 -1
+wait 30
+release ARP
+wait 30
+expect ta_2_7 0
+expect tarp_n2 0
+key 7 down
+key 11 down
+wait 200
+tap REC
+wait 30
+key 7 up
+key 11 up
+wait 200
+expect frozen 4
+expect tarp_n2 2
+key 14 down
+wait 300
+expect tarp_n2 2
+expect voices2 >1
+key 14 up
+wait 300
+expect tarp_n2 2
+key 14 down
+wait 100
+tap REC
+wait 60
+said TRACK 3: ADDED TO THE HOLD
+key 14 up
+wait 300
+expect tarp_n2 3
+expect frozen 4
+tap REC
+wait 60
+said TRACK 3 LET GO
 expect frozen 0
+wait 500
+expect tarp_n2 0
+expect gated 0
+tap ARP
+wait 30
+expect arp 0
+expect tarp2 0
+press SEL
+tapkey w0
+release SEL
+wait 30
+expect track 1
+expect arp 1
 tap ARP
 wait 500
 expect arp 0

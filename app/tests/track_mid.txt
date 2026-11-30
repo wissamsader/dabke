@@ -1,0 +1,147 @@
+# Each track's MID (0.25; the owner, 12-01: the MIDImix's EQ layer "HIGH, MID, LOW", MID per track new): a wide bell at
+# 1 kHz, as the MASTER EQ's middle, its knob -50 .. 50 (12 dB less .. 12 dB more), after the track's LOW and before its
+# HIGH, its own. On the EFFECTS page's TONE row beside its LOW and HIGH (K2: LOW, MID, HIGH, CUTOFF), on the MIDImix's
+# EQ layer the middle knob; kept with the track (a power cycle); the MIXER's FX takes it out with the rest; a step held
+# locks it, as its LOW and HIGH. A song from before has it flat. From the repository's root:
+#   app/build/host/dabke_host app/tests/track_mid.txt OUTDIR
+# (par103 + T: track T+1's MID in its steps; tmidT: its gain as it sounds now, dB x 1000; toneC: the output's level at
+# the pitch C cents above MIDI note 0, dB; tfx: the MIXER's FX out, a bit a track)
+wait 900
+listen
+expect track 1
+expect par103 0
+expect tmid0 0
+# the organ on track 1 (SOUND page, row 1, K1), no ornaments (ORNAMENTS page, row 1, K4), the drone off (its row 3,
+# K1), no reverb (reverb0): an even note whose harmonics are measured
+reverb0
+tap ENV
+wait 30
+turn K1 7
+wait 60
+expect ch0 7
+tap LFO
+wait 30
+turn K4 -20
+wait 30
+expect ch3 0
+tap LFO
+tap LFO
+wait 30
+turn K1 -5
+wait 30
+expect ch6 0
+tap HOME
+wait 30
+# F4 (349 Hz): its third harmonic (1047 Hz, 8400 cents) and its fundamental (6500 cents), flat
+key 12 down
+wait 1500
+expect tone8400 >-45
+expect tone8400 <-39
+expect tone6500 >-40
+key 12 up
+wait 1500
+# ---- the EFFECTS page's TONE row: LOW, MID, HIGH, CUTOFF; MID (K2) all the way down: 12 dB less at 1 kHz
+tap FX
+tap FX
+wait 60
+expect page 2
+expect row 1
+where
+said TRACK 1 TONE: LOW FLAT, MID FLAT, HIGH FLAT, CUTOFF OPEN.
+turn K2 -25
+wait 60
+said TRACK 1: MID LESS 100
+expect par103 -50
+wait 100
+expect tmid0 -12000
+expect tmid1 0
+expect par104 0
+key 12 down
+wait 1500
+expect tone8400 <-52
+expect tone6500 >-40
+key 12 up
+wait 1500
+# all the way up: 12 dB more at 1 kHz
+turn K2 50
+wait 60
+said TRACK 1: MID MORE 100
+wait 100
+expect tmid0 12000
+key 12 down
+wait 1500
+expect tone8400 >-33
+key 12 up
+wait 1500
+# ---- the MIXER's FX out: the MID out with the sends (kept as set); in again, back
+turn K2 -20
+wait 60
+expect par103 10
+tap EDIT
+tap EDIT
+tap EDIT
+wait 60
+expect page 6
+expect row 2
+turn K2 -1
+wait 60
+expect tfx 1
+wait 100
+expect tmid0 0
+expect par103 10
+turn K2 1
+wait 60
+expect tfx 0
+wait 100
+expect tmid0 2400
+# ---- a step held locks it (step mode: EDIT held a second; the EFFECTS page's TONE row, the third white key held, K2)
+press EDIT
+wait 1100
+release EDIT
+wait 60
+expect seq 1
+tap FX
+wait 60
+expect page 2
+expect row 1
+key w2 down
+wait 30
+turn K2 -5
+wait 30
+expect lock0_2_103 0
+expect par103 10
+key w2 up
+wait 60
+press EDIT
+wait 1100
+release EDIT
+wait 60
+expect seq 0
+# ---- the background's (SEL held and the ninth white key): its drum tracks' MID, together
+press SEL
+tapkey w8
+release SEL
+wait 60
+expect fx_bg 1
+expect page 2
+expect row 1
+turn K2 5
+wait 60
+said BACKGROUND MID MORE 20
+expect par107 10
+expect par110 10
+expect par103 10
+press SEL
+tapkey w0
+release SEL
+wait 60
+# ---- kept: a power cycle, every track's MID as set
+settle
+wait 9000
+expect dirty 0
+reboot
+wait 900
+expect par103 10
+expect par107 10
+wait 100
+expect tmid0 2400

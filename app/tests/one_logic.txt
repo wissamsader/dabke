@@ -273,25 +273,29 @@ expect voices0 1
 expect fz_n0 1
 expect fz_note0_0 60
 expect lit_key7 1
-# a key on a frozen one-note track moves the held note there (no new note), still held
-tapkey 9
+# a key on a frozen one-note track plays on top, a note of its own ending with its key; the held note as it was (0.25,
+# one-feel-plan-1201.md B4; up to 0.24 it moved the held note there)
+key 9 down
 wait 300
 expect frozen 1
+expect voices0 2
+expect fz_note0_0 60
+expect lit_key7 1
+key 9 up
+wait 300
 expect voices0 1
-expect fz_note0_0 62
-expect lit_key9 1
-expect lit_key7 0
+expect fz_note0_0 60
 # the key of the held note again: let go
-tapkey 9
+tapkey 7
 wait 400
 expect frozen 0
 expect voices0 0
 said TRACK 1 LET GO
-# REC with no key down: the note played last there, frozen
+# REC with no key down: the note played last there (its key's press let it go above), frozen
 tap REC
 wait 400
 expect frozen 1
-expect fz_note0_0 62
+expect fz_note0_0 60
 expect voices0 1
 # REC again: let go
 tap REC
@@ -299,7 +303,7 @@ wait 400
 expect frozen 0
 expect voices0 0
 said TRACK 1 LET GO
-# a chord on a POLY sound: every key held, a key added later held too
+# a chord on a POLY sound: every key held; a key added later plays on top (0.25), REC with it down adds it
 tap ENV
 wait 30
 turn SELECT -1
@@ -319,6 +323,14 @@ key 11 up
 wait 300
 expect fz_n0 2
 tapkey 14
+wait 300
+expect fz_n0 2
+expect voices0 2
+key 14 down
+wait 60
+tap REC
+wait 60
+key 14 up
 wait 300
 expect fz_n0 3
 expect voices0 3
@@ -460,31 +472,32 @@ tap PLAY
 wait 300
 expect running 0
 
-# ---- KEEP THE SOUND (SAVE): SELECT picks a place; SAVE keeps; a place in use: SAVE asks first, SAVE again replaces
+# ---- KEEP THE JAM (SAVE, 0.25; up to 0.24 KEEP THE SOUND): SELECT picks a place; SAVE keeps; a place in use: SAVE
+# asks first, SAVE again replaces
 tap SAVE
 wait 50
 expect save 1
-said KEEP THE SOUND: SELECT PICKS A PLACE
+said KEEP THE JAM SAVE KEEPS, PLAY LOADS
 expect slot 0
 tap SAVE
 wait 100
-said KEPT IN 1
-expect kept 1
+said KEPT IN 1: DABKE SYRIA 140
+expect jam_used 1
 tap SAVE
 wait 50
 expect slot 1
 turn SELECT -1
 wait 50
-said PLACE 1 USED
+said PLACE 1: DABKE SYRIA 140
 tap SAVE
 wait 50
-said PLACE 1 IS USED: SAVE AGAIN TO REPLACE
+said PLACE 1 IN USE SAVE AGAIN REPLACES IT
 expect save 1
 tap SAVE
 wait 100
 said KEPT IN 1
 expect save 0
-expect kept 1
+expect jam_used 1
 # HOME on KEEP: the home page, its row as it was (0.22, as RAGA MEOW's; up to 0.21 HOME only left KEEP for the page
 # it was opened from)
 tap FX

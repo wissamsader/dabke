@@ -1,10 +1,12 @@
 # The MIDImix, RAGA MEOW's map (fm1-organ/LOGIC.md version 2), each control once: strip N is track N, nothing on a
 # strip picks its track. Fader: LEVEL. Top knob: PITCH. Middle: CUTOFF. Bottom: CHORUS (0.21; up to 0.20 SPACE, the
-# delay and reverb sends together). SOLO tapped: the knobs' EFFECTS layer (top the DELAY MIX, middle the DELAY TIME,
-# bottom the REVERB MIX: the song's, the same from any strip, each all the way to 100, 0.24; up to 0.23 the top and
-# bottom were the track's DELAY SEND and REVERB SEND), BANK LEFT and RIGHT lit while on it; again, back. MUTE: mutes
-# (lit while muted). REC ARM: freezes or lets go (lit while frozen). BANK LEFT and RIGHT: the picked track's sound
-# before and after. The master fader: the whole level, live, never kept. No light blinks.
+# delay and reverb sends together). SOLO tapped steps the knobs through three layers (0.25, one-feel-plan-1201.md A):
+# SOUND (as above, no BANK light), SENDS (BANK LEFT lit: top the strip's track's DELAY SEND, middle its REVERB SEND,
+# bottom its CHORUS), EQ (BANK RIGHT lit: top its HIGH, middle its MID, bottom its LOW), back to SOUND; 0.24 had one
+# other layer, EFFECTS, the song's DELAY MIX, TIME and REVERB MIX from any strip. MUTE: mutes (lit while muted). REC
+# ARM: freezes or lets go (lit while frozen). BANK LEFT and RIGHT: the sound of the track whose strip was touched last,
+# or of the picked track when it was picked after that (0.25; up to 0.24 always the picked track's), before and after.
+# The master fader: the whole level, live, never kept. No light blinks.
 wait 900
 # (every track's DELAY SEND and the DELAY as 0.21 started them: what follows counts from them)
 sends021
@@ -44,55 +46,101 @@ said TRACK 3: CHORUS 0
 expect par65 100
 expect par81 100
 expect track 1
-# ---- SOLO tapped: the EFFECTS layer, BANK LEFT and RIGHT lit (bits 16, 17), SOLO's own light never. Strip 3's top
-# knob: the DELAY MIX (0.24), its bottom knob the REVERB MIX, the song's; track 3's two sends (100, as sends021 left
-# them) stay; strip 5's top knob and strip 8's bottom knob: the same two, back as they were (0 and 25)
+# ---- SOLO tapped: the SENDS layer, BANK LEFT lit (bit 16), SOLO's own light never. Strip 3's top knob: track 3's
+# DELAY SEND, its middle its REVERB SEND, its bottom its CHORUS; the song's DELAY MIX and REVERB MIX as they were; strip
+# 5's top knob: track 5's DELAY SEND alone
 midi 90 1B 7F
 midi 80 1B 00
 wait 300
-expect mix_fx 1
-said KNOBS: EFFECTS DELAY MIX, TIME, REVERB MIX
-expect mixleds 196608
-midi B0 18 7F
+expect mix_layer 1
+said KNOBS: SENDS DELAY, REVERB, CHORUS
+expect mixleds 65536
+expect_out USB 90 19 7F
+midi B0 18 00
 wait 300
-expect par19 100
-said DELAY MIX 100
-expect par65 100
-expect par81 100
-midi B0 1A 40
-wait 300
-expect par22 50
-expect par81 100
-expect par65 100
-midi B0 1A 7F
-wait 300
-expect par22 100
-expect epar22 1000
-said REVERB MIX 100
-expect par81 100
-midi B0 2E 00
-wait 300
+expect par65 0
+said TRACK 3: DELAY SEND 0
 expect par19 0
-said DELAY MIX 0
-midi B0 3C 20
+midi B0 18 40
 wait 300
-expect par22 25
-said REVERB MIX 25
-expect par65 100
-expect par81 100
+expect par65 50
+expect par19 0
 midi B0 19 7F
 wait 300
-expect par20 70
-said DELAY TIME 700 MS
-midi B0 2F 00
+expect par81 100
+said TRACK 3: REVERB SEND 100
+midi B0 19 20
 wait 300
-expect par20 6
+expect par81 25
+expect par22 25
+midi B0 1A 7F
+wait 300
+expect tchorus2 100
+said TRACK 3: CHORUS 100
+midi B0 1A 00
+wait 300
+expect tchorus2 0
+midi B0 2E 7F
+wait 300
+expect par67 100
+expect par65 50
+said TRACK 5: DELAY SEND 100
+midi B0 2E 00
+wait 300
+expect par67 0
+expect track 1
+# ---- SOLO tapped again: the EQ layer, BANK RIGHT lit (bit 17). Strip 3's top knob: track 3's HIGH, its middle its MID
+# (new: a wide bell at 1 kHz), its bottom its LOW (next to the fader); track 1's as they were
 midi 90 1B 7F
 midi 80 1B 00
 wait 300
-expect mix_fx 0
-said KNOBS: PITCH CUTOFF, CHORUS
+expect mix_layer 2
+said KNOBS: EQ HIGH, MID, LOW
+expect mixleds 131072
+expect_out USB 90 1A 7F
+expect_out USB 90 19 00
+midi B0 18 7F
+wait 300
+expect par97 50
+said TRACK 3: HIGH MORE 100
+midi B0 18 40
+wait 300
+expect par97 0
+midi B0 19 00
+wait 300
+expect par105 -50
+said TRACK 3: MID LESS 100
+wait 100
+expect tmid2 -12000
+expect tmid0 0
+midi B0 19 40
+wait 300
+expect par105 0
+expect tmid2 0
+midi B0 1A 7F
+wait 300
+expect par57 50
+said TRACK 3: LOW MORE 100
+midi B0 1A 40
+wait 300
+expect par57 0
+expect par95 0
+expect par103 0
+expect par55 0
+expect track 1
+# ---- SOLO tapped a third time: back to SOUND, no BANK light; the top knob its PITCH again
+midi 90 1B 7F
+midi 80 1B 00
+wait 300
+expect mix_layer 0
+said KNOBS: SOUND PITCH, CUTOFF, CHORUS
 expect mixleds 0
+midi B0 18 7F
+wait 300
+expect par73 48
+midi B0 18 40
+wait 300
+expect par73 0
 # ---- MUTE 3 (note 7): muted, lit; again: on, dark. Track 3 not picked
 midi 90 07 7F
 midi 80 07 00
@@ -121,12 +169,33 @@ wait 300
 expect frozen 0
 expect mixleds 0
 said TRACK 3 LET GO
-# ---- BANK LEFT and RIGHT: the picked track's sound, before and after
+# ---- BANK LEFT and RIGHT: the sound of the track whose strip was touched last (strip 3's REC ARM: the left hand's
+# STRINGS, then its ORGAN), before and after; the keys stay on track 1
+expect bank_trk 3
+expect ksnd2 206
+midi 90 1A 7F
+midi 80 1A 00
+wait 300
+expect ksnd2 207
+said TRACK 3: LEFT HAND ORGAN
+expect track 1
 expect sndn0 0
+midi 90 19 7F
+midi 80 19 00
+wait 300
+expect ksnd2 206
+said TRACK 3: LEFT HAND STRINGS
+# a track picked on the FM-1 after it: BANK is that track's (track 1's sound, before and after)
+press SEL
+tapkey w0
+release SEL
+wait 100
+expect bank_trk 1
 midi 90 1A 7F
 midi 80 1A 00
 wait 300
 expect sndn0 1
+expect ksnd2 206
 midi 90 19 7F
 midi 80 19 00
 wait 300

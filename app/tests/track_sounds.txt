@@ -9,9 +9,9 @@
 #   app/build/host/dabke_host app/tests/track_sounds.txt OUTDIR
 # (sndpT_ID: knob ID of track T+1's own sound, in its steps; sndcT_C: its choice C; sndnT: its name, 0.. a ready sound,
 # 100 + i MY SOUND i+1, -1 its instrument's; sndxT: 1 its instrument's own tone; esndT_ID: knob or choice ID of it as
-# the engine has it, x 1000, 142 the plain tone (up to 0.22 126). Knobs: 6 TONE, 15 VIB DEPTH, 17 ORN SPEED, 19 DELAY,
+# the engine has it, x 1000, 150 the plain tone (0.23, 0.24: 142, up to 0.22 126). Knobs: 6 TONE, 15 VIB DEPTH, 17 ORN SPEED, 19 DELAY,
 # 22 REVERB, 23 DRIVE, 24 CHORUS, 25 PA, 27 WOBBLE, 28 TAPE AGE, 29 HISS; choices: 3 ORNAMENT, 5 PICKING; the engine's:
-# 106 ORNAMENT, 108 PICKING; up to 0.22 90 and 92)
+# 114 ORNAMENT, 116 PICKING; 0.23 and 0.24 106 and 108, up to 0.22 90 and 92)
 wait 900
 # (every track's DELAY SEND and the DELAY as 0.21 started them: what follows counts from them)
 sends021
@@ -36,8 +36,8 @@ expect sndn1 14
 said TRACK 2: SAZ
 expect sndp1_6 90
 expect esnd1_6 900
-expect esnd1_108 0
-expect esnd1_106 6000
+expect esnd1_116 0
+expect esnd1_114 6000
 # picked on a track, a ready sound leaves the effects as they are (SAZ's reverb is 30: the whole instrument's stays 25)
 expect par22 25
 expect epar22 250
@@ -56,13 +56,13 @@ expect tidx2 8
 expect sndn2 13
 said TRACK 3: BUZUQ TREMOLO
 expect sndc2_5 1
-expect esnd2_108 1000
-expect esnd2_106 0
+expect esnd2_116 1000
+expect esnd2_114 0
 expect esnd2_17 14000
 expect esnd2_6 750
 expect esnd1_6 900
-expect esnd1_108 0
-expect esnd0_108 0
+expect esnd1_116 0
+expect esnd0_116 0
 expect par22 25
 # the same note held 1.5 s on each: the single pluck of SAZ dies away, the tremolo goes on picking
 press SEL
@@ -204,13 +204,8 @@ expect sndp2_15 26
 expect sndp1_15 20
 tap HOME
 wait 30
-tap SAVE
+mysound 0
 wait 30
-expect save 1
-expect slot 0
-tap SAVE
-wait 30
-expect save 0
 expect kept 1
 expect sndn2 100
 expect sound 19
@@ -227,7 +222,7 @@ expect tidx4 8
 expect sndn4 100
 said TRACK 5: MY SOUND 1
 expect sndp4_15 26
-expect esnd4_108 1000
+expect esnd4_116 1000
 expect esnd4_15 260
 expect esnd2_15 260
 expect esnd1_15 200
@@ -341,12 +336,12 @@ expect sndp1_6 80
 expect esnd1_6 800
 expect tfam2 0
 expect sndn2 100
-expect esnd2_108 1000
+expect esnd2_116 1000
 expect esnd2_15 260
 expect tfam3 3
 expect tfam4 0
 expect sndn4 100
-expect esnd4_108 1000
+expect esnd4_116 1000
 expect sound 19
 expect tidx0 1
 expect sndp0_6 85
@@ -393,7 +388,7 @@ expect sound 100
 expect tfam0 0
 expect tidx0 8
 expect sndp0_15 26
-expect esnd0_108 1000
+expect esnd0_116 1000
 expect esnd0_15 260
 expect par25 0
 expect par23 0
@@ -407,13 +402,13 @@ expect tidx1 8
 expect sndn1 14
 expect sndp1_6 80
 expect esnd1_6 800
-expect esnd1_108 0
-expect esnd1_106 6000
+expect esnd1_116 0
+expect esnd1_114 6000
 expect tfam2 0
 expect tidx2 8
 expect sndn2 100
 expect sndp2_15 26
-expect esnd2_108 1000
+expect esnd2_116 1000
 expect tfam3 3
 expect tfam4 0
 expect sndn4 100
@@ -432,7 +427,7 @@ expect sndx0 0
 expect tfam5 0
 expect tidx5 7
 expect sndx5 1
-expect esnd5_142 1
+expect esnd5_150 1
 expect sndn5 -1
 expect sndp5_6 60
 expect esnd5_15 200
@@ -449,7 +444,7 @@ wait 30
 turn K4 1
 wait 30
 expect sndx5 0
-expect esnd5_142 0
+expect esnd5_150 0
 tap HOME
 wait 6000
 expect dirty 0

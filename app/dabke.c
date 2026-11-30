@@ -16,6 +16,80 @@
 #include "fastmath.h"
 #include "dabke.h"
 
+/* (0.25) THE SECOND CORE (one-feel-plan-1201.md B6, as COMBO 0.24 to 0.33 and DRIFT's voices_all): its code in RAM
+ * (section .c1_text: out of the one instruction cache's way, as COMBO's from 0.24; from the flash it made COMBO's load
+ * 93 to 115 %), its calls into the flash only through PLAT_FAR. The host simulator and a one-core build: ordinary code */
+#if defined(PLAT_HOST) || defined(DAB_ONE_CORE)
+#define C1_CODE
+#else
+#define C1_CODE __attribute__((section(".c1_text")))
+#endif
+/* (0.25) fastmath.h's own, line for line, forced inline (COMBO 0.31's c1_*): code in RAM for the second core calls none
+ * in the flash (a call from there does not reach; the same operations in the same order, so the same samples as the
+ * flash's copies give) */
+#define C1_INLINE static inline __attribute__((always_inline))
+C1_INLINE float c1_floorf(float x)
+{
+    int32_t i = (int32_t)x;
+    float f = (float)i;
+    return f > x ? f - 1.0f : f;
+}
+C1_INLINE float c1_exp2_nf(int32_t n, float f)
+{
+    fm_bits_t b;
+    float p;
+    if (n < -126)
+        return 0.0f;
+    p = 1.534580891e-04f;
+    p = p * f + 1.339993158e-03f;
+    p = p * f + 9.618488972e-03f;
+    p = p * f + 5.550328776e-02f;
+    p = p * f + 2.402264689e-01f;
+    p = p * f + 6.931472057e-01f;
+    p = p * f + 1.0f;
+    b.f = p;
+    b.i += n << 23;
+    return b.f;
+}
+C1_INLINE float c1_exp2f(float x)
+{
+    float fl;
+    if (x < -126.0f)
+        return 0.0f;
+    if (x > 127.0f)
+        x = 127.0f;
+    fl = c1_floorf(x + 0.5f);
+    return c1_exp2_nf((int32_t)fl, x - fl);
+}
+C1_INLINE float c1_expf(float x)
+{
+    float n;
+    if (x < -87.3f)
+        return 0.0f;
+    if (x > 88.7f)
+        x = 88.7f;
+    n = c1_floorf(x * FM_LOG2E + 0.5f);
+    x = (x - n * 0.693145752f) - n * 1.42860677e-6f;
+    return c1_exp2_nf((int32_t)n, x * FM_LOG2E);
+}
+C1_INLINE float c1_sin_pi(float x)
+{
+    float x2 = x * x, p;
+    p = 1.345176048e-10f;
+    p = p * x2 - 2.467706523e-08f;
+    p = p * x2 + 2.752946668e-06f;
+    p = p * x2 - 1.984015614e-04f;
+    p = p * x2 + 8.333310417e-03f;
+    p = p * x2 - 1.666666459e-01f;
+    p = p * x2 + 9.999999946e-01f;
+    return p * x;
+}
+C1_INLINE float c1_wrap_pi(float x)
+{
+    float k = c1_floorf(x * (1.0f / FM_TWO_PI) + 0.5f);
+    return ((x - k * 6.28125f) - k * 1.9353071693331003e-3f) - k * 1.0253131561401567e-11f;
+}
+C1_INLINE float c1_sinf(float x) { return c1_sin_pi(c1_wrap_pi(x)); }
 #define SR 44100.0f
 #define BS 32                       /* the sound is made 32 samples at a time */
 #define NV 16                       /* notes sounding at once (the drone has its own) */
@@ -174,33 +248,33 @@ int dabke_host_maqam_try(const char *notes, int *root, int *scale, int *flat)   
 static float SINE[2049] PLAT_POOL;              /* one cycle in 2048 points */
 static float ksbuf[NV][KSN] PLAT_POOL;          /* each note's string, for the plucked instruments */
 
-static inline float sin_ph(uint32_t ph)         /* sine of a 32-bit phase */
+C1_INLINE float sin_ph(uint32_t ph)         /* sine of a 32-bit phase */
 {
     uint32_t j = ph >> 21;
     return SINE[j] + (SINE[j + 1] - SINE[j]) * ((float)(ph & 0x1FFFFFu) * (1.0f / 2097152.0f));
 }
-static inline float sin_turn(float t)           /* sine of a phase in turns, 0 <= t < 1 */
+C1_INLINE float sin_turn(float t)           /* sine of a phase in turns, 0 <= t < 1 */
 {
     float x = t * 2048.0f;
-    int32_t j = (int32_t)x;
+    int32_t j = (int32_t)x & 2047;      /* (bounded: a phase misread on the second core reads in the table, 0.25) */
     return SINE[j] + (SINE[j + 1] - SINE[j]) * (x - (float)j);
 }
-static inline float fracf(float x) { return x - (float)(int32_t)x; }   /* x >= 0 */
-static inline float blep(float t, float dt)
+C1_INLINE float fracf(float x) { return x - (float)(int32_t)x; }   /* x >= 0 */
+C1_INLINE float blep(float t, float dt)
 {
     if (t < dt) { t /= dt; return t + t - t * t - 1.0f; }
     if (t > 1.0f - dt) { t = (t - 1.0f) / dt; return t * t + t + t + 1.0f; }
     return 0.0f;
 }
 #define PHF(ph) ((float)((ph) >> 8) * (1.0f / 16777216.0f))
-static inline float saw_s(uint32_t ph, float dt) { float p = PHF(ph); return 2.0f * p - 1.0f - blep(p, dt); }
-static inline float pulse_s(uint32_t ph, float dt, float pw)   /* a pulse of width pw, its mean taken out */
+C1_INLINE float saw_s(uint32_t ph, float dt) { float p = PHF(ph); return 2.0f * p - 1.0f - blep(p, dt); }
+C1_INLINE float pulse_s(uint32_t ph, float dt, float pw)   /* a pulse of width pw, its mean taken out */
 {
     float p = PHF(ph), q = p - pw;
     if (q < 0.0f) q += 1.0f;
     return (p < pw ? 1.0f : -1.0f) + blep(p, dt) - blep(q, dt) + (1.0f - 2.0f * pw);
 }
-static inline float clip3(float x)              /* a soft clip: x, rounding off to +-1 at 1.5 */
+C1_INLINE float clip3(float x)              /* a soft clip: x, rounding off to +-1 at 1.5 */
 {
     if (x > 1.5f) return 1.0f;
     if (x < -1.5f) return -1.0f;
@@ -261,6 +335,8 @@ enum { R_KEY, R_BASS = 2, R_BACK, R_LOOP, R_DRN };   /* a note's role: a key's, 
 
 typedef struct {
     uint8_t used, m, n, gate, model;    /* m: its role (R_*) */
+    uint8_t die;                        /* (0.25) the guard let it go: it fades out in some 5 ms, then ends (shed_one) */
+    float dg;                           /* (its fade's level now, 1 to 0: render_voice) */
     uint8_t tr, fam;                    /* its track, that track's sound's family as it began */
     int8_t oct;                         /* the octave layer: -12, 0, +12 */
     uint8_t orn, ostep, slot, pick;
@@ -344,7 +420,8 @@ static struct { uint8_t id, left; float to; } gl[NGL];
 static int glN;
 #define NMAN (DAB_NTRK + 1)             /* the manuals (dabke_key): a track's keys each, and the left keys as set */
 static uint32_t keyDn[NMAN][4];         /* the keys down, a bit a note */
-static uint32_t heldK[NMAN][4], heldArp[4];   /* the notes HOLD keeps sounding; those in the arpeggio's set */
+static uint32_t heldK[NMAN][4];         /* the notes HOLD keeps sounding (those in a track's arpeggio's set: its own,
+                                         * AR[t].held, 0.25) */
 static uint32_t eatK[NMAN][4];          /* the keys whose press let their held note go: their letting go does nothing */
 #define BGET(a, n) ((a)[(n) >> 5] >> ((n) & 31) & 1u)
 #define BSET(a, n) ((a)[(n) >> 5] |= 1u << ((n) & 31))
@@ -654,7 +731,7 @@ static uint32_t scopeW, scopeDiv;
 enum { M_KEY, M_PAR, M_NTUNE, M_RHY, M_RUN, M_SYNC, M_ACC, M_STYLE, M_FILL, M_FADE, M_DRUM, M_OWN,
        M_TRKREC, M_UNDO, M_CLEARALL, M_LOOPSET, M_STEP, M_DHIT, M_STEPSSET, M_HOLD, M_TSND, M_PANIC,
        M_NADD, M_NDEL, M_TLEN, M_LOCK, M_LKCLEAR, M_MUTE, M_TPAR, M_HOLDOFF, M_HOLDMV, M_FREEZE, M_LOOPOFF, M_TCLEAR,
-       M_FXOFF, M_MEQ, M_MASTER, M_CHO, M_RVB };
+       M_FXOFF, M_MEQ, M_MASTER, M_CHO, M_RVB, M_ARP };
 typedef struct { uint8_t t; int16_t a, b; float f, g, h; } msg_t;
 #define QN 512u
 static msg_t q[QN];
@@ -681,7 +758,7 @@ static inline float rnd01(void)                 /* the ornaments' own dice, 0..1
     seedOrn ^= seedOrn << 13; seedOrn ^= seedOrn >> 17; seedOrn ^= seedOrn << 5;
     return (float)(seedOrn >> 8) * (1.0f / 16777216.0f);
 }
-static inline float clampf(float x, float lo, float hi) { return x < lo ? lo : x > hi ? hi : x; }
+C1_INLINE float clampf(float x, float lo, float hi) { return x < lo ? lo : x > hi ? hi : x; }
 
 /* ----------------------------------------------------------- the instruments --- */
 /* each instrument's own knobs when the left hand or the drone plays it: tone, buzz, cents apart, breath, body,
@@ -782,7 +859,10 @@ static void tone_default(tone_t *t, int model)
 }
 
 /* every note's pitch: its key, that key's tuning (the quarter tones), the transposition and the fine tuning */
-static inline float key_pitch(int n) { return (float)n + (float)ntune[((n % 12) + 12) % 12] * 0.01f; }
+C1_INLINE float key_pitch(int n)   /* (inline: the second core's code has it too) */
+{
+    return (float)n + (float)ntune[((n % 12) + 12) % 12] * 0.01f;
+}
 static uint32_t scale_mask(void) { uint32_t s = (uint32_t)par[P_SCALE]; return s ? s & 0xFFFu : 0xAB5u; }
 static int scale_has(int n) { return (int)(scale_mask() >> (((n % 12) + 12) % 12) & 1u); }
 static float step_up(int n, int tr)    /* to the neighbour above, semitones (TRILL TO, of track tr's sound) */
@@ -920,8 +1000,8 @@ static void shelf_set(int k, float v)   /* its lows under 150 Hz: x + g lp(x), g
 static int par_plain(int id)            /* read where it is used: nothing to work out again when it moves */
 {
     return id <= P_DRONE || (id >= P_GDRUM && id <= P_GMETAL) || (id >= P_SEND && id <= P_SEND_LAST) ||
-           (id >= P_RSEND && id <= P_HIGHEQ_LAST) || id == P_ECHO ||   /* (the reverb sends, each part's DRIVE and
-                                         * HIGH: read and glided in the mix) */
+           (id >= P_RSEND && id <= P_MIDEQ_LAST) || id == P_ECHO ||   /* (the reverb sends, each part's DRIVE,
+                                         * HIGH and MID: read and glided in the mix) */
            id == P_ECHOFB || id == P_REVERB || id == P_CHORUS || id == P_PA || id == P_WOW || id == P_HISS;
 }
 static int par_glides(int id)           /* a jump of it would click: it goes along a line (the volumes and the effects'
@@ -1064,16 +1144,69 @@ static void release(int m, int tr, int note)   /* a note of that role on that tr
     for (i = 0; i < NV; i++) if (vo[i].used && vo[i].m == m && vo[i].tr == tr && vo[i].n == note && vo[i].gate) vo[i].gate = 0;
 }
 static int voices_used(void) { int i, used = 0; for (i = 0; i < NV; i++) if (vo[i].used) used++; return used; }
-static int guard_cap = NV;              /* the notes the load's guard lets sound at once now (below) */
-static int free_slot(void)
+static int voices_live(void) { int i, n = 0; for (i = 0; i < NV; i++) if (vo[i].used && !vo[i].die) n++; return n; }
+static int guard_cap = NV, guard_parts = NV;   /* the notes the load's guard lets sound at once now (below); a part's
+                                         * notes up to its own line */
+/* (0.25) THE SHED ORDER (one-feel-plan-1201.md B6, COMBO 0.28's shed_rank): which note goes first when the processor has
+ * no room: a released note's tail; then the notes of the track that asks for room (its own, the oldest); then the
+ * others'; a part that plays on by itself last: a held note (REC), a latched arpeggio's, the backing's chords, the bass
+ * line's, the drone line's (the owner: "held parts last"). Within each, the heaviest sound's note first (its units), then
+ * the oldest. It fades out in some 5 ms (DIE_K) instead of stopping dead (up to 0.24 the oldest went, a released one
+ * first, cut: a click). A note that is not a part's never takes the room of one: with none left but theirs, it does not
+ * start, and they play on */
+static int held_on(int t, int n);
+static int arp_lat(int t);              /* (a track's latched arpeggio playing on by itself, no key of it down) */
+#define AR_LATCHED(t) arp_lat(t)
+static int v_part(const voice_t *v)
 {
-    int i, slot = -1, cap = voice_cap < guard_cap ? voice_cap : guard_cap;
-    if (voices_used() < cap) for (i = 0; i < NV && slot < 0; i++) if (!vo[i].used) slot = i;
-    if (slot < 0) {                 /* none free, or as many as the processor carries: the oldest goes, a released one first */
+    int t = v->tr & 7;
+    return v->m == R_BACK || v->m == R_BASS || v->m == R_DRN ||
+           (v->m == R_KEY && (held_on(t, v->n) || (AR_LATCHED(t))));
+}
+static int shed_rank(const voice_t *v, int want)
+{
+    if (!v->gate) return 0;
+    if (v_part(v)) return 3;
+    return want >= 0 && (v->tr & 7) == want ? 1 : 2;
+}
+static int v_units(const voice_t *v);
+static int shed_one(int want, int maxr) /* a note goes (shed_rank's order, below rank maxr; within it the heaviest, then the
+                                         * oldest): 1; 0: none */
+{
+    int i, best = -1, br = 0, bu = 0;
+    for (i = 0; i < NV; i++) {
+        const voice_t *v = &vo[i];
+        int r, u;
+        if (!v->used || v->die || v->used == 2) continue;   /* (2: a note starting now, start's octave layer) */
+        r = shed_rank(v, want);
+        if (r >= maxr) continue;
+        u = v_units(v);
+        if (best < 0 || r < br || (r == br && (u > bu || (u == bu && v->vage < vo[best].vage)))) { best = i; br = r; bu = u; }
+    }
+    if (best < 0) return 0;
+    vo[best].die = 1; vo[best].gate = 0; vo[best].dg = 1.0f;
+    st.shed++;
+    return 1;
+}
+static int free_slot(int want, int part)   /* a slot for a note of track want (part: one of a part's): room first, in the
+                                         * shed order; -1: it gives way */
+{
+    int i, slot = -1, cap = voice_cap < guard_cap ? voice_cap : guard_cap, capp = voice_cap < guard_parts ? voice_cap : guard_parts;
+    while (voices_live() >= (part ? capp : cap))
+        if (!shed_one(want, part ? 4 : 3)) {
+            if (!part) return -1;       /* (none left but a part's: this one gives way) */
+            break;
+        }
+    for (i = 0; i < NV && slot < 0; i++) if (!vo[i].used) slot = i;
+    if (slot < 0) {                 /* every slot in use (some fading): the faded furthest goes now, else the shed order's */
         int best = -1;
-        for (i = 0; i < NV; i++) if (vo[i].used && (best < 0 || (!vo[i].gate && vo[best].gate) || (vo[i].gate == vo[best].gate && vo[i].vage < vo[best].vage))) best = i;
-        slot = best < 0 ? 0 : best;
-        if (best >= 0 && vo[best].gate) st.shed++;   /* (a note sounding let go early for this one) */
+        for (i = 0; i < NV; i++) if (vo[i].used && vo[i].die && (best < 0 || vo[i].dg < vo[best].dg)) best = i;
+        if (best < 0) {
+            if (!shed_one(want, part ? 4 : 3)) return -1;
+            for (i = 0; i < NV; i++) if (vo[i].used && vo[i].die && (best < 0 || vo[i].dg < vo[best].dg)) best = i;
+        }
+        slot = best < 0 ? -1 : best;
+        if (slot >= 0) vo[slot].used = 0;
     }
     return slot;
 }
@@ -1083,7 +1216,9 @@ static float vel_gain(int vel)
     float x = (float)(vel < 1 ? 1 : vel > 127 ? 127 : vel) * (1.0f / 127.0f);
     return 1.0f - K.velAmt + K.velAmt * (0.3f * x + 0.7f * x * x);
 }
-static void ks_pluck(voice_t *v, float amp)          /* a string struck: a period of noise into its loop */
+static inline __attribute__((always_inline)) void ks_pluck(voice_t *v, float amp)   /* a string struck: a period of noise
+                                                                                    * into its loop (inline: the second
+                                                                                    * core's code has it too) */
 {
     v->kexc = (int32_t)v->klen + 2;
     v->kexa = amp;
@@ -1107,9 +1242,9 @@ static void orn_start(voice_t *v)       /* (its track's own sound's ornament) */
     if (o == ORN_SCOOP) { v->oo = -v->down; v->okk = 1.0f - kexpN(KT[v->tr].ornD * 1.4f / SR); }
     if (o == ORN_SHAKE) v->shake = 0.0f;
 }
-static void orn_block(voice_t *v, int n)             /* the ornament's offset, a block at a time */
+static C1_CODE void orn_block(voice_t *v, int n)     /* the ornament's offset, a block at a time */
 {
-    float d = KT[v->tr].ornD;
+    float d = KT[v->tr & 7].ornD;
     if (v->orn == ORN_MORDENT || v->orn == ORN_TURN || v->orn == 7 || v->orn == ORN_TRILL) {
         if ((v->otime -= n) <= 0) {
             static const int8_t MOR[2] = {1, 0}, TRN[4] = {1, 0, -1, 0}, TWO[4] = {1, 0, 1, 0};
@@ -1126,7 +1261,7 @@ static void orn_block(voice_t *v, int n)             /* the ornament's offset, a
         }
     }
     if (v->shake >= 0.0f && v->age >= v->shake && v->gate) {   /* the shake: the wheel rocked up and back */
-        v->oph += clampf(tpar[v->tr][S_ORNSPEED], 2.0f, 40.0f) * 0.55f * (float)n / SR;
+        v->oph += clampf(tpar[v->tr & 7][S_ORNSPEED], 2.0f, 40.0f) * 0.55f * (float)n / SR;
         if (v->oph >= 1.0f) v->oph -= 1.0f;
         v->ot = v->up * 0.5f * (1.0f - sin_turn(fracf(v->oph + 0.25f)));
         v->okk = 0.5f;
@@ -1137,7 +1272,7 @@ static uint8_t ornOff;                  /* the notes started now get no ornament
 static void voice_init(voice_t *v, int slot, int m, int tr, int note, int vel, int oct)
 {
     const tone_t *t = &TT[tr];
-    v->used = 1; v->m = (uint8_t)m; v->n = (uint8_t)note; v->gate = 1; v->oct = (int8_t)oct; v->slot = (uint8_t)slot;
+    v->used = 1; v->die = 0; v->dg = 1.0f; v->m = (uint8_t)m; v->n = (uint8_t)note; v->gate = 1; v->oct = (int8_t)oct; v->slot = (uint8_t)slot;
     v->tr = (uint8_t)tr; v->fam = tfam[tr];
     v->model = t->model; v->vel = vel_gain(vel); v->g = 0.0f; v->pp = 1.0f; v->vage = ++vo_age;
     v->gl = 0.0f; v->oo = 0.0f; v->ot = 0.0f; v->okk = 0.6f; v->orn = ORN_OFF; v->shake = -1.0f;
@@ -1163,9 +1298,14 @@ static int start(int m, int tr, int note, int vel)   /* a note of that role on t
     if (tr < 0 || tr >= DAB_NTRK || SF_DRUM(tfam[tr])) return -1;
     lead = tfam[tr] == SF_LEAD && (m == R_KEY || m == R_LOOP);
     dbl = lead ? (int)tpar[tr][S_DOUBLE] : 0;
-    slot = free_slot();
-    st.starts[tr]++;
     release(m, tr, note);
+    {                               /* (0.25: room in the shed order; a part's note: the held, latched, backing, bass,
+                                     * drone line's) */
+        int part = m == R_BACK || m == R_BASS || m == R_DRN || (m == R_KEY && (held_on(tr, note) || AR_LATCHED(tr)));
+        slot = free_slot(tr, part);
+        if (slot < 0) { st.shed++; return -1; }
+    }
+    st.starts[tr]++;
     voice_init(&vo[slot], slot, m, tr, note, vel, 0);
     if (lead) {
         float from = lastPitch;
@@ -1177,9 +1317,9 @@ static int start(int m, int tr, int note, int vel)   /* a note of that role on t
         int s2;
         oct = dbl == 1 ? -12 : 12;
         vo[slot].used = 2;          /* (kept while the second slot is chosen) */
-        s2 = free_slot();
+        s2 = free_slot(tr, 0);
         vo[slot].used = 1;
-        if (s2 != slot) {
+        if (s2 >= 0 && s2 != slot) {
             voice_init(&vo[s2], s2, m, tr, note, vel, oct);
             vo[s2].gl = vo[slot].gl; vo[s2].vel *= 0.6f;
             vo[s2].orn = vo[slot].orn; vo[s2].up = vo[slot].up; vo[s2].down = vo[slot].down; vo[s2].oo = vo[slot].oo;
@@ -1206,7 +1346,13 @@ static void move_voice(voice_t *v, int note, int vel)   /* legato: a sounding no
     v->age = 0.0f;
     if (v->oct == 0 && lead) lastPitch = nb;
 }
-#define KEYV(i, t) (vo[i].used && vo[i].m == R_KEY && vo[i].tr == (t) && vo[i].gate)
+static int held_on(int t, int n)        /* a note HOLD (REC) keeps on track t (the left keys' as set: on track 3's) */
+{
+    return BGET(heldK[t & 7], n & 127) || (t == PART_LEFT && BGET(heldK[DAB_NTRK], n & 127));
+}
+#define KEYV(i, t) (vo[i].used && vo[i].m == R_KEY && vo[i].tr == (t) && vo[i].gate && !held_on(t, vo[i].n))
+                                        /* (a key's note sounding, not a held one: the keys played on top of a hold move
+                                         * and end their own notes, never the held ones, 0.25) */
 static void retarget(int t, int note, int vel)   /* one note at a time, legato: track t's key note sounding moves to
                                                   * another key */
 {
@@ -1604,163 +1750,218 @@ static void fire(int a)
  * own grid of ticks, SPEED a beat, in time with the rhythm's beat when it runs (its own clock when not). Each tick takes
  * its pattern's step (a rest plays nothing, an accent louder); each note sounds REPEAT times before the next; the
  * order walks the set over the octaves of OVER. The notes are the keys' own, so the maqam's quarter tones go with them
- * into every octave. A note shorter than four of the ornaments' graces gets no ornament. */
+ * into every octave. A note shorter than four of the ornaments' graces gets no ornament.
+ * (0.25) EACH TRACK ITS OWN ARPEGGIO (one-feel-plan-1201.md B5, as COMBO 0.22 and RAGA MEOW): its settings, its set,
+ * its keys down, what it sounds, its place in its pattern and order (AR[t]), each function as the one arpeggio's was
+ * up to 0.24, of its own track's notes. A latched one plays on when another track is picked: the keys play that
+ * track (its own arpeggio, or plain notes); up to 0.24 the one arpeggio left its track as soon as another's keys
+ * played. Its track frozen (REC), a key plays on top, a plain note (plain), as COMBO 0.30: REC with it down adds it */
 static const char *const ARP_PAT[DAB_ARP_NPAT] = DAB_ARP_PATTERNS;
-static uint8_t arpNotes[16], arpOrd[16], arpDown[128];   /* the set lowest first; in the order the keys went down; held */
-static int nArp, nDown;
-static uint32_t arpK, arpNext, arpPlayed;   /* the next tick, when it is due, the notes played in this set */
-static uint8_t arpSync = 1, arpWasRun;   /* (a new set or another clock: the grid found again) */
-static int32_t arpGather;               /* a new set's first note waits this many samples for the rest of a chord */
 typedef struct { uint8_t note; uint32_t off; } asnd_t;
-static asnd_t arpSnd[16];               /* the arpeggio's notes sounding, each until its time */
-static uint8_t arpTr;                   /* the track it plays on, its keys' (any note sound's since 0.23) */
-static int nArpSnd;
+typedef struct {
+    uint8_t on, latch, mode, oct, pat, rep, rate;   /* its settings (dabke_arp, DAB_ARPX_*): on; LATCH; ORDER; OVER;
+                                         * PATTERN; REPEAT 1..4; SPEED, notes a beat */
+    float gate, swing;                  /* LENGTH 0..1 (its top: into the next note); SWING (below 0: the rhythm's) */
+    uint8_t notes[16], ord[16];         /* the set lowest first; in the order the keys went down */
+    int n, nDown;                       /* (nDown: its keys down) */
+    uint32_t down[4], held[4], plain[4];   /* its keys down; its notes HOLD (REC) keeps, in its set; keys played on top
+                                         * of it while its track is frozen (plain notes, not in the set), a bit a note */
+    uint32_t k, next, played;           /* the next tick, when it is due, the notes played in this set */
+    uint8_t sync, wasRun;               /* (a new set or another clock: the grid found again) */
+    int32_t gather;                     /* a new set's first note waits this many samples for the rest of a chord */
+    asnd_t snd[16];                     /* its notes sounding, each until its time */
+    int nSnd;
+    uint8_t kept[16], nkept;            /* (PLAY's stop: its set kept, silent, DAB_ARPX_STOP) */
+} arp_t;
+static arp_t AR[DAB_NTRK];
+#define ARPK(a, n) BGET((a)->down, n)
+static int arp_lat(int t) { const arp_t *a = &AR[t & 7]; return a->on && a->latch && a->n && !a->nDown; }
 static void trk_key(int manual, int note, int vel);
-static int arp_rate(void)
+static int arp_rate(int t)
 {
-    int r = (int)par[P_ARPRATE];
+    int r = AR[t & 7].rate;
     return r < 1 ? 4 : r > 8 ? 8 : r;
 }
-static uint32_t arp_time(uint32_t k, int r)   /* when tick k is due: on the beat's grid, the odd ones swung */
+static uint32_t arp_time(int t, uint32_t k, int r)   /* when tick k is due: on the beat's grid, the odd ones swung */
 {
-    uint32_t t = (k / (uint32_t)r) * BEAT + (k % (uint32_t)r) * BEAT / (uint32_t)r;
-    float sw = par[P_ARPSWING] < 0.0f ? par[P_SWING] : par[P_ARPSWING];
-    if ((k & 1u) && r != 3 && r != 6 && sw > 0.001f) t += (uint32_t)(sw * 0.42f * (float)BEAT / (float)r);
-    return t;
+    uint32_t tt = (k / (uint32_t)r) * BEAT + (k % (uint32_t)r) * BEAT / (uint32_t)r;
+    float sw = AR[t & 7].swing < 0.0f ? par[P_SWING] : AR[t & 7].swing;
+    if ((k & 1u) && r != 3 && r != 6 && sw > 0.001f) tt += (uint32_t)(sw * 0.42f * (float)BEAT / (float)r);
+    return tt;
 }
-static void arp_off_all(void)
+static void arp_tell(int t)             /* (what the screen and PLAY read of it) */
 {
+    arp_t *a = &AR[t & 7];
+    int k;
+    t &= 7;
+    st.tarp_n[t] = (uint8_t)a->n;
+    st.tarp_kn[t] = a->nkept;
+    for (k = 0; k < 16; k++) st.tarp_set[t][k] = a->n ? (k < a->n ? a->ord[k] : 0) : k < a->nkept ? a->kept[k] : 0;
+    if (a->on && a->latch && a->n && !a->nDown) st.tarp_lat |= (uint8_t)(1u << t);
+    else st.tarp_lat &= (uint8_t)~(1u << t);
+    if (a->nkept) st.tarp_kept |= (uint8_t)(1u << t);
+    else st.tarp_kept &= (uint8_t)~(1u << t);
+    if (st.arp_trk == t) st.arp_n = (uint8_t)a->n;
+}
+static void arp_off_all(int t)
+{
+    arp_t *a = &AR[t];
     int i;
-    for (i = 0; i < nArpSnd; i++) { release(R_KEY, arpTr, arpSnd[i].note); trk_key(arpTr, arpSnd[i].note, 0); }
-    nArpSnd = 0;
+    for (i = 0; i < a->nSnd; i++) { release(R_KEY, t, a->snd[i].note); trk_key(t, a->snd[i].note, 0); }
+    a->nSnd = 0;
 }
-static void arp_clear(void)             /* the set gone (the sounding notes end at their time) */
+static void arp_clear(int t)            /* its set gone (the sounding notes end at their time) */
 {
-    nArp = 0; arpPlayed = 0; arpSync = 1; st.arp_n = 0;
+    AR[t].n = 0; AR[t].played = 0; AR[t].sync = 1;
+    arp_tell(t);
 }
-static void arp_flush(void)             /* ARP off: its notes end; the keys still held sound as they are */
+static void arp_flush(int t)            /* its ARP off: its notes end; the keys still held sound as they are */
 {
+    arp_t *a = &AR[t];
     int i;
-    arp_off_all();
-    arp_clear();
+    arp_off_all(t);
+    arp_clear(t);
     for (i = 0; i < 128; i++) {         /* (the held ones too, held still) */
-        int h = (int)BGET(heldArp, i);
-        if (h) BCLR(heldArp, i);
-        if (arpDown[i] || h) { arpDown[i] = 0; start(R_KEY, arpTr, i, 100); }
+        int h = (int)BGET(a->held, i);
+        if (h) BCLR(a->held, i);
+        if (ARPK(a, i) || h) { BCLR(a->down, i); start(R_KEY, t, i, 100); }
     }
-    nDown = 0;
+    a->nDown = 0;
+    a->plain[0] = a->plain[1] = a->plain[2] = a->plain[3] = 0u;   /* (plain notes already: their keys end them) */
+    a->nkept = 0;
+    arp_tell(t);
 }
 static void held_count(void);
-static void arp_forget(void)            /* the arpeggio leaves its track (another track's keys now, or that track's
-                                         * sound changed): its notes end there, its set is gone, its keys still down
-                                         * are plain keys with nothing sounding, its held notes are let go. (Left as
-                                         * they were, ARP off or HOLD let go started or ended them on the wrong track:
-                                         * a note that never stopped) */
+static void arp_forget(int t)           /* track t's arpeggio loses its notes (its sound changed): its notes end there, its
+                                         * set is gone, its keys still down are plain keys with nothing sounding, its held
+                                         * notes are let go. (Left as they were, ARP off or HOLD let go started or ended
+                                         * them in the wrong sound: a note that never stopped) */
 {
-    int n, m, held = 0;
-    arp_off_all();
-    arp_clear();
+    arp_t *a = &AR[t];
+    int n;
+    arp_off_all(t);
+    arp_clear(t);
     for (n = 0; n < 128; n++) {
-        arpDown[n] = 0;
-        if (BGET(heldArp, n)) { BCLR(heldArp, n); if (arpTr < DAB_NTRK) BCLR(heldK[arpTr], n); }
+        BCLR(a->down, n);
+        BCLR(a->plain, n);
+        if (BGET(a->held, n)) { BCLR(a->held, n); BCLR(heldK[t], n); }
     }
-    nDown = 0;
-    (void)m; (void)held;
+    a->nDown = 0;
+    a->nkept = 0;
+    arp_tell(t);
     held_count();                       /* (the frozen tracks and their notes again: a track whose held notes were the
                                          * arpeggio's is frozen no more) */
 }
-static void arp_add(int note)
+static void arp_add(int t, int note)
 {
+    arp_t *a = &AR[t];
     int i;
-    for (i = 0; i < nArp; i++) if (arpNotes[i] == note) return;
-    if (nArp >= 16) return;
-    arpOrd[nArp] = (uint8_t)note;
-    for (i = nArp; i > 0 && arpNotes[i - 1] > note; i--) arpNotes[i] = arpNotes[i - 1];
-    arpNotes[i] = (uint8_t)note; nArp++;
+    for (i = 0; i < a->n; i++) if (a->notes[i] == note) return;
+    if (a->n >= 16) return;
+    a->ord[a->n] = (uint8_t)note;
+    for (i = a->n; i > 0 && a->notes[i - 1] > note; i--) a->notes[i] = a->notes[i - 1];
+    a->notes[i] = (uint8_t)note; a->n++;
 }
-static void arp_remove(int note)
+static void arp_remove(int t, int note)
 {
+    arp_t *a = &AR[t];
     int i, k;
-    for (i = 0; i < nArp; i++) if (arpNotes[i] == note) { for (k = i; k < nArp - 1; k++) arpNotes[k] = arpNotes[k + 1]; break; }
-    for (i = 0; i < nArp; i++) if (arpOrd[i] == note) { for (k = i; k < nArp - 1; k++) arpOrd[k] = arpOrd[k + 1]; nArp--; break; }
-    if (!nArp) arp_clear();
+    for (i = 0; i < a->n; i++) if (a->notes[i] == note) { for (k = i; k < a->n - 1; k++) a->notes[k] = a->notes[k + 1]; break; }
+    for (i = 0; i < a->n; i++) if (a->ord[i] == note) { for (k = i; k < a->n - 1; k++) a->ord[k] = a->ord[k + 1]; a->n--; break; }
+    if (!a->n) arp_clear(t);
 }
-static void arp_latch_off(void)         /* LATCH let go: only the keys held stay in the set */
+static void arp_latch_off(int t)        /* LATCH let go: only the keys held stay in the set */
 {
+    arp_t *a = &AR[t];
     int i;
-    for (i = nArp - 1; i >= 0; i--) if (!arpDown[arpNotes[i]] && !BGET(heldArp, arpNotes[i])) arp_remove(arpNotes[i]);
+    for (i = a->n - 1; i >= 0; i--) if (!ARPK(a, a->notes[i]) && !BGET(a->held, a->notes[i])) arp_remove(t, a->notes[i]);
 }
-static void arp_sound(int note, int vel, uint32_t off, int one)   /* one: its track plays one note at a time (LEGATO,
-                                         * MONO): this note ends the last, and on LEGATO the note sounding moves to it,
-                                         * no new attack (0.22, as its loop and its keys play, and as RAGA MEOW's
+static void arp_start_set(int t)        /* a new set: counted from here; its first note once the chord is in */
+{
+    int k;
+    AR[t].sync = 1; AR[t].gather = (int32_t)(SR * 0.02f);
+    st.arp_trk = (uint8_t)t; st.arp_count = 0;
+    for (k = 0; k < 16; k++) st.arp_first[k] = 0;
+}
+static void arp_counted(int t, int note)   /* (a note it plays: the screen's counts) */
+{
+    st.arp_trk = (uint8_t)t;
+    st.arp_plays++; st.arp_last = (uint8_t)note;
+    if (st.arp_count < 16u) st.arp_first[st.arp_count] = (uint8_t)note;
+    if (st.arp_count < 65535u) st.arp_count++;
+    if (st.tarp_count[t] < 65535u) st.tarp_count[t]++;
+}
+static void arp_sound(int t, int note, int vel, uint32_t off, int one)   /* one: its track plays one note at a time
+                                         * (LEGATO, MONO): this note ends the last, and on LEGATO the note sounding moves
+                                         * to it, no new attack (0.22, as its loop and its keys play, and as RAGA MEOW's
                                          * arpeggio; up to 0.21 the arpeggio played every sound POLY) */
 {
-    int t = arpTr & 7;
+    arp_t *a = &AR[t & 7];
+    t &= 7;
     if (note < 0 || note > 127) return;
-    if (one && nArpSnd > 0) {
+    if (one && a->nSnd > 0) {
         int i, k, keep = -1, kn = -1;
         if ((int)tpar[t][S_PLAY] == 0 && !MD_PLUCKED(TT[t].model))   /* LEGATO: the newest still sounding moves */
-            for (k = nArpSnd - 1; k >= 0 && keep < 0; k--)
+            for (k = a->nSnd - 1; k >= 0 && keep < 0; k--)
                 for (i = 0; i < NV; i++)
-                    if (vo[i].used && vo[i].m == R_KEY && vo[i].tr == t && vo[i].n == arpSnd[k].note && vo[i].gate) {
+                    if (vo[i].used && vo[i].m == R_KEY && vo[i].tr == t && vo[i].n == a->snd[k].note && vo[i].gate) {
                         keep = k;
-                        kn = arpSnd[k].note;
+                        kn = a->snd[k].note;
                         break;
                     }
-        for (k = 0; k < nArpSnd; k++) {  /* the others end */
+        for (k = 0; k < a->nSnd; k++) {  /* the others end */
             if (k == keep) continue;
-            if (arpSnd[k].note != kn) release(R_KEY, arpTr, arpSnd[k].note);
-            trk_key(arpTr, arpSnd[k].note, 0);
+            if (a->snd[k].note != kn) release(R_KEY, t, a->snd[k].note);
+            trk_key(t, a->snd[k].note, 0);
         }
-        nArpSnd = 0;
+        a->nSnd = 0;
         if (keep >= 0) {
             for (i = 0; i < NV; i++)    /* (a DOUBLE's octave with it) */
                 if (vo[i].used && vo[i].m == R_KEY && vo[i].tr == t && vo[i].n == kn && vo[i].gate)
                     move_voice(&vo[i], note, vel);
-            trk_key(arpTr, kn, 0);
-            trk_key(arpTr, note, vel);
-            arpSnd[0].note = (uint8_t)note; arpSnd[0].off = off; nArpSnd = 1;
-            st.arp_plays++; st.arp_last = (uint8_t)note;
-            if (st.arp_count < 16u) st.arp_first[st.arp_count] = (uint8_t)note;
-            if (st.arp_count < 65535u) st.arp_count++;
+            trk_key(t, kn, 0);
+            trk_key(t, note, vel);
+            a->snd[0].note = (uint8_t)note; a->snd[0].off = off; a->nSnd = 1;
+            arp_counted(t, note);
             return;
         }
     }
-    if (nArpSnd >= 16) {                /* (full: the oldest ends) */
+    if (a->nSnd >= 16) {                /* (full: the oldest ends) */
         int i;
-        release(R_KEY, arpTr, arpSnd[0].note); trk_key(arpTr, arpSnd[0].note, 0);
-        for (i = 0; i < 15; i++) arpSnd[i] = arpSnd[i + 1];
-        nArpSnd = 15;
+        release(R_KEY, t, a->snd[0].note); trk_key(t, a->snd[0].note, 0);
+        for (i = 0; i < 15; i++) a->snd[i] = a->snd[i + 1];
+        a->nSnd = 15;
     }
-    start(R_KEY, arpTr, note, vel);
-    trk_key(arpTr, note, vel);          /* (its track records what is heard: the arpeggio's notes) */
-    arpSnd[nArpSnd].note = (uint8_t)note; arpSnd[nArpSnd].off = off; nArpSnd++;
-    st.arp_plays++; st.arp_last = (uint8_t)note;
-    if (st.arp_count < 16u) st.arp_first[st.arp_count] = (uint8_t)note;
-    if (st.arp_count < 65535u) st.arp_count++;
+    start(R_KEY, t, note, vel);
+    trk_key(t, note, vel);              /* (its track records what is heard: the arpeggio's notes) */
+    a->snd[a->nSnd].note = (uint8_t)note; a->snd[a->nSnd].off = off; a->nSnd++;
+    arp_counted(t, note);
 }
-static void arp_tick(uint32_t k, uint32_t t, int r)   /* tick k, due at t */
+static void arp_tick(int t, uint32_t k, uint32_t tt, int r)   /* track t's tick k, due at tt */
 {
     static const int8_t OLO[ARPO_N] = {0, 0, 0, 0, -1, -2, -1}, OHI[ARPO_N] = {0, 1, 2, 3, 0, 0, 1};
-    int pat = (int)par[P_ARPPAT], mode = (int)par[P_ARPMODE], o = (int)par[P_ARPOCT], rep = (int)par[P_ARPREP];
-    int lo, noct, L, i, vel, n = nArp;
+    arp_t *a = &AR[t];
+    int pat = a->pat, mode = a->mode, o = a->oct, rep = a->rep;
+    int lo, noct, L, i, vel, n = a->n;
     char c;
     uint32_t pos, tick = BEAT / (uint32_t)r, off;
-    float g = par[P_ARPGATE];
+    float g = lkAt[P_ARPGATE] && DAB_LK_TRK(lk[lkAt[P_ARPGATE] - 1]) == t ? par[P_ARPGATE] : a->gate;   /* (a lock of
+                                         * its track's ARP LENGTH holds it there) */
     if (pat < 0 || pat >= DAB_ARP_NPAT) pat = 0;
     if (o < 0 || o >= ARPO_N) o = 0;
     if (rep < 1) rep = 1;
     c = ARP_PAT[pat][k % 8u];
     st.arp_step = (uint8_t)(k % 8u);
+    st.tarp_step[t] = (uint8_t)(k % 8u);
     if (c == '.' || !n) return;
     vel = c == 'X' ? 124 : 96;
     lo = OLO[o]; noct = OHI[o] - lo + 1; L = n * noct;
-    pos = arpPlayed++ / (uint32_t)rep;
-    off = g >= 0.999f ? t + tick + tick / 8u : t + (uint32_t)(g * (float)tick);   /* (at the top: into the next note) */
-    ornOff = SR * 60.0f / (par[P_TEMPO] < 20.0f ? 20.0f : par[P_TEMPO]) / (float)r < KT[arpTr & 7].ornD * 4.0f;
+    pos = a->played++ / (uint32_t)rep;
+    off = g >= 0.999f ? tt + tick + tick / 8u : tt + (uint32_t)(g * (float)tick);   /* (at the top: into the next note) */
+    ornOff = SR * 60.0f / (par[P_TEMPO] < 20.0f ? 20.0f : par[P_TEMPO]) / (float)r < KT[t].ornD * 4.0f;
     if (mode == ARP_CHORD) {            /* all the set together, an octave a time (whatever PLAY says: a chord) */
         int oc = lo + (int)(pos % (uint32_t)noct);
-        for (i = 0; i < n; i++) arp_sound(arpNotes[i] + 12 * oc, vel, off, 0);
+        for (i = 0; i < n; i++) arp_sound(t, a->notes[i] + 12 * oc, vel, off, 0);
         ornOff = 0;
         return;
     }
@@ -1781,32 +1982,77 @@ static void arp_tick(uint32_t k, uint32_t t, int r)   /* tick k, due at t */
     }
     default: i = (int)(pos % (uint32_t)L); break;   /* UP; AS PLAYED (its own list, below) */
     }
-    arp_sound((mode == ARP_PLAYED ? arpOrd[i % n] : arpNotes[i % n]) + 12 * (lo + i / n), vel, off,
-              (int)tpar[arpTr & 7][S_PLAY] != 2);
+    arp_sound(t, (mode == ARP_PLAYED ? a->ord[i % n] : a->notes[i % n]) + 12 * (lo + i / n), vel, off,
+              (int)tpar[t][S_PLAY] != 2);
     ornOff = 0;
 }
-static void arp_step(uint32_t clock, int n)   /* each block of n: notes ending, the ticks due */
+static void arp_step(int t, uint32_t clock, int n)   /* track t's, each block of n: notes ending, the ticks due */
 {
-    int r = arp_rate(), i, guard = 16;
-    for (i = 0; i < nArpSnd; i++)
-        if ((int32_t)(clock - arpSnd[i].off) >= 0) {
-            release(R_KEY, arpTr, arpSnd[i].note); trk_key(arpTr, arpSnd[i].note, 0);
-            arpSnd[i] = arpSnd[--nArpSnd]; i--;
+    arp_t *a = &AR[t];
+    int r = arp_rate(t), i, guard = 16;
+    for (i = 0; i < a->nSnd; i++)
+        if ((int32_t)(clock - a->snd[i].off) >= 0) {
+            release(R_KEY, t, a->snd[i].note); trk_key(t, a->snd[i].note, 0);
+            a->snd[i] = a->snd[--a->nSnd]; i--;
         }
-    if (!nArp) return;
-    if (arpGather > 0) { arpGather -= n; return; }   /* (20 ms: the keys of a chord are seldom down at once) */
-    if (arpSync || arpWasRun != running) {   /* the grid found again: the tick now plays at once, then the beat's grid */
+    if (!a->n) return;
+    if (a->gather > 0) { a->gather -= n; return; }   /* (20 ms: the keys of a chord are seldom down at once) */
+    if (a->sync || a->wasRun != running) {   /* the grid found again: the tick now plays at once, then the beat's grid */
         uint32_t kf = (clock / BEAT) * (uint32_t)r + (clock % BEAT) * (uint32_t)r / BEAT;
-        int first = arpSync;
-        arpSync = 0; arpWasRun = running;
-        arpK = kf + 1u; arpNext = arp_time(arpK, r);
-        if (first) arp_tick(kf, clock, r);
+        int first = a->sync;
+        a->sync = 0; a->wasRun = running;
+        a->k = kf + 1u; a->next = arp_time(t, a->k, r);
+        if (first) arp_tick(t, kf, clock, r);
     }
-    while ((int32_t)(clock - arpNext) >= 0 && guard-- > 0) {
-        arp_tick(arpK, arpNext, r);
-        arpK++; arpNext = arp_time(arpK, r);
+    while ((int32_t)(clock - a->next) >= 0 && guard-- > 0) {
+        arp_tick(t, a->k, a->next, r);
+        a->k++; a->next = arp_time(t, a->k, r);
     }
-    st.arp_n = (uint8_t)nArp;
+    arp_tell(t);
+}
+static void arp_set(int t, int what, float v)   /* (dabke_arp) one of track t's arpeggio's settings */
+{
+    arp_t *a = &AR[t & 7];
+    int i, iv = (int)v;
+    t &= 7;
+    switch (what) {
+    case DAB_ARPX_ON:                   /* off: its notes end, its keys still down sound on as plain keys */
+        if (a->on && v == 0.0f) { a->on = 0; arp_flush(t); }
+        a->on = v != 0.0f;
+        break;
+    case DAB_ARPX_LATCH:
+        if (a->latch && v == 0.0f) { a->latch = 0; arp_latch_off(t); }
+        a->latch = v != 0.0f;
+        break;
+    case DAB_ARPX_MODE: a->mode = (uint8_t)(iv < 0 ? 0 : iv >= ARP_NORDER ? ARP_NORDER - 1 : iv); break;
+    case DAB_ARPX_RATE: a->rate = (uint8_t)(iv < 1 ? 1 : iv > 8 ? 8 : iv); break;
+    case DAB_ARPX_OCT: a->oct = (uint8_t)(iv < 0 ? 0 : iv >= ARPO_N ? ARPO_N - 1 : iv); break;
+    case DAB_ARPX_GATE: a->gate = clampf(v, 0.0f, 1.0f); break;
+    case DAB_ARPX_PAT: a->pat = (uint8_t)(iv < 0 ? 0 : iv % DAB_ARP_NPAT); break;
+    case DAB_ARPX_REP: a->rep = (uint8_t)(iv < 1 ? 1 : iv > 4 ? 4 : iv); break;
+    case DAB_ARPX_SWING: a->swing = clampf(v, -1.0f, 1.0f); break;
+    case DAB_ARPX_KEEP:                 /* (a jam loaded: a note of its latched set, kept for PLAY to bring back) */
+        if (iv >= 0 && iv < 128 && a->nkept < 16) a->kept[a->nkept++] = (uint8_t)iv;
+        break;
+    case DAB_ARPX_STOP:
+        if (v != 0.0f) {                /* PLAY's stop: its set kept, silent */
+            a->nkept = (uint8_t)(a->n > 16 ? 16 : a->n);
+            for (i = 0; i < a->nkept; i++) a->kept[i] = a->ord[i];
+            arp_off_all(t);
+            for (i = 0; i < 128; i++) BCLR(a->down, i);
+            a->nDown = 0;
+            arp_clear(t);
+        } else {                        /* PLAY's return: it plays again (its arpeggio still on, its track's sound a note
+                                         * sound's) */
+            if (a->on && a->nkept && !SF_DRUM(tfam[t]) && t != PART_DRONE) {
+                if (!a->n) arp_start_set(t);
+                for (i = 0; i < a->nkept; i++) arp_add(t, a->kept[i]);
+            }
+            a->nkept = 0;
+        }
+        break;
+    }
+    arp_tell(t);
 }
 
 /* -------------------------------------------------------------------- keys --- */
@@ -1880,28 +2126,26 @@ static void lead_track(int t)           /* the lead's keys move to another track
     leadTr = (uint8_t)t; one_reset(&leadO);
 }
 #define KTRK(m) ((m) < DAB_NTRK ? (m) : PART_LEFT)   /* a manual's track (8, the left keys as set: the left hand's) */
-static int arp_keys(int m)              /* a manual whose keys go into the arpeggio, with ARP on: a track's keys with any
-                                         * note sound (0.23, as RAGA MEOW's arpeggio plays any instrument; up to 0.22 a
+static int arp_keys(int m)              /* a manual whose keys go into its track's arpeggio, its ARP on: a track's keys with
+                                         * any note sound (0.23, as RAGA MEOW's arpeggio plays any instrument; up to 0.22 a
                                          * lead sound's only), not the drone's track's (a key moves the drone) */
 {
-    return m < DAB_NTRK && m != PART_DRONE && !SF_DRUM(tfam[m]) && par[P_ARPON] != 0.0f;
+    return m >= 0 && m < DAB_NTRK && m != PART_DRONE && !SF_DRUM(tfam[m]) && AR[m].on;
+}
+static void one_forget(int t, int note) /* a key's note now held (HOLD, REC): out of its track's one-note keys, so a key
+                                         * played on top neither moves it nor goes back to it (0.25) */
+{
+    one_t *o = tfam[t & 7] == SF_LEAD && (t & 7) == leadTr ? &leadO : other_keys(t) ? &othO[t & 7] : 0;
+    int i;
+    if (!o) return;
+    for (i = 0; i < o->n; i++) if (o->st[i] == note) { for (; i < o->n - 1; i++) o->st[i] = o->st[i + 1]; o->n--; break; }
+    if (o->mono == note) o->mono = -1;
 }
 static void hold_off(int m, int n);
 static void held_count(void);
 static void hold_move(int m, int from, int to, int slide);
 #define FZTRK(m) ((m) < DAB_NTRK ? (m) : PART_LEAD)   /* the track a manual's notes freeze with (the left keys as set:
                                          * track 1's, whose split they are) */
-static int frz_one(int m)               /* a frozen track that plays one note at a time: a lead sound's (or, 0.23, another
-                                         * note sound's played from keys), not POLY, no arpeggio (a key moves its held
-                                         * note) */
-{
-    return m < DAB_NTRK && (frz >> m & 1u) && (tfam[m] == SF_LEAD || other_keys(m)) && (int)tpar[m][S_PLAY] != 2 &&
-           !arp_keys(m);
-}
-static int frz_legato(int m)            /* (and LEGATO, not plucked: its held note slides with the GLIDE, as its keys do) */
-{
-    return frz_one(m) && (int)tpar[m][S_PLAY] == 0 && !MD_PLUCKED(TT[m].model);
-}
 static uint8_t kOrd[DAB_NTRK][8], nOrd[DAB_NTRK];   /* each track's keys down, in the order pressed (the newest last):
                                          * where a frozen one-note track goes back to when its newest key is let go */
 static void ord_put(int m, int note)
@@ -1926,15 +2170,9 @@ static int ord_drop(int m, int note)    /* (1: it was the newest) */
         }
     return 0;
 }
-static int held_first(int m)            /* the lowest note held on a manual, -1: none */
-{
-    int n;
-    for (n = 0; n < 128; n++) if (BGET(heldK[m], n)) return n;
-    return -1;
-}
 static void key_on(int manual, int note, int vel, int norec)   /* (norec: heard, not recorded: a note given to a step) */
 {
-    int t;
+    int t, plain;
     if (note < 0 || note > 127 || manual < 0 || manual >= NMAN) return;
     t = KTRK(manual);
     if (!norec) ord_put(manual, note);
@@ -1947,40 +2185,23 @@ static void key_on(int manual, int note, int vel, int norec)   /* (norec: heard,
         return;
     }
     BCLR(eatK[manual], note);
-    if (!norec && frz_one(manual)) {    /* REC: a frozen track of one note at a time: its held note moves to this key's
-                                         * (no new attack, held still; LEGATO: a slide with its GLIDE, 0.22, as RAGA
-                                         * MEOW's frozen note slides); the key's letting go does nothing, or, on LEGATO,
-                                         * with another of its keys still down, takes it back there (key_off) */
-        int from = held_first(manual);
-        if (from >= 0) {
-            st.notes++;
-            trk_first_key();
-            hold_move(manual, from, note, frz_legato(manual));
-            BSET(eatK[manual], note);
-            held_count();
-            st.hold_ver++;
-            return;
-        }
-    }
+    /* (0.25) On a frozen track any other key plays ON TOP of what REC holds, as played, ending with its key (the owner,
+     * one-feel-plan-1201.md B4, as COMBO 0.26 and 0.30); REC with it down adds it to the hold (freeze). Up to 0.24 a key
+     * there moved a one-note sound's held note (LEGATO: sliding) or was held too. Its track's arpeggio on: a plain note
+     * on top, not into the arpeggio's set */
+    plain = manual < DAB_NTRK && !norec && (frz >> t & 1u) && arp_keys(manual);
     st.notes++;
     if (!norec) trk_first_key();        /* (waiting to record: the first key starts) */
-    if (!arp_keys(manual) && !norec)
+    if ((!arp_keys(manual) || plain) && !norec)
         trk_key(t, note, vel);          /* (recording: what is played goes into its track; the arpeggio's keys: its notes) */
     BSET(keyDn[manual], note);
     if (BGET(heldK[manual], note)) {    /* (a note tried for a step on a held note: the key has it now, it ends when let
                                          * go) */
         BCLR(heldK[manual], note);
-        BCLR(heldArp, note);
+        if (manual < DAB_NTRK) BCLR(AR[manual].held, note);
         if (st.held_n) st.held_n--;
         st.hold = st.held_n != 0;
         if (manual == DAB_NTRK) lower_hold(note, 4, 0);
-    }
-    if (!norec && (frz >> FZTRK(manual) & 1u) && !SF_DRUM(tfam[t])) {   /* REC: a frozen track (POLY, the left hand, the
-                                         * bass line, the left keys of track 1): this key's note is held too */
-        BSET(heldK[manual], note);
-        if (arp_keys(manual)) BSET(heldArp, note);
-        held_count();
-        st.hold_ver++;
     }
     if (manual == DAB_NTRK) {           /* the left keys as set: the bass and backing's chord, or the left hand's notes */
         lower_hold(note, 1, 1);
@@ -1993,25 +2214,21 @@ static void key_on(int manual, int note, int vel, int norec)   /* (norec: heard,
     if (SF_DRUM(tfam[t])) return;       /* (a drum sound: its keys hit its drums, dabke_track_hit) */
     if (t == PART_DRONE) { droneNote = (int16_t)note; return; }   /* the drone's track: its line's note (it sounds while
                                                                     * a key is down) */
-    if (par[P_ARPON] != 0.0f) {        /* into the arpeggio's set (latched, with no key held: a new set, the held notes
-                                         * in it still), whatever note sound is on the track (0.23) */
-        if (arpTr != t) arp_forget();
-        arpTr = (uint8_t)t;
-        if (par[P_ARPLATCH] != 0.0f && !nDown) {
+    if (arp_keys(manual) && !plain) {   /* into its track's arpeggio's set (latched, with no key held: a new set, the held
+                                         * notes in it still), whatever note sound is on the track (0.23) */
+        arp_t *a = &AR[t];
+        if (a->latch && !a->nDown) {
             int k;
-            arp_clear();
-            for (k = 0; k < 128; k++) if (BGET(heldArp, k)) arp_add(k);
+            arp_clear(t);
+            for (k = 0; k < 128; k++) if (BGET(a->held, k)) arp_add(t, k);
         }
-        if (!arpDown[note]) { arpDown[note] = 1; nDown++; }
-        if (!nArp) {                    /* a new set: counted from here; its first note once the chord is in */
-            int k;
-            arpSync = 1; arpGather = (int32_t)(SR * 0.02f); st.arp_count = 0;
-            for (k = 0; k < 16; k++) st.arp_first[k] = 0;
-        }
-        arp_add(note);
-        st.arp_n = (uint8_t)nArp;
+        if (!ARPK(a, note)) { BSET(a->down, note); a->nDown++; }
+        if (!a->n) arp_start_set(t);
+        arp_add(t, note);
+        arp_tell(t);
         return;
     }
+    if (plain) BSET(AR[t].plain, note);
     if (tfam[t] != SF_LEAD) { other_on(t, note, vel); return; }   /* (another note sound: as its PLAY says, 0.23; up to
                                                                     * 0.22 every key a note of its own, POLY) */
     lead_track(t);
@@ -2029,34 +2246,35 @@ static void orn_settle(int t, int note)  /* a held note: its ornament was at its
 }
 static void key_off(int manual, int note)
 {
-    int t, top;
+    int t;
     if (note < 0 || note > 127 || manual < 0 || manual >= NMAN) return;
     t = KTRK(manual);
-    top = ord_drop(manual, note);
-    if (BGET(eatK[manual], note)) {     /* (its press let a held note go, or moved it there: nothing more. A frozen
-                                         * one-note LEGATO track whose held note this key moved, its newest key, with
-                                         * another of its keys still down: back to that key's note, sliding, as RAGA
-                                         * MEOW's frozen note goes back to the key under it) */
+    (void)ord_drop(manual, note);
+    if (BGET(eatK[manual], note)) {     /* (its press let a held note go: nothing more) */
         BCLR(eatK[manual], note);
-        if (top && nOrd[manual] > 0 && BGET(heldK[manual], note) && frz_legato(manual)) {
-            int back = kOrd[manual][nOrd[manual] - 1];
-            hold_move(manual, note, back, 1);
-            BSET(eatK[manual], back);   /* (as if it moved it there: its letting go does nothing more) */
-            BCLR(keyDn[manual], back);
-            held_count();
-            st.hold_ver++;
-        }
         return;
     }
     BCLR(keyDn[manual], note);
     if (BGET(heldK[manual], note)) {    /* HOLD keeps it: it sounds on (recorded until the hold lets it go) */
-        if (arpDown[note] && arp_keys(manual)) { arpDown[note] = 0; nDown--; }   /* (in the arpeggio's set still) */
+        if (manual < DAB_NTRK && ARPK(&AR[t], note) && arp_keys(manual)) { BCLR(AR[t].down, note); AR[t].nDown--; }   /* (in
+                                         * the arpeggio's set still) */
         if (manual == DAB_NTRK) { lower_hold(note, 4, 1); lower_hold(note, 1, 0); }
+        else one_forget(t, note);       /* (0.25: held now, out of the one-note keys: a key on top never moves it) */
         orn_settle(t, note);
         return;
     }
-    if (!(arp_keys(manual) && arpDown[note]))
-        trk_key(t, note, 0);
+    if (manual < DAB_NTRK && BGET(AR[t].plain, note))   /* (0.25) a plain note on top of a frozen track's arpeggio: it
+                                         * ends as any key's */
+        BCLR(AR[t].plain, note);
+    else if (manual < DAB_NTRK && arp_keys(manual) && ARPK(&AR[t], note)) {   /* an arpeggio's key: out of the set (latched:
+                                         * it stays) */
+        arp_t *a = &AR[t];
+        BCLR(a->down, note); a->nDown--;
+        if (!a->latch) arp_remove(t, note);
+        arp_tell(t);
+        return;
+    }
+    trk_key(t, note, 0);
     if (manual == DAB_NTRK) {
         lower_hold(note, 1, 0);
         if (accOn) { left_after_off(); return; }
@@ -2065,12 +2283,6 @@ static void key_off(int manual, int note)
         return;
     }
     if (SF_DRUM(tfam[t]) || t == PART_DRONE) return;   /* (the drone holds its note) */
-    if (arpDown[note]) {                /* an arpeggio's key: out of the set (latched: it stays) */
-        arpDown[note] = 0; nDown--;
-        if (par[P_ARPLATCH] == 0.0f) arp_remove(note);
-        st.arp_n = (uint8_t)nArp;
-        return;
-    }
     if (tfam[t] != SF_LEAD) { other_off(t, note); return; }
     if (t != leadTr) { release(R_KEY, t, note); return; }
     lead_off(note);
@@ -2124,7 +2336,6 @@ static int snap_top(int t)              /* track t's newest kept take (-1: none)
     return -1;
 }
 
-static int arp_rate(void);
 static int step_ticks(void) { return DAB_TPB / (gdiv[0] ? gdiv[0] : 4); }   /* a step of the leading rhythm, ticks */
 static int bars_of(int ticks)           /* a loop's length in the leading rhythm's bars, for the screen (1 .. 8) */
 {
@@ -2225,8 +2436,8 @@ static void trk_align(int t)            /* a loop written step by step (or given
 }
 static void trk_grid(void)              /* a first take's steps: the rhythm's, or the arpeggio's (finer, a multiple) */
 {
-    int d0 = gdiv[0] ? gdiv[0] : 4, d = d0, r = arp_rate(), m;
-    if (par[P_ARPON] != 0.0f && r > d0 && r % d0 == 0) d = r;
+    int d0 = gdiv[0] ? gdiv[0] : 4, d = d0, r = recTrk >= 0 ? arp_rate(recTrk) : 4, m;
+    if (recTrk >= 0 && arp_keys(recTrk) && r > d0 && r % d0 == 0) d = r;   /* (its own track's arpeggio, 0.25) */
     recQ = (uint8_t)(DAB_TPB / d);
     recBarT = (uint16_t)(glen[0] * (DAB_TPB / d0));
     if (recBarT < 1) recBarT = 1;
@@ -2757,9 +2968,9 @@ static void tlen(int t, int two, int ticks)   /* LENGTH: a bar or two. His steps
  * none, the held notes are let go. What is played meanwhile is not held. */
 static void held_end(int m, int n)      /* a held note let go, as its key would have been */
 {
-    int t = KTRK(m), arp = BGET(heldArp, n) && arp_keys(m);
+    int t = KTRK(m), arp = m < DAB_NTRK && BGET(AR[t].held, n) && arp_keys(m);
     BCLR(heldK[m], n);
-    if (arp) BCLR(heldArp, n);
+    if (arp) BCLR(AR[t].held, n);
     if (m == DAB_NTRK) {
         trk_key(PART_LEFT, n, 0);
         lower_hold(n, 4, 0);
@@ -2770,7 +2981,8 @@ static void held_end(int m, int n)      /* a held note let go, as its key would 
     } else if (t == PART_DRONE) {
         trk_key(t, n, 0);               /* (the drone stays on its note) */
     } else if (arp) {
-        if (par[P_ARPLATCH] == 0.0f) { arp_remove(n); st.arp_n = (uint8_t)nArp; }
+        if (!AR[t].latch) arp_remove(t, n);
+        arp_tell(t);
     } else {
         trk_key(t, n, 0);
         if (tfam[t] == SF_LEAD && t == leadTr) lead_off(n);
@@ -2795,7 +3007,7 @@ static void hold_press(void)            /* HOLD pressed: the keys down held (ins
         for (m = 0; m < NMAN; m++) for (n = 0; n < 128; n++)
             if (BGET(keyDn[m], n)) {
                 BSET(heldK[m], n);
-                if (arp_keys(m) && arpDown[n]) BSET(heldArp, n);
+                if (arp_keys(m) && ARPK(&AR[m], n)) BSET(AR[m].held, n);
                 c++;
             }
     st.held_n = (uint8_t)c; st.hold = c != 0; st.hold_ver++;
@@ -2837,13 +3049,26 @@ static void freeze(int t, int on)       /* REC: track t frozen (the notes of its
                 key_on(m, n, 100, 0);
             }
             if (on && BGET(keyDn[m], n) && !SF_DRUM(tfam[KTRK(m)])) {
+                if (m < DAB_NTRK && BGET(AR[m].plain, n)) {   /* (0.25) a plain note on top of its arpeggio: into it now
+                                         * (REC with its key down: added to what it holds) */
+                    BCLR(AR[m].plain, n);
+                    release(R_KEY, m, n);
+                    one_forget(m, n);
+                    if (arp_keys(m)) {
+                        if (!AR[m].n) arp_start_set(m);
+                        if (!ARPK(&AR[m], n)) { BSET(AR[m].down, n); AR[m].nDown++; }
+                        arp_add(m, n);
+                        arp_tell(m);
+                    }
+                }
                 BSET(heldK[m], n);
-                if (arp_keys(m) && arpDown[n]) BSET(heldArp, n);
+                if (arp_keys(m) && ARPK(&AR[m], n)) BSET(AR[m].held, n);
+                if (m < DAB_NTRK) one_forget(m, n);   /* (held now: a key on top never goes back to it) */
             } else if (!on && BGET(heldK[m], n)) {
                 if (BGET(keyDn[m], n) || BGET(eatK[m], n)) {   /* (its key still down, the one that moved it there too: a
                                          * key's note again, ending when that key is let go) */
                     BCLR(heldK[m], n);
-                    BCLR(heldArp, n);
+                    if (m < DAB_NTRK) BCLR(AR[m].held, n);
                     if (BGET(eatK[m], n)) { BCLR(eatK[m], n); BSET(keyDn[m], n); }
                     if (m == DAB_NTRK) lower_hold(n, 4, 0);
                 } else
@@ -2862,8 +3087,8 @@ static void hold_off(int m, int n)      /* a held note's own key pressed again: 
     int k;
     if (m < 0 || m >= NMAN || n < 0 || n > 127 || !BGET(heldK[m], n)) return;
     held_end(m, n);
-    if (arp_keys(m) && !arpDown[n])
-        for (k = 0; k < nArp; k++) if (arpNotes[k] == n) { arp_remove(n); st.arp_n = (uint8_t)nArp; break; }
+    if (arp_keys(m) && !ARPK(&AR[m], n))
+        for (k = 0; k < AR[m].n; k++) if (AR[m].notes[k] == n) { arp_remove(m, n); arp_tell(m); break; }
     held_count();
     st.hold_ver++;
 }
@@ -2884,17 +3109,19 @@ static void hold_move(int m, int from, int to, int slide)   /* a held note to an
         trk_key(t, from, 0); trk_key(t, to, 100);
         return;
     }
-    if (BGET(heldArp, from) && arp_keys(m)) {   /* in the arpeggio's set: the set takes the new note in its place */
+    if (BGET(AR[m].held, from) && arp_keys(m)) {   /* in its arpeggio's set: the set takes the new note in its place */
+        arp_t *a = &AR[m];
         int k;
-        BCLR(heldArp, from); BSET(heldArp, to);
-        if (arpDown[from]) { arpDown[from] = 0; arpDown[to] = 1; }
-        for (k = 0; k < nArp; k++) if (arpOrd[k] == from) arpOrd[k] = (uint8_t)to;
-        for (k = 0; k < nArp; k++) if (arpNotes[k] == from) {   /* (lowest first still) */
-            for (; k < nArp - 1; k++) arpNotes[k] = arpNotes[k + 1];
-            for (k = nArp - 1; k > 0 && arpNotes[k - 1] > to; k--) arpNotes[k] = arpNotes[k - 1];
-            arpNotes[k] = (uint8_t)to;
+        BCLR(a->held, from); BSET(a->held, to);
+        if (ARPK(a, from)) { BCLR(a->down, from); BSET(a->down, to); }
+        for (k = 0; k < a->n; k++) if (a->ord[k] == from) a->ord[k] = (uint8_t)to;
+        for (k = 0; k < a->n; k++) if (a->notes[k] == from) {   /* (lowest first still) */
+            for (; k < a->n - 1; k++) a->notes[k] = a->notes[k + 1];
+            for (k = a->n - 1; k > 0 && a->notes[k - 1] > to; k--) a->notes[k] = a->notes[k - 1];
+            a->notes[k] = (uint8_t)to;
             break;
         }
+        arp_tell(m);
         return;
     }
     for (i = 0; i < NV; i++)            /* its voices (a DOUBLE's octave too): the new note, from the next block */
@@ -2935,12 +3162,10 @@ static void held_again(int t, const uint32_t *keep, const uint32_t *keepL, const
             BSET(heldK[t], n);
             if (t == PART_DRONE) continue;
             if (BGET(keepA, n) && arp_keys(t)) {
-                if (arpTr != t) arp_forget();
-                arpTr = (uint8_t)t;
-                BSET(heldArp, n);
-                if (!nArp) { arpSync = 1; arpGather = (int32_t)(SR * 0.02f); }
-                arp_add(n);
-                st.arp_n = (uint8_t)nArp;
+                BSET(AR[t].held, n);
+                if (!AR[t].n) { AR[t].sync = 1; AR[t].gather = (int32_t)(SR * 0.02f); }
+                arp_add(t, n);
+                arp_tell(t);
             } else if (tfam[t] == SF_LEAD) {
                 lead_track(t);
                 lead_on(n, 100);
@@ -2979,7 +3204,7 @@ static void track_sound(int t, int f, int x, int again)   /* (again: the same, a
     for (i = 0; i < 4; i++) {           /* (what HOLD keeps on it: to go on in the new sound, below) */
         keep[i] = heldK[t][i];
         keepL[i] = t == PART_LEFT ? heldK[DAB_NTRK][i] : 0u;
-        keepA[i] = t == arpTr ? heldArp[i] & heldK[t][i] : 0u;
+        keepA[i] = AR[t].held[i] & heldK[t][i];
     }
     for (i = 0; i < NV; i++) if (vo[i].used && vo[i].tr == t && vo[i].gate) vo[i].gate = 0;
     for (n = 0; n < 128; n++) {
@@ -2989,7 +3214,7 @@ static void track_sound(int t, int f, int x, int again)   /* (again: the same, a
     if (t == PART_LEFT && accOn) stop_acc();
     if (t == PART_BASS && bassNote >= 0) bassNote = -1;
     if (t == PART_DRONE) drnV[0] = drnV[1] = -1;
-    if (t == arpTr) arp_forget();
+    arp_forget(t);
     if (t == leadTr) one_reset(&leadO);
     one_reset(&othO[t]);
     tfam[t] = (uint8_t)f; tidx[t] = (uint8_t)x;
@@ -3197,8 +3422,6 @@ static void take(const msg_t *m)
     case M_PAR:
         if (m->a >= 0 && m->a < P_COUNT) {
             if (m->a == P_PRESSURE && m->b) pressTr = (uint8_t)m->b;   /* (eased off: the bend comes back on the same tracks) */
-            if (m->a == P_ARPON && m->f == 0.0f && par[P_ARPON] != 0.0f) { par[P_ARPON] = 0.0f; arp_flush(); }
-            if (m->a == P_ARPLATCH && m->f == 0.0f && par[P_ARPLATCH] != 0.0f) { par[P_ARPLATCH] = 0.0f; arp_latch_off(); }
             if (m->a == P_PLAY && m->f != par[P_PLAY]) one_reset(&leadO);
             if (m->a < DAB_NLK) {       /* a knob a lock can hold: its normal value, heard unless a lock holds it now */
                 parN[m->a] = m->f;
@@ -3335,6 +3558,7 @@ static void take(const msg_t *m)
     case M_MEQ: eqT[0] = m->f; eqT[1] = m->g; eqT[2] = m->h; break;
     case M_RVB: rvT[0] = (float)(m->a % DAB_NRVB); rvT[1] = m->f; rvT[2] = m->g; rvT[3] = (float)m->b * 0.001f; break;
     case M_MASTER: mgT = clampf(m->f, 0.0f, 1.0f); break;
+    case M_ARP: arp_set(m->a & 7, m->b, m->f); break;   /* (0.25) a track's arpeggio */
     case M_HOLDMV:
         hold_move(m->a >> 8 & 15, m->a & 255, m->b, 0);
         if (m->f != 0.0f) st.hold_ver++;   /* (the last of them: the panel's lights may look again) */
@@ -3346,13 +3570,17 @@ static void take(const msg_t *m)
         drnV[0] = drnV[1] = -1;
         for (k = 0; k < NMAN; k++) for (i = 0; i < 4; i++) { keyDn[k][i] = 0; heldK[k][i] = 0; eatK[k][i] = 0; }
         for (i = 0; i < DAB_NTRK; i++) nOrd[i] = 0;
-        for (i = 0; i < 4; i++) heldArp[i] = 0;
+        for (i = 0; i < DAB_NTRK; i++) {   /* (each track's arpeggio: nothing in it, nothing sounding; its settings kept) */
+            arp_t *a = &AR[i];
+            for (k = 0; k < 4; k++) a->down[k] = a->held[k] = a->plain[k] = 0u;
+            a->n = a->nDown = a->nSnd = 0; a->nkept = 0; a->played = 0; a->sync = 1;
+            arp_tell(i);
+        }
         if (recWait) { recTrk = -1; recWait = 0; }
         st.held_n = 0; st.hold = 0; frz = 0; st.frozen = 0; st.holds = 0;
         for (i = 0; i < DAB_NTRK; i++) st.fz_n[i] = 0;
-        nLower = 0; nAcc = 0; bassNote = -1; holding = 0; nArp = 0; nArpSnd = 0; nDown = 0; one_reset(&leadO);
+        nLower = 0; nAcc = 0; bassNote = -1; holding = 0; one_reset(&leadO);
         for (i = 0; i < DAB_NTRK; i++) one_reset(&othO[i]);
-        for (i = 0; i < 128; i++) arpDown[i] = 0;
         running = 0; st.running = 0; fadeDir = 0; droneG = 0.0f; chordRoot = -1; st.left_root = -1;
         snapArm = -1;
         trk_runs(0);
@@ -3361,33 +3589,53 @@ static void take(const msg_t *m)
 }
 
 /* ------------------------------------------------- one note's share of a block --- */
-static float vtmp[BS];
-static int render_voice(voice_t *v, int n, float vibS)
+/* (0.25) each core its own: the scratch, the tracks' lines a note adds into (the first core's are the mix's own, bus;
+ * the second's added in after its job, bus2) and the noise's dice (the first core's the engine's own, seed: on one core
+ * every sample as before; the second its own) */
+static float vtmp[2][BS];
+static float bus2[DAB_NTRK][BS];
+static uint32_t seed2 = 0x1B873593u;
+static inline __attribute__((always_inline)) float noise_c(int core)
 {
-    const tone_t *t = &TT[v->tr];
+    uint32_t x = core ? seed2 : seed;
+    x ^= x << 13; x ^= x >> 17; x ^= x << 5;
+    if (core) seed2 = x; else seed = x;
+    return (float)(int32_t)x * (1.0f / 2147483648.0f);
+}
+static C1_CODE float svf_f1(float fc)    /* (svf_f, in the second core's RAM too) */
+{
+    if (fc < 20.0f) fc = 20.0f;
+    if (fc > 8800.0f) fc = 8800.0f;
+    return 2.0f * c1_sinf(3.14159265f * fc / SR);
+}
+#define DIE_K 0.37f                     /* (a note the guard lets go: its level x this a block, -60 dB in some 5 ms) */
+static C1_CODE int render_voice(voice_t *v, int n, float vibS, int core)
+{
+    float *vt = vtmp[core & 1];
+    const tone_t *t = &TT[v->tr & 7];
     float inN = 1.0f / (float)n, g0 = v->g, g1, a0, da, pitch, pp0, f, dt, dt2, sec = (float)n / SR, lpF = t->lpF;
     uint32_t d1, d2, p1 = v->ph1, p2 = v->ph2;
     int lead = v->fam == SF_LEAD, bassv = v->fam == SF_BASS, plucked = MD_PLUCKED(v->model) && !bassv, i, live;
-    int leant = v->m == R_KEY && (pressTr >> v->tr & 1u);   /* a key's note on a track whose keys are leant on: the
+    int leant = v->m == R_KEY && (pressTr >> (v->tr & 7) & 1u);   /* a key's note on a track whose keys are leant on: the
                                          * pressure is its own (not a loop's notes, not another track's) */
     float s1 = v->s1, s2 = v->s2, s3 = v->s3, s4 = v->s4;
     /* the pitch: the key with its quarter tones, the glide, the ornament, vibrato and the bend */
     v->age += sec;
-    if (v->gl != 0.0f) { v->gl -= v->gl * KT[v->tr].glideK; if (v->gl < 0.002f && v->gl > -0.002f) v->gl = 0.0f; }
-    pitch = v->base + v->gl + pitchS[v->tr];
+    if (v->gl != 0.0f) { v->gl -= v->gl * KT[v->tr & 7].glideK; if (v->gl < 0.002f && v->gl > -0.002f) v->gl = 0.0f; }
+    pitch = v->base + v->gl + pitchS[v->tr & 7];
     {
-        float kb = key_pitch(v->n) + (float)v->oct + (lead ? KT[v->tr].tune : K.tune);   /* (a key's tuning may change
+        float kb = key_pitch(v->n) + (float)v->oct + (lead ? KT[v->tr & 7].tune : K.tune);   /* (a key's tuning may change
                                          * while it sounds) */
         pitch += kb - v->base;
         v->base = kb;
     }
     if (lead) {                     /* (its track's own vibrato and bend range) */
         orn_block(v, n);
-        if (v->age > KT[v->tr].vibDelay) v->vamt += (1.0f - v->vamt) * 0.04f;
-        pitch += v->oo + vibST[v->tr] * v->vamt + bendST[v->tr];
+        if (v->age > KT[v->tr & 7].vibDelay) v->vamt += (1.0f - v->vamt) * 0.04f;
+        pitch += v->oo + vibST[v->tr & 7] * v->vamt + bendST[v->tr & 7];
     } else if (!bassv) pitch += vibS * 0.35f;
-    if (leant) pitch += lead ? pbendST[v->tr] + vibPT[v->tr] : pbendS + vibP;
-    f = 440.0f * fm_exp2f((pitch - 69.0f) * (1.0f / 12.0f));
+    if (leant) pitch += lead ? pbendST[v->tr & 7] + vibPT[v->tr & 7] : pbendS + vibP;
+    f = 440.0f * c1_exp2f((pitch - 69.0f) * (1.0f / 12.0f));
     if (f > 16000.0f) f = 16000.0f;
     dt = f / SR; dt2 = dt * t->detB;
     if (!bassv && (v->model == MD_MIJWIZ || v->model == MD_ACCORDION || v->model == MD_LEAD || v->model == MD_STRINGS ||
@@ -3402,11 +3650,11 @@ static int render_voice(voice_t *v, int n, float vibS)
         else g1 = g0 * K.bassRelN;
     } else if (plucked) {
         float rs = v->gate ? t->rings : (t->rings < 0.25f ? t->rings : 0.25f);
-        g1 = g0 * fm_expf(-6.9f * sec / rs);
-        v->kloss = fm_expf(-6.9f / (rs * f));
-        if (v->gate && lead && tpar[v->tr][S_PICKING] != 0.0f && v->m == R_KEY) {   /* tremolo picking: struck again
+        g1 = g0 * c1_expf(-6.9f * sec / rs);
+        v->kloss = c1_expf(-6.9f / (rs * f));
+        if (v->gate && lead && tpar[v->tr & 7][S_PICKING] != 0.0f && v->m == R_KEY) {   /* tremolo picking: struck again
                                          * and again */
-            if ((v->kpick -= n) <= 0) { v->kpick = (int32_t)(SR / clampf(tpar[v->tr][S_ORNSPEED], 3.0f, 30.0f)); if (v->age > 0.01f) ks_pluck(v, v->vel * 0.7f); g1 = 1.0f; }
+            if ((v->kpick -= n) <= 0) { v->kpick = (int32_t)(SR / clampf(tpar[v->tr & 7][S_ORNSPEED], 3.0f, 30.0f)); if (v->age > 0.01f) ks_pluck(v, v->vel * 0.7f); g1 = 1.0f; }
         }
     } else g1 = v->gate ? g0 + (1.0f - g0) * t->atkN : g0 * (v->m == R_BACK && backStyle != 1 ? K.stabRelN : t->relN);
     v->g = g1;
@@ -3420,7 +3668,7 @@ static int render_voice(voice_t *v, int n, float vibS)
         lpF = clampf(lpF * (1.0f + t->fenv * v->pp * (v->gate ? 1.0f : 0.0f)), 0.0f, t->lpTop);
     }
     if (bassv) {                    /* the bass's sounds */
-        float bf = svf_f(180.0f + 1400.0f * v->pp * v->pp);
+        float bf = svf_f1(180.0f + 1400.0f * v->pp * v->pp);
         for (i = 0; i < n; i++) {
             float s;
             if (t->model == 0) s = sin_ph(p1) + 0.25f * sin_ph(p1 << 1);
@@ -3433,12 +3681,12 @@ static int render_voice(voice_t *v, int n, float vibS)
             }
             else { s = clip3(pulse_s(p1, dt, 0.5f) * 1.6f) * 0.8f; s2 += bf * s3; s4 = s - s2 - 0.7f * s3; s3 += bf * s4 + DN; s = s2 * 1.2f; }
             p1 += d1;
-            vtmp[i] = s * a0; a0 += da;
+            vt[i] = s * a0; a0 += da;
         }
     } else if (plucked) {           /* a string: its loop, the pick's noise into it, the body, the buzz */
-        float *buf = ksbuf[v->slot], L = 44100.0f / f - 0.5f, loss = v->kloss, amp = t->gain;   /* (its loop decays it) */
+        float *buf = ksbuf[v->slot & (NV - 1)], L = 44100.0f / f - 0.5f, loss = v->kloss, amp = t->gain;   /* (its loop decays it) */
         float br = t->bright, bpF = t->bpF, bq = t->bpQ, bm = t->bpMix, dr = t->drive, dn = t->driveN;
-        uint32_t w = v->kw;
+        uint32_t w = v->kw & (KSN - 1u);   /* (bounded: the second core's reads, 0.25) */
         while (L > (float)(KSN - 4)) L *= 0.5f;
         if (L < 2.0f) L = 2.0f;
         v->klen = L;
@@ -3450,18 +3698,18 @@ static int render_voice(voice_t *v, int n, float vibS)
             y = buf[ri & (KSN - 1u)] * (1.0f - fr) + buf[(ri + 1u) & (KSN - 1u)] * fr;
             x = (y + v->kprev) * 0.5f * loss;
             v->kprev = y;
-            if (v->kexc > 0) { v->kexc--; v->kexl += (noise() * v->kexa - v->kexl) * br; x += v->kexl; }
+            if (v->kexc > 0) { v->kexc--; v->kexl += (noise_c(core) * v->kexa - v->kexl) * br; x += v->kexl; }
             buf[w] = x + DN;
             w = (w + 1u) & (KSN - 1u);
             s1 += bpF * s2; s3 = y - s1 - bq * s2; s2 += bpF * s3 + DN;
             x = y + s2 * bm;
             x = clip3(x * dr) * dn;
-            vtmp[i] = x * amp;
+            vt[i] = x * amp;
         }
         v->kw = w;
     } else {
         float lq = t->lpQ, bpF = t->bpF, bq = t->bpQ, bm = t->bpMix, dm = t->dryMix, dr = t->drive, dn = t->driveN, nz = t->noise, pw = t->pw;
-        if (v->model == MD_NEY) bpF = svf_f(f * 2.0f);
+        if (v->model == MD_NEY) bpF = svf_f1(f * 2.0f);
         switch (v->model) {
         case MD_MIJWIZ:
         case MD_ACCORDION:
@@ -3472,22 +3720,22 @@ static int render_voice(voice_t *v, int n, float vibS)
                 if (v->model == MD_MIJWIZ || v->model == MD_ACCORDION) s = (pulse_s(p1, dt, pw) + pulse_s(p2, dt2, pw)) * 0.5f;
                 else s = saw_s(p1, dt) + (v->model == MD_ZURNA ? 0.35f : 0.3f) * saw_s(p2, dt2);
                 p1 += d1; p2 += d2;
-                if (nz != 0.0f) s += nz * noise();
+                if (nz != 0.0f) s += nz * noise_c(core);
                 s1 += bpF * s2; h = s - s1 - bq * s2; s2 += bpF * h + DN;
                 s = s * dm + s2 * bm;
                 s = clip3(s * dr) * dn;
                 s3 += lpF * s4; h = s - s3 - lq * s4; s4 += lpF * h + DN;
-                vtmp[i] = s3 * a0; a0 += da;
+                vt[i] = s3 * a0; a0 += da;
             }
             break;
         case MD_NEY:
             for (i = 0; i < n; i++) {
-                float s = sin_ph(p1) + 0.12f * sin_ph(p1 << 1) + 0.05f * sin_ph(p1 * 3u), h, b = noise();
+                float s = sin_ph(p1) + 0.12f * sin_ph(p1 << 1) + 0.05f * sin_ph(p1 * 3u), h, b = noise_c(core);
                 p1 += d1;
                 s1 += bpF * s2; h = b - s1 - bq * s2; s2 += bpF * h + DN;   /* breath, tuned to the note */
                 s += s2 * nz * 0.6f + b * nz * 0.04f;
                 s3 += lpF * s4; h = s - s3 - lq * s4; s4 += lpF * h + DN;
-                vtmp[i] = s3 * a0; a0 += da;
+                vt[i] = s3 * a0; a0 += da;
             }
             break;
         case MD_ORGAN:
@@ -3495,7 +3743,7 @@ static int render_voice(voice_t *v, int n, float vibS)
                 float s = sin_ph(p1) + 0.55f * sin_ph(p1 << 1) + 0.3f * sin_ph(p1 * 3u) + 0.15f * sin_ph(p1 << 2);
                 p1 += d1;
                 if (dr > 1.05f) s = clip3(s * 0.5f * dr) * dn * 2.0f;
-                vtmp[i] = s * a0; a0 += da;
+                vt[i] = s * a0; a0 += da;
             }
             break;
         case MD_SQUARE:
@@ -3504,17 +3752,17 @@ static int render_voice(voice_t *v, int n, float vibS)
                 p1 += d1; p2 += d2;
                 s = clip3(s * dr * 0.7f) * dn;
                 s3 += lpF * s4; h = s - s3 - lq * s4; s4 += lpF * h + DN;
-                vtmp[i] = s3 * a0; a0 += da;
+                vt[i] = s3 * a0; a0 += da;
             }
             break;
         default:                    /* keyboard lead, strings, brass: two saws through the low-pass */
             for (i = 0; i < n; i++) {
                 float s = saw_s(p1, dt) + 0.8f * saw_s(p2, dt2), h;
                 p1 += d1; p2 += d2;
-                if (nz != 0.0f) s += nz * noise();
+                if (nz != 0.0f) s += nz * noise_c(core);
                 if (dr > 1.05f) s = clip3(s * 0.6f * dr) * dn;
                 s3 += lpF * s4; h = s - s3 - lq * s4; s4 += lpF * h + DN;
-                vtmp[i] = s3 * a0; a0 += da;
+                vt[i] = s3 * a0; a0 += da;
             }
             break;
         }
@@ -3522,8 +3770,14 @@ static int render_voice(voice_t *v, int n, float vibS)
     v->ph1 = p1; v->ph2 = p2;
     v->s1 = s1; v->s2 = s2; v->s3 = s3; v->s4 = s4;
     {
-        float *o = bus[v->tr];
-        for (i = 0; i < n; i++) o[i] += vtmp[i];
+        float *o = core ? bus2[v->tr & 7] : bus[v->tr & 7];
+        if (v->die) {               /* (0.25) the guard let it go: faded out in some 5 ms (never a click), then it ends */
+            float a = v->dg, d = a * (DIE_K - 1.0f) * inN;
+            for (i = 0; i < n; i++) { o[i] += vt[i] * a; a += d; }
+            v->dg *= DIE_K;
+            if (!(v->dg > 0.0003f)) return 0;
+        } else
+            for (i = 0; i < n; i++) o[i] += vt[i];
     }
     return 1;
 }
@@ -3690,6 +3944,37 @@ static void eq_block(void)              /* the MASTER EQ for this block: each ga
     }
     eqOn = (uint8_t)on;
 }
+/* Each part's MID (0.25; the owner, 12-01: the MIDImix's third layer, "EQ HIGH, MID, LOW"): a wide bell at 1 kHz, the
+ * MASTER EQ's middle (bq_eq's, q 0.7071), its knob -1 .. 1 as 12 dB less .. 12 dB more; after its LOW, before its HIGH
+ * and DRIVE. Its gain glides (as its HIGH does: some 4 ms), its filter set again while it moves; flat, it is out and its
+ * memory empty (at 0 dB the bell passes the sound as it is: nothing steps); the MIXER's FX takes it out with the rest */
+static bq_t midF[DAB_NPART];
+static float midDb[DAB_NPART];          /* its gain as it sounds now (gliding), dB */
+static float mid_db(int k)              /* as its knob and the MIXER's FX say */
+{
+    return fxOff >> k & 1u ? 0.0f : clampf(par[P_MIDEQ + k], -1.0f, 1.0f) * 12.0f;
+}
+static void mid_glide(int k, float to, int at_once)
+{
+    float g = midDb[k];
+    if (g == to) return;
+    g = at_once ? to : g + (to - g) * INS_GL;
+    if (fm_fabsf(to - g) < 0.01f) g = to;
+    midDb[k] = g;
+    if (g != 0.0f) bq_eq(&midF[k], EQ_PEAK, 1000.0f, g);
+}
+static void mid_block(int k, float *x, int n)
+{
+    int i;
+    mid_glide(k, mid_db(k), 0);
+    if (midDb[k] == 0.0f) { midF[k].z1 = midF[k].z2 = 0.0f; return; }
+    for (i = 0; i < n; i++) x[i] = bq_run(&midF[k], x[i]);
+}
+static void mid_quiet(int k)            /* (a silent block of its part: there at once, its memory empty) */
+{
+    mid_glide(k, mid_db(k), 1);
+    midF[k].z1 = midF[k].z2 = 0.0f;
+}
 static float ins_ht(int k)              /* track k's HIGH as its knob and the MIXER's FX say: its gain less 1 */
 {
     float v = fxOff >> k & 1u ? 0.0f : par[P_HIGHEQ + k];
@@ -3760,6 +4045,7 @@ static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busO
         if (!(busOn >> k & 1u)) {       /* (silent: its next sound begins at its volume as it is then) */
             if (f == SF_BASS && fBassT[k].z1 != 0.0f) fBassT[k].z1 = fBassT[k].z2 = 0.0f;
             if (ins_on(&INS[k], ins_ht(k), ins_dt(k)) || INS[k].dc != 0.0f) ins_quiet(&INS[k], ins_ht(k), ins_dt(k));
+            if (midDb[k] != mid_db(k) || midF[k].z1 != 0.0f) mid_quiet(k);
             volS[k] = vol[k]; sndS[k] = snd[k]; rsndS[k] = rsnd[k]; choS[k] = cho[k];
             st.tlevel[k] *= 0.995f;
             if (st.tlevel[k] < 1e-5f) st.tlevel[k] = 0.0f;
@@ -3767,6 +4053,7 @@ static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busO
         }
         if (f == SF_BASS) for (i = 0; i < n; i++) bus[k][i] = bq_run(&fBassT[k], bus[k][i] * 0.6f);
         if (on[k]) strip_low(&sp[k], bus[k], n);
+        if (midDb[k] != 0.0f || mid_db(k) != 0.0f) mid_block(k, bus[k], n);   /* (its MID, 0.25) */
         ins_block(&INS[k], ins_ht(k), ins_dt(k), SF_DRUM(f) ? INS_REF_DRUM : INS_REF_NOTE, bus[k], n);
         if (on[k]) strip_filt(&sp[k], bus[k], n);
         grp[k] = (uint8_t)(f == SF_LEFT ? 1 : f == SF_BASS || SF_DRUM(f) ? 2 : 0);
@@ -3985,6 +4272,160 @@ static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busO
     if (st.lead < 1e-6f) st.lead = 0.0f;
 }
 
+/* (0.25) The notes split between the FM-1's two cores, each block (one-feel-plan-1201.md B6; COMBO 0.24 to 0.33's
+ * voices_all and voices_job, DRIFT's): the second renders its share into its own lines (bus2), the first its own into
+ * the mix's, then adds the second's. The split by weight (each note's units, render_units'), the lighter core taking the
+ * next. Some FM-1s' second core now and then reads a 0 in RAM as something else, more under load: the platform checks
+ * each job's function and argument (a misread there and it is given up, the job dropped); here the notes it takes and
+ * the block's length come in the argument with their own sum, the notes again apart and inverted; every index it reads
+ * from a note is bounded (render_voice); it reads guard words that must be 0 before and after its work; what it made
+ * must be numbers, none past 64. Dropped, or read wrong (nothing made): its notes made here. A doubt after its work: the
+ * lines that are numbers kept, its notes checked (a state not a number: it ends). Either way the second core is done
+ * with until the next power-on (one core, as up to 0.24) */
+static volatile uint32_t c2Guard[16] __attribute__((aligned(32)));
+static volatile uint32_t c2Msh, c2Mshn; /* (the notes handed over, and inverted: COMBO's c2Vsh, c2Vshn) */
+static uint8_t twoCores, c2Quit;        /* (dabke_cores; given up this start) */
+static volatile uint8_t c2Bad;          /* (the job's own doubt: 1 a guard word or a note read wrong, 2 the job read wrong) */
+static float c2VibS;                    /* (the block's vibrato, for the job) */
+static uint32_t c2Jobs, c2Here, c2Trips;
+static volatile uint32_t c2Took;        /* (the job's own time, as the second core timed it, in ticks) */
+static uint32_t c2BusyT, c1WaitT, c2Q12, c1WQ12;   /* (the second core's busy time and the first's wait at the join,
+                                         * summed over a render; their shares of its time, smoothed as the platform's
+                                         * load, 4096 all of it: COMBO 0.31's) */
+#ifdef PLAT_HOST
+static uint8_t c2Inject;                /* (the simulator's checks: the next job's 1 guard word set, 2 argument read wrong,
+                                         * 3 number not a number in what it made, 4 dropped as a late one is) */
+#endif
+static inline __attribute__((always_inline)) uint32_t arg_sum(uint32_t a) { return ((a & 0x0FFFFFFFu) * 0x9E3779B1u) >> 28; }
+static int v_units(const voice_t *v) { return v->fam == SF_BASS ? 11 : v->fam == SF_LEFT ? 28 : 26; }   /* (a note's
+                                         * work, as render_units counts it) */
+static C1_CODE void voices_job(uint32_t arg)   /* the second core's: the notes in arg's low 16 bits, the block's length in
+                                         * bits 16..21, 22..27 none, their sum in 28..31; the notes again in c2Msh (and
+                                         * inverted in c2Mshn) */
+{
+    const uint32_t m = arg & 0xFFFFu, len = (arg >> 16) & 63u, ms = c2Msh, mn = c2Mshn;
+    uint32_t j, g = 0u, k, t0 = PLAT_FAR(plat_ticks24)();
+    c2Bad = 0;
+    for (j = 0; j < 16u; j++) g |= c2Guard[j];
+    if (!len || len > BS || (arg >> 22 & 63u) || arg_sum(arg) != arg >> 28 || ms != ~mn || ms != m) {
+        c2Bad = 2;                      /* (nothing made) */
+        c2Took = PLAT_FAR(plat_ticks24)() - t0;
+        return;
+    }
+    for (k = 0; k < DAB_NTRK; k++) for (j = 0; j < len; j++) bus2[k][j] = 0.0f;
+    for (j = 0; j < NV; j++)
+        if (m >> j & 1u) {
+            voice_t *v = &vo[j];
+            if (!v->used || v->tr >= DAB_NTRK) { c2Bad = 1; continue; }   /* (a misread: bounded) */
+            if (!render_voice(v, (int)len, c2VibS, 1)) v->used = 0;
+        }
+    for (j = 0; j < 16u; j++) g |= c2Guard[j];
+    if (g) c2Bad = 1;
+    c2Took = PLAT_FAR(plat_ticks24)() - t0;
+}
+static int line_sane(const float *x, int n)   /* a line: numbers, none past 64 (a blown-up sum is no music) */
+{
+    int i;
+    for (i = 0; i < n; i++) if (!(fm_fabsf(x[i]) <= 64.0f)) return 0;
+    return 1;
+}
+static int v_sane(const voice_t *v)     /* a note's state after a doubt: every number of it a number, in range (else it
+                                         * ends: a note not a number would sound so for good) */
+{
+    int i;
+    if (!(fm_fabsf(v->vel) < 4.0f && fm_fabsf(v->g) < 4.0f && fm_fabsf(v->pp) < 4.0f && fm_fabsf(v->dg) <= 1.0f &&
+          fm_fabsf(v->gl) < 48.0f && fm_fabsf(v->oo) < 48.0f && fm_fabsf(v->ot) < 48.0f && fm_fabsf(v->okk) < 2.0f &&
+          fm_fabsf(v->up) < 48.0f && fm_fabsf(v->down) < 48.0f && fm_fabsf(v->vamt) < 4.0f && fm_fabsf(v->age) < 1e7f &&
+          fm_fabsf(v->shake) < 1e7f && fm_fabsf(v->oph) < 2.0f && fm_fabsf(v->base) < 256.0f && fm_fabsf(v->s1) < 1e4f &&
+          fm_fabsf(v->s2) < 1e4f && fm_fabsf(v->s3) < 1e4f && fm_fabsf(v->s4) < 1e4f && fm_fabsf(v->kprev) < 64.0f &&
+          fm_fabsf(v->kexl) < 64.0f && fm_fabsf(v->kloss) < 2.0f && fm_fabsf(v->klen) < (float)KSN &&
+          fm_fabsf(v->kexa) < 4.0f && v->slot < NV))
+        return 0;
+    if (MD_PLUCKED(v->model) && v->fam != SF_BASS)
+        for (i = 0; i < KSN; i++) if (!(fm_fabsf(ksbuf[v->slot][i]) < 64.0f)) return 0;
+    return 1;
+}
+#define U_JOB 12                        /* (a job's own work: handing it over, its lines emptied, added back) */
+static void voices_run(int n, float vibS, uint32_t *busOn)   /* the block's notes, on one core or two */
+{
+    uint32_t m0 = 0u, m1 = 0u, i;
+    int w0 = 0, w1 = 0;
+    for (i = 0; i < NV; i++)
+        if (vo[i].used) {
+            int w = v_units(&vo[i]);
+            if (twoCores && !c2Quit && w1 + U_JOB < w0) { m1 |= 1u << i; w1 += w; }   /* (the lighter core takes it) */
+            else { m0 |= 1u << i; w0 += w; }
+        }
+    if (m1) {                           /* the second core's share, handed over first */
+        uint32_t arg = m1 | (uint32_t)n << 16, got;
+        int sent, w = 0, k;
+        arg |= arg_sum(arg) << 28;
+        got = arg;
+        c2Msh = m1; c2Mshn = ~m1;
+        c2VibS = vibS;
+#ifdef PLAT_HOST
+        if (c2Inject == 1) c2Guard[5] = 0x00200000u;   /* (as a misreading core reads a guard word) */
+        if (c2Inject == 2) got ^= 1u << 3;   /* (the argument as a misreading core reads it) */
+#endif
+        sent = plat_cpu2_run(voices_job, got);
+        for (i = 0; i < NV; i++)
+            if (m0 >> i & 1u) {
+                *busOn |= 1u << (vo[i].tr & 7);
+                if (!PLAT_FAR(render_voice)(&vo[i], n, vibS, 0)) vo[i].used = 0;
+            }
+        if (sent) {                     /* (the first core's wait at the join, timed: the readout's WAIT) */
+            uint32_t t0 = plat_ticks24();
+            w = plat_cpu2_wait();
+            c1WaitT += plat_ticks24() - t0;
+        }
+#ifdef PLAT_HOST
+        c2Guard[5] = 0u;
+        if (c2Inject == 4 && sent) w = -1;
+        if (c2Inject == 3) for (i = 0; i < NV; i++) if (m1 >> i & 1u) { bus2[vo[i].tr & 7][1] = 1e30f; break; }
+        c2Inject = 0;
+#endif
+        if (!sent || w != 0 || c2Bad == 2) {   /* (it took no job, dropped it, or read it wrong: nothing made, its notes
+                                         * here; COMBO's "made here again") */
+            if (!sent) {
+                c2Here++;
+                if (!plat_cpu2_on()) c2Quit = 1;   /* (the platform gave it up: one core from now) */
+            } else {
+                c2Trips++;
+                c2Quit = 1;
+            }
+            PLAT_FAR(voices_job)(arg);  /* (on this core: the second's lines and scratch, its notes as it would) */
+        } else {
+            c2Jobs++;
+            c2BusyT += c2Took;
+        }
+        for (k = 0; k < DAB_NTRK; k++) {   /* its tracks' lines into the mix's: numbers, or silent this block */
+            int any = 0;
+            for (i = 0; i < NV; i++) if ((m1 >> i & 1u) && (vo[i].tr & 7) == (uint32_t)k) any = 1;
+            if (!any) continue;
+            if (!line_sane(bus2[k], n)) {   /* (silent this block: COMBO's) */
+                for (i = 0; i < (uint32_t)n; i++) bus2[k][i] = 0.0f;
+                c2Bad = 1;
+                continue;
+            }
+            *busOn |= 1u << k;
+            for (i = 0; i < (uint32_t)n; i++) bus[k][i] += bus2[k][i];
+        }
+        if (c2Bad) {                    /* a doubt: its notes checked (a state not a number: it ends), one core from now */
+            for (i = 0; i < NV; i++) if ((m1 >> i & 1u) && vo[i].used && !v_sane(&vo[i])) vo[i].used = 0;
+            c2Trips++;
+            c2Quit = 1;
+            c2Bad = 0;
+        }
+        st.cores = (uint8_t)(c2Quit ? 1 : 2);
+        return;
+    }
+    for (i = 0; i < NV; i++)            /* (one core: every note here, as up to 0.24) */
+        if (m0 >> i & 1u) {
+            *busOn |= 1u << (vo[i].tr & 7);
+            if (!PLAT_FAR(render_voice)(&vo[i], n, vibS, 0)) vo[i].used = 0;
+        }
+    st.cores = (uint8_t)(twoCores && !c2Quit ? 2 : 1);
+}
 static void block(int32_t *lr, int n, float gain)
 {
     float vibS, bendT;
@@ -4003,11 +4444,15 @@ static void block(int32_t *lr, int n, float gain)
         }
         if (dirty) { dirty = 0; derive(); }   /* (a lock moved a knob at this step: before the step's notes sound) */
     }
-    if (nArp || nArpSnd) {
+    {                                   /* each track's arpeggio (0.25), on the rhythm's clock or their own */
         uint32_t clock;
-        if (!running) { uint32_t whole; uaAcc += par[P_TEMPO] / 60.0f / SR * (float)n * (float)BEAT; whole = (uint32_t)uaAcc; uaClock += whole; uaAcc -= (float)whole; }
-        clock = running ? beatFix : uaClock;
-        arp_step(clock, n);
+        int any = 0;
+        for (k = 0; k < DAB_NTRK; k++) any |= AR[k].n || AR[k].nSnd;
+        if (any) {
+            if (!running) { uint32_t whole; uaAcc += par[P_TEMPO] / 60.0f / SR * (float)n * (float)BEAT; whole = (uint32_t)uaAcc; uaClock += whole; uaAcc -= (float)whole; }
+            clock = running ? beatFix : uaClock;
+            for (k = 0; k < DAB_NTRK; k++) if (AR[k].n || AR[k].nSnd) arp_step(k, clock, n);
+        }
     }
     /* vibrato, the bend, the keys' pressure */
     vibPh += par[P_VIBRATE] * (float)n / SR; WRAP(vibPh);
@@ -4060,15 +4505,12 @@ static void block(int32_t *lr, int n, float gain)
         }
     }
     (void)k;                             /* (the buses: left empty by the last block's mix) */
+    voices_run(n, vibS, &busOn);        /* (0.25: on one core or two) */
     for (i = 0; i < NV; i++) {
-        voice_t *v = &vo[i];
+        const voice_t *v = &vo[i];
         if (!v->used) continue;
-        busOn |= 1u << v->tr;
-        if (!render_voice(v, n, vibS)) v->used = 0;
-        else {
-            if (v->fam == SF_LEAD && v->m == R_KEY && v->gate) leadOn = 1;
-            if (v->fam == SF_LEFT) lowAny = 1;
-        }
+        if (v->fam == SF_LEAD && v->m == R_KEY && v->gate) leadOn = 1;
+        if (v->fam == SF_LEFT) lowAny = 1;
     }
     st.lead_on = (uint8_t)leadOn;
     leadIdle = leadOn ? 0u : leadIdle + (uint32_t)n;
@@ -4111,42 +4553,54 @@ static int base_units(void)             /* what the render costs before its note
     for (k = 0; k < DAB_NTRK; k++)      /* (each sounding part's DRIVE and HIGH, 0.23, as measured beside the CHORUS
                                          * pedal: a drive about as much as it, a HIGH a third of that) */
         if (partLive[k] > 0)
-            u += (INS[k].drv > 0.0f || ins_dt(k) > 0.0f ? 14 : 0) + (INS[k].gh != 0.0f || ins_ht(k) != 0.0f ? 5 : 0);
+            u += (INS[k].drv > 0.0f || ins_dt(k) > 0.0f ? 14 : 0) + (INS[k].gh != 0.0f || ins_ht(k) != 0.0f ? 5 : 0) +
+                 (midDb[k] != 0.0f || mid_db(k) != 0.0f ? 6 : 0);   /* (its MID, 0.25: a biquad a sample, as a MASTER EQ
+                                         * band's on one side) */
     return u;
 }
-static int render_units(void)
+static int render_units(void)           /* what the render costs, its notes in (0.25: on two cores, the longer of the two
+                                         * shares and the job's own work: the notes split as voices_run splits them) */
 {
-    int i, u = base_units();
-    for (i = 0; i < NV; i++) if (vo[i].used) u += vo[i].fam == SF_BASS ? 11 : vo[i].fam == SF_LEFT ? 28 : 26;
+    int i, b = base_units(), u, w0 = 0, w1 = 0, two = twoCores && !c2Quit;
+    for (i = 0; i < NV; i++)
+        if (vo[i].used) {
+            int w = v_units(&vo[i]);
+            if (two && w1 + U_JOB < w0) w1 += w;
+            else w0 += w;
+        }
+    u = w1 ? b + (w0 > w1 + U_JOB ? w0 : w1 + U_JOB) : b + w0;
+    st.cost = (uint16_t)u;              /* (the readout: the plan's cost; the first core's share; the second's job) */
+    st.cost1 = (uint16_t)(b + w0);
+    st.cost2 = (uint16_t)(w1 ? w1 + U_JOB : 0);
     return u;
 }
-static void guard(uint32_t n)           /* before a render of n frames: the notes that fit; any beyond, gone now */
+#define PARTS_OVER (95.0f / 88.0f)      /* (a part's notes: up to here past the budget, COMBO 0.29.1's) */
+static int fit_notes(float room)        /* the notes that fit in room units: on one core, or split over two */
+{
+    int one = (int)(room / (float)U_NOTE), two = (int)(2.0f * (room - (float)U_JOB) / (float)U_NOTE);
+    if (twoCores && !c2Quit && two > one) one = two;
+    return one < 0 ? 0 : one > NV ? NV : one;
+}
+static void guard(uint32_t n)           /* before a render of n frames: the notes that fit; any beyond go now, in the shed
+                                         * order (0.25: COMBO's, shed_one; a part's notes only past their own line) */
 {
     float budget = (float)n * (24000000.0f / SR) * 0.75f, per = cpuR * (float)n * (1.0f / 256.0f);
-    int cap = (int)((budget / per - (float)base_units()) / (float)U_NOTE), used;
 #ifdef PLAT_HOST
     per = CPU_R0 * (float)cpuScale * 0.01f * (float)n * (1.0f / 256.0f);
-    cap = (int)((budget / per - (float)base_units()) / (float)U_NOTE);
 #endif
-    guard_cap = cap < 0 ? 0 : cap > NV ? NV : cap;
-    used = voices_used();
-    while (used > guard_cap) {          /* the oldest go, a released one first */
-        int i, best = -1;
-        for (i = 0; i < NV; i++) if (vo[i].used && (best < 0 || (!vo[i].gate && vo[best].gate) || (vo[i].gate == vo[best].gate && vo[i].vage < vo[best].vage))) best = i;
-        if (best < 0) break;
-        vo[best].used = 0; used--; st.shed++;
+    guard_cap = fit_notes(budget / per - (float)base_units());
+    guard_parts = fit_notes(budget * PARTS_OVER / per - (float)base_units());
+    st.budget = (uint16_t)clampf(budget / per, 0.0f, 65535.0f);   /* (the readout's BUDGET) */
+    while (voices_live() > guard_cap) {
+        if (shed_one(-1, 3)) continue;  /* (a note that is not a part's goes first) */
+        if (voices_live() <= guard_parts || !shed_one(-1, 4)) break;
     }
     st.voice_cap = (uint8_t)guard_cap;
 }
-static void shed_to(int cap)            /* the oldest notes go until cap are left, released ones first */
+static void shed_to(int cap)            /* notes go until cap are left, in the shed order (0.25) */
 {
-    int i, used = voices_used();
-    while (used > cap) {
-        int best = -1;
-        for (i = 0; i < NV; i++) if (vo[i].used && (best < 0 || (!vo[i].gate && vo[best].gate) || (vo[i].gate == vo[best].gate && vo[i].vage < vo[best].vage))) best = i;
-        if (best < 0) break;
-        vo[best].used = 0; used--;
-    }
+    while (voices_live() > cap)
+        if (!shed_one(-1, 4)) break;
 }
 void dabke_render(int32_t *lr, uint32_t n, float gain)
 {
@@ -4154,11 +4608,6 @@ void dabke_render(int32_t *lr, uint32_t n, float gain)
     took = 0;
     guard(n);                           /* (before the keys come in, and again before each block) */
     while (q_r != q_w) { take(&q[q_r]); q_r = (q_r + 1u) % QN; took++; }
-    {                                   /* (the arpeggio's set, for the panel: PLAY brings a latched one back) */
-        int k;
-        st.arp_trk = arpTr;
-        for (k = 0; k < 16; k++) st.arp_set[k] = k < nArp ? arpNotes[k] : 0;
-    }
     if (dirty) { dirty = 0; derive(); }
     t0 = plat_ticks24();                /* (the notes' and effects' time, not the messages') */
     shed_wait = shed_wait > n ? shed_wait - n : 0u;
@@ -4204,14 +4653,36 @@ void dabke_render(int32_t *lr, uint32_t n, float gain)
         if (cpuR < 20.0f) cpuR = 20.0f;
 #endif
     }
+    {                                   /* (0.25, COMBO 0.31's) the second core's busy time (its jobs, as it timed them)
+                                         * and the first's wait at the joins, shares of the render's time, smoothed as the
+                                         * platform's load is (about 16 renders): the readout's LOAD2 and WAIT */
+        uint32_t per = (uint32_t)((float)n * ((float)PLAT_TICKS_PER_US * 1000000.0f / SR)), b, w;
+        if (per) {
+            b = c2BusyT > 4u * per ? 4u * per : c2BusyT;
+            w = c1WaitT > 4u * per ? 4u * per : c1WaitT;
+            c2Q12 = (c2Q12 * 15u + b * 4096u / per + 8u) / 16u;
+            c1WQ12 = (c1WQ12 * 15u + w * 4096u / per + 8u) / 16u;
+        }
+        c2BusyT = c1WaitT = 0u;
+        b = (c2Q12 * 100u + 2048u) >> 12; st.load2 = (uint8_t)(b > 255u ? 255u : b);
+        w = (c1WQ12 * 100u + 2048u) >> 12; st.wait1 = (uint8_t)(w > 255u ? 255u : w);
+        st.load = load_pct;
+    }
 }
 void dabke_key_audio(int manual, int note, int vel) { if (vel) key_on(manual, note, vel, 0); else key_off(manual, note); }
 void dabke_bend_audio(float bend) { par[P_BEND] = clampf(bend, -1.0f, 1.0f); }
 void dabke_mod_audio(float mod) { par[P_MOD] = clampf(mod, 0.0f, 1.0f); }
 void dabke_overload(void) { if (took < 16u) overloads++; }
+void dabke_cores(int two) { twoCores = (uint8_t)(two != 0); }   /* (given up this start: stays so, c2Quit) */
+int dabke_cpu2_quit(void) { return c2Quit; }
+void dabke_cpu2_said(uint32_t *jobs, uint32_t *here, uint32_t *trips) { *jobs = c2Jobs; *here = c2Here; *trips = c2Trips; }
+#ifdef PLAT_HOST
+void dabke_host_c2(int what) { if (what < 0) c2Quit = 0; else c2Inject = (uint8_t)what; }   /* (-1: as after a power-off) */
+#endif
 void dabke_load(int pct) { load_pct = (uint8_t)(pct < 0 ? 0 : pct > 255 ? 255 : pct); }
 
 void dabke_key(int manual, int note, int vel) { post(M_KEY, ((manual & 31) << 8) | (note & 255), vel < 0 ? 0 : vel > 127 ? 127 : vel, 0, 0, 0); }
+void dabke_arp(int track, int what, float v) { post(M_ARP, track & 7, what, v, 0, 0); }
 void dabke_press_debug(int32_t o[4])
 {
     o[0] = (int32_t)(par[P_PRESSURE] * 127.0f + 0.5f); o[1] = (int32_t)(pbendS * 100.0f); o[2] = pressTr; o[3] = (int32_t)par[P_PRESS];
@@ -4326,7 +4797,7 @@ int dabke_host_tpar(int t, int id)      /* (a knob or choice of track t's own so
     v = tpar[t][s];
     return (int)(v * 1000.0f + (v < 0.0f ? -0.5f : 0.5f));
 }
-int dabke_host_ins(int t, int what) { float v = (what ? INS[t & 7].drv : INS[t & 7].gh) * 1000.0f; return (int)(v + (v < 0.0f ? -0.5f : 0.5f)); }
+int dabke_host_ins(int t, int what) { float v = (what == 2 ? midDb[t & 7] : what ? INS[t & 7].drv : INS[t & 7].gh) * 1000.0f; return (int)(v + (v < 0.0f ? -0.5f : 0.5f)); }
 int dabke_host_vfam(int t)              /* (the family of a note sounding on track t: -1 none) */
 {
     int i;
@@ -4401,7 +4872,6 @@ void dabke_init(void)
     for (i = 0; i < 4; i++) {           /* (nothing held, no key down: a start) */
         int m;
         for (m = 0; m < NMAN; m++) { keyDn[m][i] = 0; heldK[m][i] = 0; eatK[m][i] = 0; }
-        heldArp[i] = 0;
     }
     for (i = 0; i < DAB_NTRK; i++) nOrd[i] = 0;
     st.hold = 0; st.held_n = 0; droneIdle = 0x7FFFFFFFu;
@@ -4409,12 +4879,22 @@ void dabke_init(void)
      * memory is empty at power-on; the simulator's reboot keeps it, so it is said here) */
     q_r = q_w;
     for (i = 0; i < NV; i++) vo[i].used = 0;
-    for (i = 0; i < 128; i++) { lowerHeld[i] = 0; arpDown[i] = 0; recOpen[i] = 0; }
+    for (i = 0; i < 128; i++) { lowerHeld[i] = 0; recOpen[i] = 0; }
     nLower = 0; nAcc = 0; bassNote = -1; holding = 0; chordRoot = -1; accId = -1;
-    nArp = 0; nArpSnd = 0; nDown = 0; droneNote = -1; drnV[0] = drnV[1] = -1;
+    droneNote = -1; drnV[0] = drnV[1] = -1;
     one_reset(&leadO);
     for (i = 0; i < DAB_NTRK; i++) one_reset(&othO[i]);
-    arpPlayed = 0; arpSync = 1; st.arp_n = 0;
+    for (i = 0; i < DAB_NTRK; i++) {    /* (each track's arpeggio, 0.25: off, as the one arpeggio started) */
+        arp_t *a = &AR[i];
+        int k;
+        a->on = 0; a->latch = 0; a->mode = ARP_UP; a->oct = 0; a->pat = 0; a->rep = 1; a->rate = 4;
+        a->gate = 0.6f; a->swing = -1.0f;
+        for (k = 0; k < 4; k++) a->down[k] = a->held[k] = a->plain[k] = 0u;
+        a->n = a->nDown = a->nSnd = 0; a->nkept = 0; a->played = 0; a->sync = 1;
+        st.tarp_count[i] = 0; st.tarp_step[i] = 0;
+    }
+    st.tarp_lat = st.tarp_kept = 0; st.arp_trk = 0; st.arp_n = 0;
+    for (i = 0; i < DAB_NTRK; i++) arp_tell(i);
     running = 0; st.running = 0; fadeDir = 0; fadeG = 1.0f; droneG = 0.0f; drumLive = 0; fill = 0; inFill = 0; st.in_fill = 0;
     recTrk = -1; recWait = 0; recOver = 0; dedit = 0;
     for (i = 0; i < DAB_NTRK; i++) {

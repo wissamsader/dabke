@@ -1,0 +1,100 @@
+# The saves to a computer and back over USB (0.25, one-feel-plan-1201.md B7, as DRIFT's: fm1.toml backup = true,
+# base/tools/fm1_backup.py --magic DKBK): the session, L and the places, in one file. A restore puts them all back as
+# they were in the file (checked whole first: a damaged file changes nothing), the session loaded as at a start;
+# refused while the rhythm runs (STOP FIRST). From the repository's root:
+#   app/build/host/dabke_host app/tests/backup.txt OUTDIR
+# (jam_used: the places with a jam, a bit each, L the third; jam_tempoP: place P's tempo, 2: L's; restore_rc: the
+# restore's answer, 0 done, 10 playing, 4 to 6 damaged)
+wait 900
+listen
+# ---- a jam kept in place 1 at 150; the session at 160 with a loop on track 1
+turn ALGO 5
+wait 60
+expect tempo 150
+tap SAVE
+wait 60
+tap SAVE
+wait 100
+expect jam_used 1
+expect jam_tempo0 150
+turn ALGO 5
+wait 60
+expect tempo 160
+tap PLAY
+wait 30
+tap SEQ
+wait 90
+key 7 down
+wait 80
+key 7 up
+wait 10
+tap SEQ
+wait 60
+expect trk_n0 1
+tap PLAY
+wait 100
+expect running 0
+backup out:dabke.bak
+wait 100
+expect dirty 0
+# ---- then: a new jam (NEW: the one before in L), place 2 kept at 140, the session's loop gone
+tap SAVE
+wait 60
+turn SELECT 2
+wait 60
+expect slot 3
+tap PLAY
+wait 400
+expect tempo 140
+expect trk_n0 0
+expect jam_used 5
+tap SAVE
+wait 60
+expect slot 1
+tap SAVE
+wait 100
+expect jam_used 7
+expect jam_tempo1 140
+# ---- a restore while the rhythm runs: refused, nothing changes
+tap PLAY
+wait 60
+expect running 1
+restore out:dabke.bak
+wait 100
+expect restore_rc 10
+expect jam_used 7
+tap PLAY
+wait 100
+expect running 0
+# ---- a damaged file: refused, nothing changes
+backup out:bad.bak
+backup_damage out:bad.bak
+restore out:bad.bak
+wait 100
+expect restore_rc >3
+expect jam_used 7
+# ---- the restore: place 1 as it was, no place 2, no L; the session at 160 with its loop, as at a start
+restore out:dabke.bak
+wait 900
+expect restore_rc 0
+expect jam_used 1
+expect jam_tempo0 150
+expect tempo 160
+expect trk_n0 1
+expect page 0
+# and so after a power-off
+wait 5000
+reboot
+wait 900
+expect jam_used 1
+expect tempo 160
+expect trk_n0 1
+# place 1 loads: 150
+tap SAVE
+wait 60
+expect slot 1
+turn SELECT -1
+wait 60
+tap PLAY
+wait 400
+expect tempo 150

@@ -357,12 +357,7 @@ tapkey w0
 release SEL
 wait 30
 expect track 1
-tap SAVE
-wait 30
-turn SELECT 1
-wait 30
-expect slot 1
-tap SAVE
+mysound 1
 wait 30
 expect kept 2
 expect sound 101
@@ -405,13 +400,17 @@ wait 30
 expect track 1
 
 # ---- the load's guard: the FM-1 as if 2.2 times as slow as first assumed: with the rhythm running, four notes at
-# once; ten keys held (track 1, POLY: the left keys on SAME, every key its): the oldest let go for the newest, no render
-# past its time
+# once on one core, seven on two (0.25: the notes split over the two cores); ten keys held (track 1, POLY: the left keys
+# on SAME, every key its): the oldest let go for the newest, no render past its time
 expect late 0
 cpu 220
+cores 1
 tap PLAY
 wait 200
 expect voice_cap 4
+cores 2
+wait 100
+expect voice_cap 7
 expect track 1
 expect left 0
 tap ENV
@@ -432,7 +431,7 @@ key 12 down
 key 14 down
 key 16 down
 wait 200
-expect voices_all <5
+expect voices_all <8
 expect shed >0
 expect late 0
 key 0 up

@@ -1,0 +1,233 @@
+# The MIDImix's buttons of 0.25 (fm1-organ/docs/one-feel-plan-1201.md A, "Buttons"; the owner, 12-01: "lets do solo a
+# track, rec arm held to clear and bank on the last strip"). SOLO held and a strip's MUTE (the MIDImix sends that MUTE's
+# note + 1 while SOLO is held): only that track sounds; the same again: all back; another strip's moves the solo (one
+# at a time); never kept; the silenced tracks' MUTE lit. Nothing waits for a button's letting go (his MIDImix's are not
+# known to come): SOLO steps the knobs' layer on its press, and a MUTE with it puts the layer back where it was. REC ARM
+# held a second, once a letting go has been seen from the MIDImix since power-on: its track cleared as SEQ held a
+# second clears it (said), the freeze or the letting go its press made at once taken back (midimix_norelease.txt: none
+# ever seen, a REC ARM is a tap). BANK: the sound of the track whose strip was touched last (also in midimix_map.txt).
+# From the repository's root:
+#   app/build/host/dabke_host app/tests/midimix_buttons.txt OUTDIR
+# (solo: the SOLOs, a bit a track; mute_eff: the tracks silent, a bit each; mixleds: the MIDImix's lit buttons, MUTE
+# bits 0..7, REC ARM 8..15, BANK LEFT 16, BANK RIGHT 17; loopN: track N's loop, 0 empty)
+wait 900
+expect solo 0
+expect mix_layer 0
+listen
+# ---- SOLO pressed: the knobs' next layer at once (SENDS); MUTE 3 with it (note 8): track 3 alone sounds, every other
+# track's MUTE lit, and the layer back to SOUND, where it was before that press
+midi 90 1B 7F
+wait 50
+expect mix_layer 1
+expect solo 0
+midi 90 08 7F
+midi 80 08 7F
+wait 100
+expect solo 4
+said TRACK 3: SOLO ON
+expect mix_layer 0
+expect mute_eff 251
+expect mute 0
+expect mixleds 251
+# SOLO let go: nothing more, the layer as it is
+midi 80 1B 7F
+wait 100
+expect mix_layer 0
+# the lead's key: silent (its track not the soloed one)
+key 9 down
+wait 300
+expect level1000 <5
+key 9 up
+wait 300
+# ---- SOLO held and MUTE 3 again: every track back, no MUTE lit
+midi 90 1B 7F
+midi 90 08 7F
+midi 80 08 7F
+midi 80 1B 7F
+wait 100
+expect solo 0
+said TRACK 3: SOLO OFF, ALL BACK
+expect mute_eff 0
+expect mixleds 0
+expect mix_layer 0
+key 9 down
+wait 300
+expect level1000 >50
+key 9 up
+wait 300
+# ---- one at a time: SOLO with MUTE 3, then with MUTE 5 (note 14, the kick's track): the solo moves there
+midi 90 1B 7F
+midi 90 08 7F
+midi 80 08 7F
+wait 50
+expect solo 4
+midi 90 0E 7F
+midi 80 0E 7F
+midi 80 1B 7F
+wait 100
+expect solo 16
+said TRACK 5: SOLO ON
+expect mute_eff 239
+expect mixleds 239
+# a track's own MUTE stays its own: MUTE 2 (note 4) muted, then the solo off: track 2 still muted, lit
+midi 90 04 7F
+midi 80 04 7F
+wait 100
+expect mute 2
+midi 90 1B 7F
+midi 90 0E 7F
+midi 80 0E 7F
+midi 80 1B 7F
+wait 100
+expect solo 0
+expect mute_eff 2
+expect mixleds 2
+midi 90 04 7F
+midi 80 04 7F
+wait 100
+expect mute 0
+expect mixleds 0
+# ---- a SOLO tap alone: the knobs' next layer, on its press; its letting go nothing more
+midi 90 1B 7F
+wait 50
+expect mix_layer 1
+said KNOBS: SENDS DELAY, REVERB, CHORUS
+midi 80 1B 7F
+wait 50
+expect mix_layer 1
+# on the EQ layer, a SOLO with a MUTE: the layer back to EQ (where it was), not SOUND
+midi 90 1B 7F
+midi 80 1B 7F
+wait 50
+expect mix_layer 2
+midi 90 1B 7F
+wait 50
+expect mix_layer 0
+midi 90 08 7F
+midi 80 08 7F
+midi 80 1B 7F
+wait 100
+expect mix_layer 2
+expect solo 4
+midi 90 1B 7F
+midi 90 08 7F
+midi 80 08 7F
+midi 80 1B 7F
+wait 100
+expect solo 0
+expect mix_layer 2
+midi 90 1B 7F
+midi 80 1B 7F
+wait 50
+expect mix_layer 0
+# ---- never kept: a SOLO on, a power cycle, none
+midi 90 1B 7F
+midi 90 08 7F
+midi 80 08 7F
+midi 80 1B 7F
+wait 100
+expect solo 4
+tap FX
+turn K1 2
+wait 50
+settle
+wait 9000
+expect dirty 0
+reboot
+wait 900
+expect solo 0
+expect mute_eff 0
+# (a letting go seen from the MIDImix since this power-on: SOLO's note off, nothing else done by it)
+midi 80 1B 00
+wait 50
+expect mix_layer 0
+# ---- REC ARM held a second: a loop on track 3 (the left hand: SEL held and the third white key, SEQ, three notes, SEQ),
+# the lead picked again; REC ARM 3 (note 9) down: track 3 frozen at once (a tap's job); held a second: its loop cleared,
+# its locks with it, as SEQ held a second clears it, and the freeze its press made let go; let go: nothing more
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect track 3
+tap PLAY
+wait 20
+tap SEQ
+wait 90
+key 7 down
+wait 80
+key 7 up
+wait 134
+key 9 down
+wait 80
+key 9 up
+wait 134
+key 11 down
+wait 80
+key 11 up
+wait 10
+tap SEQ
+wait 60
+expect rec_track -1
+expect trk_n2 3
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+expect loop2 2
+listen
+midi 90 09 7F
+wait 100
+expect frozen 4
+said TRACK 3 FROZEN
+expect mixleds 1024
+wait 600
+expect trk_n2 3
+expect frozen 4
+wait 400
+expect trk_n2 0
+expect loop2 0
+expect frozen 0
+said TRACK 3 LOOP CLEARED
+expect mixleds 0
+expect track 1
+midi 80 09 7F
+wait 300
+expect frozen 0
+expect trk_n2 0
+unsaid TRACK 3
+# a tap (shorter than a second): frozen, the loop of another track as it was; again: let go
+expect trk_n0 0
+midi 90 09 7F
+midi 80 09 7F
+wait 300
+expect frozen 4
+midi 90 09 7F
+midi 80 09 7F
+wait 300
+expect frozen 0
+# ---- a frozen track's REC ARM held a second: its press let the hold go at once; the clear takes that back: held again,
+# its notes as they were (the left hand's E, played last there); no loop there: said so
+midi 90 09 7F
+midi 80 09 7F
+wait 300
+expect frozen 4
+expect fz_note2_0 64
+midi 90 09 7F
+wait 100
+expect frozen 0
+wait 1000
+expect frozen 4
+expect fz_n2 1
+expect fz_note2_0 64
+said TRACK 3: NO LOOP HERE
+midi 80 09 7F
+wait 300
+expect frozen 4
+midi 90 09 7F
+midi 80 09 7F
+wait 300
+expect frozen 0
+tap PLAY
+wait 100
+expect running 0

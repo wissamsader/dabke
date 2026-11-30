@@ -1,0 +1,74 @@
+# The load readout (0.25, as COMBO 0.31's), for checking the second core on the FM-1 itself: asked for the screen
+# (tools/fm1_remote.py screen, or a screen reader's WHERE), DABKE says the page, then the load in a message of its own,
+# never on the screen: LOAD (the processor's load as the platform reads it, %), BUDGET (the units a render may cost),
+# COST (what sounds, in units, as planned: on two cores the core with more to do), VOICES (the notes sounding), DROPPED
+# (the notes let go), CORES (2, or 1 after a fallback), JOBS (the second core's), DOUBTS (its doubts), LATE (the audio's
+# late renders), LOAD2 (the second core's busy share, %), WAIT (the first's wait at the join, %), COST1 and COST2 (each
+# core's share, units). Only when asked: a page changing says its own words, not this. From the repository's root:
+#   app/build/host/dabke_host app/tests/readout.txt OUTDIR
+# (each "said" looks at what was said since the one before: one a "where". LOAD, LOAD2 and WAIT are the host's own
+# timing here, not checked)
+wait 900
+listen
+said BUDGET 779 COST 83 VOICES 0 DROPPED 0 CORES 2 JOBS 0 DOUBTS 0 LATE 0 LOAD2
+where
+said DABKE. HOME. TRACK 1, MIJWIZ.
+where
+said COST1 83 COST2 0
+# ---- the rhythm, six keys held on track 1 (POLY): the second core makes some of them
+tap ENV
+wait 30
+turn K2 2
+wait 30
+expect ch1 2
+tap HOME
+wait 30
+unsaid BUDGET
+tap PLAY
+wait 100
+key 0 down
+key 2 down
+key 4 down
+key 5 down
+key 7 down
+key 9 down
+wait 200
+where
+said COST 351 VOICES 6 DROPPED 0 CORES 2 JOBS
+where
+said DOUBTS 0 LATE 0 LOAD2
+where
+said COST1 339 COST2 90
+where
+unsaid JOBS 0 DOUBTS
+# ---- a doubt: the fallback shows, one core, its doubt counted, the plan all on the first
+c2bad 1
+wait 30
+where
+said COST 417 VOICES 6 DROPPED 0 CORES 1 JOBS
+where
+said DOUBTS 1 LATE 0 LOAD2
+where
+said COST1 417 COST2 0
+# ---- the processor slower than its room (as if 2.2 times as slow, one core), nine keys: three notes at once, six let go
+key 11 down
+key 12 down
+key 14 down
+cpu 220
+wait 200
+expect voice_cap 3
+where
+said BUDGET 354 COST 339 VOICES 3 DROPPED 6 CORES 1
+cpu 100
+key 0 up
+key 2 up
+key 4 up
+key 5 up
+key 7 up
+key 9 up
+key 11 up
+key 12 up
+key 14 up
+tap PLAY
+wait 200
+expect running 0

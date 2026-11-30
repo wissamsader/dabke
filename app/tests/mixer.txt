@@ -180,7 +180,9 @@ wait 50
 said EFFECTS: BACKGROUND TONE
 turn K4 -2
 wait 50
-expect par3 68
+expect par41 96
+# (0.25: the TONE row is LOW, MID, HIGH, CUTOFF: the background's K4 its CUTOFF, the KIT TONE; up to 0.24 its LEVEL, the
+# DRUMS, which the MIXER keeps)
 # a track's key gives the rows back to that track
 press SEL
 wait 30
@@ -241,4 +243,4 @@ wait 900
 expect solo 0
 expect tfx 2
 expect mute_eff 0
-expect par3 68
+expect par41 96

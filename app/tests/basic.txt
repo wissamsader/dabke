@@ -325,19 +325,19 @@ wait 30
 expect par25 10
 turn K3 -5
 wait 30
-# the picked track's TONE (row 2), track 1's, as RAGA MEOW's (0.23): K1 its LOW (up to this its BASS, on K2), K3 its
-# CUTOFF (up to this its FILTER, on K1) (0.19's mixer rows on this page, a part a row, are gone: each track's filter,
-# LOW and level are here, its MUTE on the MIXER)
+# the picked track's TONE (row 2), track 1's, as RAGA MEOW's (0.23): K1 its LOW (up to this its BASS, on K2), K4 its
+# CUTOFF (0.25: its MID on K2, its HIGH on K3; 0.23 and 0.24 its CUTOFF on K3, up to this its FILTER, on K1) (0.19's
+# mixer rows on this page, a part a row, are gone: each track's filter, LOW and level are here, its MUTE on the MIXER)
 turn SELECT -3
 wait 30
 expect row 1
-turn K3 -3
+turn K4 -3
 wait 30
 expect par47 -6
 turn K1 2
 wait 30
 expect par55 4
-turn K3 3
+turn K4 3
 turn K1 -2
 wait 30
 expect par47 0
@@ -558,16 +558,20 @@ wait 30
 expect dlen 80
 tap HOME
 
-# SAVE: the save page, SELECT says where (place 3), SAVE keeps it; the settings saved too
+# SAVE: KEEP THE JAM (0.25; up to 0.24 KEEP THE SOUND), SELECT says where (place 2), SAVE keeps the jam there. The
+# sound kept as MY SOUND 3 as 0.24's SAVE kept it (mysound: KEEP THE SOUND is no longer a page), the settings saved too
 tap SAVE
 wait 30
 expect save 1
-turn SELECT 2
+turn SELECT 1
 wait 30
-expect slot 2
+expect slot 1
 tap SAVE
 wait 30
 expect save 0
+expect jam_used 2
+mysound 2
+wait 30
 expect kept 4
 expect sound 102
 expect dirty 0

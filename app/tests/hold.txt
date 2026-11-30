@@ -1,9 +1,11 @@
 # REC freezes the picked track, a MIDImix strip's REC ARM its own track, as he plays it. From the repository's root:
 #   app/build/host/dabke_host app/tests/hold.txt OUTDIR
 # Tapped with keys down, their notes sound on after the keys are let go ("TRACK 1 FROZEN", REC lit); with none down,
-# the note or chord played last on the track (nothing played there yet: the maqam's tonic). On a frozen track a POLY
-# sound's keys are held too, a one-note sound's (LEGATO or MONO, no arpeggio) move its held note to the key's note (no
-# new note, held still); the key of a held note pressed again lets that note go and plays nothing (the last one:
+# the note or chord played last on the track (nothing played there yet: the maqam's tonic). On a frozen track any other
+# key plays on top of what it holds, as played, ending with its key (0.25, one-feel-plan-1201.md B4, as COMBO 0.26; up
+# to 0.24 a POLY sound's keys were held too, a one-note sound's moved its held note); REC with keys of it down adds
+# them to the hold ("TRACK 1: ADDED TO THE HOLD"); the key of a held note pressed again lets that note go and plays
+# nothing (the last one:
 # "TRACK 1 LET GO"); REC again lets them all go. A new sound on the track keeps them; PLAY stops everything, the frozen
 # tracks too, and brings them back; each track freezes on its own. Up to 0.19 this was HOLD (EDIT tapped, the MIDImix's
 # SOLO): HOLD with other keys down held those instead, a key played over the held notes was not held, OCT- and OCT+
@@ -87,10 +89,23 @@ wait 200
 expect lit_key11 0
 expect voices0 2
 expect held_n 2
-# its next press, a POLY sound on a frozen track: held too (it sounds on when let go, its key lit); again: let go
+# its next press, a POLY sound on a frozen track: on top (0.25), heard while it is down, not held, its key not lit;
+# let go, gone. REC with it down: added to the hold (it sounds on when let go, its key lit); again: let go
 key 11 down
 wait 200
 expect voices0 3
+expect held_n 2
+key 11 up
+wait 400
+expect voices0 2
+expect held_n 2
+expect lit_key11 0
+key 11 down
+wait 100
+tap REC
+wait 60
+said TRACK 1: ADDED TO THE HOLD
+expect frozen 1
 key 11 up
 wait 400
 expect voices0 3
@@ -414,9 +429,9 @@ wait 300
 said TRACK 1 LET GO
 expect voices0 0
 
-# ---- the lead as it starts (LEGATO, one note at a time): frozen; a key moves the held note to its note (no new note)
-# and it stays there when the key is let go (up to 0.19 the key took the voice and gave it back); OCT+ leaves it where
-# it is; its own key lets it go
+# ---- the lead as it starts (LEGATO, one note at a time): frozen; a key plays on top of the held note, a note of its
+# own ending with its key, the held one as it was (0.25; 0.20 to 0.24 a key moved the held note to its note; up to 0.19
+# the key took the voice and gave it back); OCT+ leaves it where it is; its own key lets it go
 tap ENV
 wait 30
 expect row 2
@@ -442,29 +457,29 @@ expect tone6000 >-40
 key 9 down
 wait 300
 expect tone6200 >-40
-expect tone6000 <-60
-expect fz_note0_0 62
-expect voices0 1
+expect tone6000 >-40
+expect fz_note0_0 60
+expect voices0 2
 key 9 up
 wait 400
-expect tone6200 >-40
-expect tone6000 <-60
+expect tone6200 <-60
+expect tone6000 >-40
 expect held_n 1
 expect voices0 1
 tap OCT+
 wait 400
-expect tone6200 >-40
-expect fz_note0_0 62
+expect tone6000 >-40
+expect fz_note0_0 60
 expect held_n 1
 tap OCT-
 wait 400
-key 9 down
+key 7 down
 wait 400
 said TRACK 1 LET GO
 expect held_n 0
-expect tone6200 <-60
+expect tone6000 <-60
 expect voices0 0
-key 9 up
+key 7 up
 wait 100
 
 # ---- the arpeggio: a frozen note arpeggiates (its keys held too, not moved); its key again takes it out of the set,
@@ -648,7 +663,7 @@ tap HOME
 wait 30
 
 # ---- leaning on a key bends the frozen notes of its track (PRESSURE as it starts: BEND UP), and they come back when
-# the lean ends (POLY again: the key leant on is held too)
+# the lean ends (POLY again: the key leant on plays on top, not held, 0.25; up to 0.24 it was held too)
 tap ENV
 wait 30
 expect row 0
@@ -672,27 +687,26 @@ wait 900
 key 14 up
 wait 400
 expect tone6000 >-40
-expect held_n 2
+expect held_n 1
 
 # ---- step mode (EDIT held a second): the keys are its steps (a key there is a step, never a frozen note's key); a
 # step tapped takes the frozen notes as they sound (the octave does not move them: up to 0.19 OCT+ moved the held note
 # and the step took it moved)
 tap OCT+
 wait 300
-expect tapn0 2
+expect tapn0 1
 expect tap0_0 60
-expect tap0_1 67
 press EDIT
 wait 1100
 release EDIT
 wait 100
 expect seq 1
-expect held_n 2
+expect held_n 1
 key 7 down
 wait 60
 key 7 up
 wait 100
-expect held_n 2
+expect held_n 1
 expect trig0_4 1
 press EDIT
 wait 1100

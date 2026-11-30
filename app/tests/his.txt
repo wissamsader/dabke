@@ -436,6 +436,10 @@ expect sound 101
 expect kept 2
 expect locks 0
 expect seq 0
+# (0.25: the kept sounds moved after the sequencer's part, their own object gone; the settings' bytes in OBJ_LIVE)
+expect stored_kept -1
+expect stored_seq 1936
+expect stored_live 3384
 tap PLAY
 wait 1500
 expect running 1

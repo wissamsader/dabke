@@ -9,7 +9,9 @@ sends021
 expect eq0 0
 expect eq1 0
 expect eq2 0
-expect size_settings 3772
+# (the settings record, 0.25: DKBA, 3840 bytes, each track's arpeggio after the one logic's block; 0.20 to 0.24's DKB9
+# was 3772)
+expect size_settings 3840
 listen
 tap FX
 wait 50
@@ -161,7 +163,7 @@ hash_keep
 dkb8_record
 reboot
 wait 900
-expect size_settings 3772
+expect size_settings 3840
 expect par63 94
 expect par79 94
 expect par64 100

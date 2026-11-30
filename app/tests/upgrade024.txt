@@ -1,0 +1,98 @@
+# A song as 0.20 to 0.24 kept it (DKB9, 3772 bytes: one arpeggio for every track, no track's MID) loads whole after the
+# update (0.25: DKBA, 3840 bytes, each track its own arpeggio, each track's MID). The image: 0.24's simulator, track 3
+# picked, its ARP on with LATCH, ORDER DOWN, SPEED 8THS, LENGTH 18, saved (app/tests/dkb9-0.24.bin). Track 3's own
+# arpeggio is that one, on, as it was; every other track's has its settings and is off; every track's MID is flat;
+# nothing is written until something changes; then the song is DKBA, the same after a power-off. From the repository's
+# root:
+#   app/build/host/dabke_host app/tests/upgrade024.txt OUTDIR
+# (tarpT: track T+1's arpeggio on; ta_T_K: its setting K, 0 ORDER, 1 SPEED, 3 LENGTH, 7 LATCH; tarp_nT: the notes in its
+# set; tarp_lat: the tracks whose arpeggio plays on latched, a bit each; par103 + T: track T+1's MID)
+flash_load app/tests/dkb9-0.24.bin
+reboot
+wait 900
+expect dirty 0
+# (the move into the pool, app.h: the settings' bytes in OBJ_LIVE as 0.24 kept them, DKB9's 3772; written as DKBA once
+# something changes)
+expect stored_live 3772
+expect store_hold 0
+expect jam_used 0
+expect track 3
+expect arp 1
+expect tarp2 1
+expect tarp0 0
+expect tarp1 0
+expect tarp3 0
+expect ta_2_0 1
+expect ta_2_1 1
+expect ta_2_3 18
+expect ta_2_7 1
+expect ta_0_0 1
+expect ta_0_1 1
+expect ta_0_3 18
+expect ta_0_7 1
+expect ta_5_0 1
+expect ch27 1
+expect ch38 1
+expect par46 18
+expect par103 0
+expect par104 0
+expect par110 0
+expect tmid0 0
+# its arpeggio plays as it was, on track 3: C and E let go, latched: it plays on, the higher first (DOWN)
+listen
+key 7 down
+key 11 down
+wait 200
+key 7 up
+key 11 up
+wait 900
+expect tarp_n2 2
+expect tarp_lat 4
+expect arp_first0 64
+expect arp_first1 60
+# track 1 picked: its own arpeggio is off (ARP dark), a key plays plain; track 3's plays on
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+expect arp 0
+key 14 down
+wait 300
+expect tarp_n0 0
+expect voices0 >0
+key 14 up
+wait 300
+expect tarp_n2 2
+# a change: the song kept as DKBA, each track's arpeggio with it; after a power-off the same
+tap ARP
+wait 60
+expect tarp0 1
+tap ARP
+wait 60
+expect tarp0 0
+press SEL
+tapkey w2
+release SEL
+wait 60
+tap ARP
+wait 60
+expect tarp2 0
+tap ARP
+wait 60
+expect tarp2 1
+expect tarp_n2 0
+wait 5000
+expect dirty 0
+expect stored_live 3840
+reboot
+wait 900
+expect track 3
+expect tarp2 1
+expect tarp0 0
+expect ta_2_0 1
+expect ta_2_3 18
+expect ta_2_7 1
+expect ta_0_0 1
+expect arp 1
+expect par103 0

@@ -87,6 +87,10 @@ enum {
                                                          * the owner, 11-25: "I told you each track should have its own
                                                          * FX"). Its LOW, HIGH and DRIVE, then its filter */
     P_HIGHEQ, P_HIGHEQ_LAST = P_HIGHEQ + DAB_NPART - 1,
+    P_MIDEQ, P_MIDEQ_LAST = P_MIDEQ + DAB_NPART - 1,    /* (0.25) each part's MID, -1 .. 1: a wide bell at 1 kHz as the
+                                                         * MASTER EQ's middle, 12 dB less .. 12 dB more; after its LOW,
+                                                         * before its HIGH. Its places in the settings held 0 before
+                                                         * (they were choices'): a song from before has it flat */
     /* choices, as whole numbers */
     P_MODEL, P_PLAY, P_DOUBLE,                          /* MD_*; 0 legato, 1 mono, 2 poly; 0 off, 1 octave down, 2 up */
     P_ORNAMENT, P_TRILLTO, P_PICKING,                   /* ORN_*; 0 the scale's next note, 1 a half step, 2 a quarter tone; 0 single, 1 tremolo */
@@ -115,7 +119,7 @@ enum { ORN_OFF, ORN_MORDENT, ORN_TURN, ORN_SCOOP, ORN_TRILL, ORN_SHAKE, ORN_AUTO
  * are the first DAB_NLK (up to the tracks' DRIVE and HIGH, 0.23; up to 0.22 their reverb sends). One word each: the
  * step (0..127), the track, the knob, its value in the knob's own steps (-64..447), the take it was recorded in (0: made
  * by hand) */
-#define DAB_NLK (P_HIGHEQ_LAST + 1)
+#define DAB_NLK (P_MIDEQ_LAST + 1)               /* (0.25: each track's MID too) */
 #define DAB_LK(trk, step, id, val, take) (0x80000000u | (uint32_t)((take) & 31) << 26 | (uint32_t)(((val) + 64) & 511) << 17 | \
                                           (uint32_t)((id) & 127) << 10 | (uint32_t)((trk) & 7) << 7 | (uint32_t)((step) & 127))
 #define DAB_LK_STEP(l) ((int)((l) & 127u))
@@ -143,6 +147,9 @@ enum { ORN_OFF, ORN_MORDENT, ORN_TURN, ORN_SCOOP, ORN_TRILL, ORN_SHAKE, ORN_AUTO
 enum { ARP_UP, ARP_DOWN, ARP_UPDOWN, ARP_DOWNUP, ARP_PLAYED, ARP_ANY, ARP_CHORD, ARP_INOUT, ARP_THUMB, ARP_NORDER };
 enum { ARPO_1, ARPO_2UP, ARPO_3UP, ARPO_4UP, ARPO_2DOWN, ARPO_3DOWN, ARPO_BOTH, ARPO_N };
 #define DAB_ARP_NPAT 8
+/* (0.25) each track its own arpeggio (dabke_arp): on, its settings, PLAY's stop and return */
+enum { DAB_ARPX_ON, DAB_ARPX_MODE, DAB_ARPX_RATE, DAB_ARPX_OCT, DAB_ARPX_GATE, DAB_ARPX_PAT, DAB_ARPX_REP, DAB_ARPX_SWING,
+       DAB_ARPX_LATCH, DAB_ARPX_STOP, DAB_ARPX_KEEP };
 #define DAB_ARP_PATTERNS {"xxxxxxxx", "X..X..X.", "Xx.xX.x.", "Xx.XX.x.", "X.xxX.xx", ".x.x.x.x", "xx.xx.x.", "XxxXxxXx"}
 
 void dabke_init(void);                                  /* once, before any sound */
@@ -169,6 +176,12 @@ int dabke_family_size(int family);                      /* the sounds a family h
 int dabke_sound_drums(int family);                      /* a drum family's drums (a track's lanes play them in turn) */
 int dabke_sound_drum(int family, int lane);             /* the drum (D_*) a lane of that family's plays */
 void dabke_par(int id, float v);
+void dabke_arp(int track, int what, float v);           /* (0.25) a track's own arpeggio (DAB_ARPX_*): ON 0/1, MODE
+                                                         * ARP_*, RATE notes a beat, OCT ARPO_*, GATE 0..1 (1: into the
+                                                         * next note), PAT, REP 1..4, SWING (below 0: the rhythm's), LATCH
+                                                         * 0/1, STOP 1: PLAY's stop (its set kept, silent), 0: it plays
+                                                         * again; KEEP: a note into the set kept (a jam loaded). Each track's plays its own keys, latched it plays on
+                                                         * while another track is picked (the P_ARP* are no longer read) */
 void dabke_tpar(int track, int id, float v);            /* a knob or choice of track's own lead sound (above), DAB_PLAIN */
 void dabke_press_debug(int32_t o[4]);                   /* (the readout: the pressure 0..127, its bend in cents, its tracks, PRESSURE) */
 void dabke_pressure(int tracks, float v);                /* the keys' pressure 0..1 and the tracks leant on (a bit each):
@@ -233,11 +246,12 @@ void dabke_mute(int mask);              /* the tracks muted, a bit each (the pan
 /* ---- the one logic (fm1-organ/LOGIC.md version 2, as RAGA MEOW): freezing, the loops' own stop and clear, the MIXER's
  * effects out, the MASTER EQ, the MIDImix's master ---- */
 void dabke_freeze(int track, int on);   /* REC: the track frozen: the notes of its keys down now sound on without the
-                                         * keys (on 0: its held notes let go). On a frozen track a key of a one-note
-                                         * sound (LEGATO, MONO: the left hand's and the bass line's too, 0.23) moves the
-                                         * held note there (no new attack, held still); a POLY sound's keys are held
-                                         * too; the key of a held note again lets that note go (the last one: the track
-                                         * no longer frozen) */
+                                         * keys (on 0: its held notes let go); frozen already, the keys down now are
+                                         * added to what it holds (0.25). On a frozen track any other key plays on top of
+                                         * the hold, as played, ending with its key (0.25, as COMBO 0.26; up to 0.24 a
+                                         * one-note sound's key moved the held note there, a POLY sound's was held too);
+                                         * its arpeggio on, a plain note, not into its set; the key of a held note again
+                                         * lets that note go (the last one: the track no longer frozen) */
 void dabke_loop_off(int track, int off);   /* SEQ: the track's loop (a drum sound: its own steps) stopped, kept (off 1);
                                          * playing again (0), from the next bar */
 void dabke_track_clear(int track);      /* SEQ held: the track's loop gone, every take (a drum sound: its own steps, the
@@ -255,6 +269,10 @@ enum { DAB_RVB_ROOM, DAB_RVB_HALL, DAB_RVB_TEMPLE, DAB_NRVB };   /* the reverb's
 void dabke_reverb(int type, float size, float damp, int pre_ms);   /* the reverb (0.23, RAGA MEOW's): its kind
                                          * (DAB_RVB_*), SIZE 0..1, DAMP 0..1, PRE 0..90 ms; its REVERB MIX is P_REVERB */
 void dabke_master(float level);         /* the MIDImix's master fader: the whole level, 0..1, gliding */
+void dabke_cores(int two);              /* (0.25) the second core runs (app_init: plat_cpu2_set's answer): the notes split
+                                         * between the two; 0: all on the first, as up to 0.24 */
+int dabke_cpu2_quit(void);              /* 1: the engine gave the second core up this start (a doubt: one core from then) */
+void dabke_cpu2_said(uint32_t *jobs, uint32_t *here, uint32_t *trips);   /* (its jobs done there, here, its doubts) */
 #ifdef PLAT_HOST
 int dabke_host_voices(int track);
 int dabke_host_cpu(int scale_pct);      /* (the tests: the render's measured time as if this % of it; the cap now) */
@@ -267,9 +285,13 @@ int dabke_host_lock_sums(void);
 int dabke_host_dsound(int drum);
 int dabke_host_orn(void);
 int dabke_host_vfam(int track);
-int dabke_host_ins(int track, int what);   /* (track's HIGH as it sounds now, its gain less 1 (0), its DRIVE (1); x 1000) */
+int dabke_host_ins(int track, int what);   /* (track's HIGH as it sounds now, its gain less 1 (0), its DRIVE (1), its MID
+                                         * in dB (2, 0.25); x 1000) */
 int dabke_host_maqam(int what);       /* (the maqamat: 0 lines it cannot read, 1 those not as 0.17 had them, 2 how many) */
 int dabke_host_maqam_try(const char *notes, int *root, int *scale, int *flat);
+void dabke_host_c2(int what);           /* (the next job of the second core: 1 a guard word read wrong, 2 its argument read
+                                         * wrong, 3 a number that is no number in what it made, 4 dropped by the platform;
+                                         * -1: the second core trusted again, as after a power-off) */
 #endif
 void dabke_hold(int press);             /* HOLD pressed (1): the notes of the keys down now sound on after they are let
                                          * go (the lead's, the left hand's, the bass line's), instead of those held
@@ -321,11 +343,19 @@ typedef struct {
     uint8_t hold, held_n;               /* HOLD keeps notes sounding; how many */
     uint32_t hold_ver;                  /* a HOLD press done */
     uint32_t hold_letgo;                /* held notes let go by a note of theirs again from MIDI (not the panel's keys) */
-    uint8_t arp_n, arp_step;            /* the arpeggio: the notes in its set; its pattern's step now */
+    uint8_t arp_n, arp_step;            /* the arpeggio that played last (arp_trk's): the notes in its set; its pattern's
+                                         * step now */
     uint8_t arp_last;                   /* the last note it played */
-    uint32_t arp_plays;                 /* notes it has played */
-    uint16_t arp_count;                 /* notes it has played since this set began */
+    uint32_t arp_plays;                 /* notes the arpeggios have played */
+    uint16_t arp_count;                 /* notes it has played since its set began */
     uint8_t arp_first[16];              /* and the first sixteen of them */
+    uint8_t tarp_n[DAB_NTRK], tarp_set[DAB_NTRK][16];   /* (0.25) each track's arpeggio: its set's notes, as played (none:
+                                         * those PLAY's stop keeps) */
+    uint8_t tarp_kn[DAB_NTRK];          /* the notes PLAY's stop (or a jam) keeps of it */
+    uint8_t tarp_step[DAB_NTRK];        /* its pattern's step now */
+    uint16_t tarp_count[DAB_NTRK];      /* the notes it has played */
+    uint8_t tarp_lat, tarp_kept;        /* the tracks whose arpeggio plays on latched (no key of it down), whose set PLAY's
+                                         * stop keeps, a bit each */
     float level, lead;                  /* how loud the output and the lead are now, 0..1 */
     float music;                        /* how loud the output is without the tape's HISS, 0..1 (the save waits for
                                          * it to be silent: 0.22) */
@@ -340,9 +370,16 @@ typedef struct {
     uint8_t fz_n[DAB_NTRK], fz_note[DAB_NTRK][4];   /* each track's held notes (four at most; the left keys' with track
                                          * 1's), for PLAY to bring back */
     uint8_t loop_off;                   /* the tracks whose loop (or own steps) SEQ stopped, a bit each */
-    uint8_t arp_trk, arp_set[16];       /* the arpeggio's track and its set's notes (arp_n of them), for PLAY to bring a
-                                         * latched one back */
+    uint8_t arp_trk;                    /* the track whose arpeggio played last (or began a set) */
     float tlevel[DAB_NTRK];             /* how loud each track is now (after its level), 0..1: the MIXER's live bars */
+    uint8_t cores;                      /* (0.25) the notes made on 1 or 2 cores now */
+    uint16_t cost, cost1, cost2;        /* the render's cost in units as planned (on two cores: the core with more to do);
+                                         * the first core's share on two (the effects, the mix and its notes); the
+                                         * second's job */
+    uint16_t budget;                    /* (0.25) the units a render may cost (three quarters of its time), the guard's */
+    uint8_t load;                       /* (0.25) the processor's load as the platform reads it, percent */
+    uint8_t load2, wait1;               /* (0.25) the second core's busy time, the first's wait for it at the join: % of a
+                                         * render's time, measured, smoothed over some 16 renders (COMBO 0.31's) */
 } dabke_status_t;
 const dabke_status_t *dabke_status(void);
 const int16_t *dabke_scope(void);                       /* the last DAB_SCOPE samples of the output, +-32767 full scale */

@@ -20,4 +20,25 @@ for t in app/tests/*.txt; do
         fail=1
     fi
 done
+# (0.25) the move of the saves into the pool, on the FM-1's own storage.c (app/tests/store_check.c)
+BASE=base
+[ -f "$BASE/device/storage.c" ] || BASE=../fm1-organ/fm1-base
+if cc -O2 -std=c99 -w -I "$BASE/include" -I "$BASE" -I app -o "$OUT/store_check" app/tests/store_check.c &&
+   "$OUT/store_check" > "$OUT/store_check.log" 2>&1; then
+    echo "ok    store_check  ($(grep -c ' ok$' "$OUT/store_check.log") checks)"
+else
+    echo "FAIL  store_check  (see $OUT/store_check.log)"
+    fail=1
+fi
+# (0.25) the notes on two cores, the second core never trusted when it should not be (app/tests/cores_check.c), and the
+# shed order (app/tests/shed_check.c): dabke.c included whole in each
+for c in cores_check shed_check; do
+    if cc -O1 -std=c99 -w -DPLAT_HOST -I app -I "$BASE/include" -o "$OUT/$c" "app/tests/$c.c" -lm &&
+       "$OUT/$c" > "$OUT/$c.log" 2>&1; then
+        echo "ok    $c  ($(grep -c ' ok$' "$OUT/$c.log") checks)"
+    else
+        echo "FAIL  $c  (see $OUT/$c.log)"
+        fail=1
+    fi
+done
 exit $fail

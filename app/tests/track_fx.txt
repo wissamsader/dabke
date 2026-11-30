@@ -1,7 +1,8 @@
 # Each track its own effects on the EFFECTS page's track rows, as RAGA MEOW's (0.23; the owner, 11-25: "I select track
 # one, I change the drive, the chorus, I select track two, I still have the same. I told you each track should have its
 # own FX"; "it should be the same like RAGA MEOW, RAGA MEOW already has it"). TRACK n SENDS: DELAY SEND, REVERB SEND,
-# CHORUS, DRIVE; TRACK n TONE: LOW, HIGH, CUTOFF, LEVEL; every knob on them the picked track's own. DRIVE (new, RAGA
+# CHORUS, DRIVE; TRACK n TONE: LOW, MID, HIGH, CUTOFF (0.25; up to 0.24 LOW, HIGH, CUTOFF, LEVEL); every knob on them the
+# picked track's own. DRIVE (new, RAGA
 # MEOW's track drive: what is under 6 kHz into a soft clip, as loud out as in) and HIGH (new, a shelf over 3 kHz) start
 # at 0 and act on that track alone, before its CUTOFF, its level and its sends; the song's rows (ALL TRACKS) are as they
 # were, their DRIVE and CHORUS too. FX held a second puts the row shown back for that track only; the MIXER's FX takes
@@ -148,7 +149,7 @@ expect level1000 <920
 key w7 up
 key w11 up
 wait 1500
-# ---- its HIGH (TONE, K2): a shelf over 3 kHz, its own. Up, F4's twentieth harmonic (7 kHz) is louder; down,
+# ---- its HIGH (TONE, K3; up to 0.24 K2): a shelf over 3 kHz, its own. Up, F4's twentieth harmonic (7 kHz) is louder; down,
 # quieter; F4 itself as it was. The engine: the shelf's gain at its knob (2.2: 10 dB more, -0.95: 26 dB less)
 turn K4 -50
 wait 60
@@ -163,8 +164,8 @@ turn SELECT 1
 wait 60
 expect row 1
 where
-said TRACK 1 TONE: LOW FLAT, HIGH FLAT, CUTOFF OPEN, LEVEL 80.
-turn K2 25
+said TRACK 1 TONE: LOW FLAT, MID FLAT, HIGH FLAT, CUTOFF OPEN.
+turn K3 25
 wait 60
 said TRACK 1: HIGH MORE 100
 expect par95 50
@@ -176,7 +177,7 @@ expect tone11686 >-66
 expect tone6500 >-32
 key w7 up
 wait 1500
-turn K2 -50
+turn K3 -50
 wait 60
 said TRACK 1: HIGH LESS 100
 wait 100
@@ -191,7 +192,7 @@ wait 1500
 expect thigh1 0
 expect par96 0
 # ---- the MIXER's FX: track 1's effects out, its DRIVE and HIGH with its sends (each kept as set); in again, back
-turn K2 30
+turn K3 30
 wait 60
 said TRACK 1: HIGH MORE 20
 turn SELECT -1
@@ -309,14 +310,14 @@ wait 60
 said BACKGROUND LOW LESS 20
 expect par59 -10
 expect par62 -10
-turn K2 5
+turn K3 5
 wait 60
 said BACKGROUND HIGH MORE 20
 expect par99 10
 expect par102 10
 expect par95 10
 where
-said BACKGROUND TONE: LOW LESS 20, HIGH MORE 20, KIT TONE 100, DRUMS 80.
+said BACKGROUND TONE: LOW LESS 20, MID FLAT, HIGH MORE 20, KIT TONE 100.
 # FX held a second: the background's TONE back to its starts, the drum tracks' LOW and HIGH flat
 press FX
 wait 1100

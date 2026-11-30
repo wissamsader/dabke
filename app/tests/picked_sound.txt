@@ -17,7 +17,7 @@
 # (sndpT_ID: knob ID of track T+1's own sound, in its steps; sndcT_C: its choice C; sndnT: its name; esndT_ID: knob or
 # choice ID of it as the engine has it, x 1000; eparID: the whole instrument's (track 1's) as the engine has it, x
 # 1000; lockT_S_ID: the lock on track T+1's step S of knob ID. Knobs: 6 TONE, 13 GLIDE, 15 VIB DEPTH, 30 TRANSPOSE;
-# choices: 0 INSTRUMENT, 1 PLAY, 7 the drone's SOUND; the engine's 104 PLAY; up to 0.22 88)
+# choices: 0 INSTRUMENT, 1 PLAY, 7 the drone's SOUND; the engine's 112 PLAY; 0.23 and 0.24 104, up to 0.22 88)
 wait 900
 listen
 expect track 1
@@ -49,10 +49,10 @@ shot sound-track3.png
 turn K2 -1
 wait 30
 expect sndc2_1 1
-expect esnd2_104 1000
+expect esnd2_112 1000
 expect sndc0_1 0
-expect esnd0_104 0
-expect epar104 0
+expect esnd0_112 0
+expect epar112 0
 turn K2 1
 wait 30
 expect sndc2_1 2
@@ -414,19 +414,15 @@ expect tfam0 0
 expect tidx0 0
 expect sndn0 0
 
-# ---- KEEP THE SOUND with track 3 picked keeps a lead sound as before: track 1's, named MY SOUND 1 there
+# ---- a MY SOUND kept with track 3 picked keeps a lead sound as before: track 1's, named MY SOUND 1 there (mysound:
+# as 0.24's KEEP THE SOUND kept it; 0.25's SAVE keeps the jam)
 press SEL
 tapkey w2
 release SEL
 wait 30
 expect track 3
-tap SAVE
+mysound 0
 wait 30
-expect save 1
-expect slot 0
-tap SAVE
-wait 30
-expect save 0
 expect kept 1
 expect sndn0 100
 expect sndn2 0

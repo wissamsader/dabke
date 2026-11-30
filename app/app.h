@@ -13,14 +13,44 @@
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
 
 /* the store: the settings (what is set now), the panel calibration (the platform's) and the kept sounds, and their
- * flash offsets (two 4 KiB sectors each). The same places as COMBO's: its records there are not read (another magic) */
-enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_KEPT, OBJ_SEQ, OBJ_NOBJ };
-/* DABKE's settings and kept sounds have sectors of their own (0x9B000, 0x99000: two each), not COMBO's (0xFC000,
+ * flash offsets (two 4 KiB sectors each). The same places as COMBO's: its records there are not read (another magic).
+ * DABKE's settings and kept sounds have sectors of their own (0x9B000, 0x99000: two each), not COMBO's (0xFC000,
  * 0x97000), so the owner can switch between the two firmwares and each finds what it saved. The panel's calibration
  * (0xDC000) is the platform's and the same for both. The sequencer's part (each track's length, its steps past the
  * first bar, the locks) has the next two sectors after the settings (0x9D000), a new object: the first three are where
- * and what they were */
-#define APP_STORE_MAP {0x9B000u, 0xDC000u, 0x99000u, 0x9D000u}
+ * and what they were.
+ * (0.25) KEEP THE JAM (one-feel-plan-1201.md B1, B3): DABKE's six sectors 0x99000 .. 0x9EFFF, and no other, are one
+ * pool (storage.c APP_STORE_POOL: a sector a copy, the objects sharing them) instead of three A/B pairs: the session
+ * as it plays (OBJ_LIVE, the settings; OBJ_SEQ, the sequencer's part with the kept sounds after it), L (OBJ_LAST, the
+ * jam before the last load or NEW) and two places (OBJ_JAM0, OBJ_JAM1), each jam packed into one object; five copies
+ * at most, one sector always free for the next save (no copy is ever written over). A whole jam unpacked is some 5 KB:
+ * more places than two would need sectors DABKE does not have. The move from the pairs (app.c store_move, at the first
+ * start of 0.25): the settings (OBJ_SETTINGS, type 0, outside the pool's numbers: the OBJ_PANEL between) into OBJ_LIVE,
+ * the kept sounds (OBJ_KEPT) after the sequencer's part, OBJ_KEPT then dropped. The map's offsets of the pooled objects
+ * are the simulator's only (its flash image); the FM-1 keeps them in the pool */
+enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_KEPT, OBJ_SEQ, OBJ_LIVE, OBJ_LAST, OBJ_JAM0, OBJ_JAM1, OBJ_NOBJ };
+#define APP_STORE_MAP {0x9B000u, 0xDC000u, 0x99000u, 0x9D000u, 0xA1000u, 0xA3000u, 0xA5000u, 0xA7000u}
+#define APP_STORE_POOL
+#define APP_STORE_POOL_BASE 0x99000u     /* (DABKE's six sectors, 0x99000 .. 0x9EFFF) */
+#define APP_STORE_POOL_N 6u
+#define APP_STORE_POOL_OLD 6u            /* (its three pairs were these six sectors: their copies are pool copies as they are) */
+#define APP_STORE_POOL_OBJ0 OBJ_KEPT     /* OBJ_KEPT .. OBJ_JAM1 */
+#define APP_STORE_POOL_OBJN 6u
+#define DAB_NJAM 2                       /* KEEP THE JAM's places (the pool's room: five copies, three of them the session's
+                                          * two and L) */
+
+/* backup and restore over USB (fm1.toml backup = true; base/tools/fm1_backup.py --magic DKBK, one-feel-plan-1201.md
+ * B7, as DRIFT has it): the session, L and the places (not the panel's calibration: the unit's) */
+#define APP_BACKUP_OBJS {OBJ_LIVE, OBJ_SEQ, OBJ_LAST, OBJ_JAM0, OBJ_JAM1}
+#define APP_BACKUP_MAGIC 0x4B424B44u     /* "DKBK" */
+#define APP_BACKUP_VERSION 1u
+#define APP_BACKUP_WHAT "REPLACES ALL JAMS"
+#define APP_BACKUP_BUF jam_buf
+extern uint8_t jam_buf[];
+int app_backup_playing(void);
+void app_backup_flush(void);
+void app_backup_hold(int on);
+void app_backup_restored(void);
 
 /* velocity and pressure from the keys (fm1-base lib/touch): KEY TOUCH is the velocity, PRESSURE the pressure: the keys are sensed for either */
 #define APP_TOUCH

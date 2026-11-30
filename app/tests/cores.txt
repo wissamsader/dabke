@@ -1,0 +1,88 @@
+# The second core (0.25, fm1-organ/docs/one-feel-plan-1201.md B6, as COMBO 0.24 to 0.33 and DRIFT): the notes split
+# between the FM-1's two cores each block (the second's code in RAM); its work checked (guard words, the job's argument
+# with its own sum and the notes again apart, every index it reads bounded, what it made numbers). At any doubt its notes
+# are made on the first core or checked, never all cut, and the FM-1 goes on one core until it is switched off. The
+# render's cost in this scene (the rhythm, the effects as at a start, six notes): 417 units on one core; on two 351
+# (the effects and the mix 261, then the longer of the two cores' notes: the second's job, 90).
+# From the repository's root:
+#   app/build/host/dabke_host app/tests/cores.txt OUTDIR
+# (cores: the notes on 1 or 2 cores now; c2jobs: the second core's jobs; c2trips: its doubts; c2quit: given up this
+# start; cost: the render's units as planned (on two cores the core with more to do); cost1: the first core's share on
+# two (the effects, the mix and its notes); cost2: the second's job; c2bad N: the next job 1 reads a guard word wrong, 2 its argument wrong, 3 makes a
+# number that is no number, 4 is dropped by the platform; cores N: one core or two, the second trusted again, as after a
+# power-off)
+wait 900
+listen
+expect cores 2
+# ---- the rhythm, six keys held on track 1 (POLY): the second core makes some of them every block
+tap ENV
+wait 30
+turn K2 2
+wait 30
+expect ch1 2
+tap HOME
+wait 30
+tap PLAY
+wait 100
+key 0 down
+key 2 down
+key 4 down
+key 5 down
+key 7 down
+key 9 down
+wait 200
+expect voices_all 6
+expect cores 2
+expect c2jobs >100
+expect c2trips 0
+expect cost 351
+expect cost1 339
+expect cost2 90
+expect late 0
+# ---- a guard word read wrong: given up, one core from then; no note cut
+c2bad 1
+wait 30
+expect c2quit 1
+expect cores 1
+expect c2trips 1
+expect voices_all 6
+expect cost 417
+expect cost2 0
+# ---- the job's argument read wrong (nothing made): its notes made on the first core, one core
+cores 2
+wait 30
+expect cores 2
+c2bad 2
+wait 30
+expect c2quit 1
+expect voices_all 6
+# ---- a number that is no number in what it made: that line silent for a block, the notes checked, one core
+cores 2
+wait 30
+c2bad 3
+wait 30
+expect c2quit 1
+expect voices_all 6
+# ---- a job the platform dropped: made on the first core, one core
+cores 2
+wait 30
+c2bad 4
+wait 30
+expect c2quit 1
+expect voices_all 6
+expect c2trips 4
+expect late 0
+# ---- one core: no job handed over any more
+expect c2jobs >100
+wait 500
+expect cores 1
+expect voices_all 6
+key 0 up
+key 2 up
+key 4 up
+key 5 up
+key 7 up
+key 9 up
+tap PLAY
+wait 200
+expect running 0

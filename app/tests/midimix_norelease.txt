@@ -1,0 +1,98 @@
+# The MIDImix without its buttons' letting go (0.25, one-feel-plan-1201.md A: "do not depend on the MIDImix sending
+# button releases", not verified on his unit): only note ons from it, never a note off or a note on at velocity 0.
+# SOLO steps the knobs' layer on each press; SOLO and a MUTE (its note + 1) solos that track and puts the layer back
+# where it was before that press; a REC ARM held (no letting go ever comes) is a tap: its track frozen at once, never
+# cleared, however long; the same REC ARM again lets it go. Once a letting go is seen (any button's), a REC ARM held a
+# second clears its track. From the repository's root:
+#   app/build/host/dabke_host app/tests/midimix_norelease.txt OUTDIR
+# (mix_layer: 0 SOUND, 1 SENDS, 2 EQ; solo: the SOLOs, a bit a track; loopN: track N's loop, 0 empty)
+wait 900
+listen
+expect mix_layer 0
+# ---- SOLO pressed (no release ever): the layer steps at once, each press
+midi 90 1B 7F
+wait 60
+expect mix_layer 1
+said KNOBS: SENDS DELAY, REVERB, CHORUS
+midi 90 1B 7F
+wait 60
+expect mix_layer 2
+midi 90 1B 7F
+wait 60
+expect mix_layer 0
+# SOLO pressed and MUTE 4 with it (note 11): track 4 soloed, the layer back to SOUND
+midi 90 1B 7F
+wait 30
+expect mix_layer 1
+midi 90 0B 7F
+wait 100
+expect solo 8
+expect mix_layer 0
+said TRACK 4: SOLO ON
+# again (SOLO pressed, MUTE 4): every track back, the layer SOUND still
+midi 90 1B 7F
+midi 90 0B 7F
+wait 100
+expect solo 0
+expect mix_layer 0
+said TRACK 4: SOLO OFF, ALL BACK
+# ---- a loop on track 3 (the left hand), the lead picked again; REC ARM 3 (note 9) held with no letting go: a tap,
+# frozen at once; two seconds on: its loop as it was, still frozen (no clear: no letting go has been seen)
+press SEL
+tapkey w2
+release SEL
+wait 60
+tap PLAY
+wait 20
+tap SEQ
+wait 90
+key 7 down
+wait 80
+key 7 up
+wait 134
+key 9 down
+wait 80
+key 9 up
+wait 10
+tap SEQ
+wait 60
+expect trk_n2 2
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+midi 90 09 7F
+wait 100
+expect frozen 4
+said TRACK 3 FROZEN
+wait 2000
+expect frozen 4
+expect trk_n2 2
+expect loop2 2
+unsaid CLEARED
+# the same REC ARM again: let go, the loop as it was
+midi 90 09 7F
+wait 100
+expect frozen 0
+expect trk_n2 2
+# ---- a letting go seen (BANK RIGHT's, note 26: its press and its release; the left hand's sound on, then back): from
+# now a REC ARM held a second clears its track
+midi 90 1A 7F
+midi 80 1A 7F
+wait 100
+midi 90 19 7F
+midi 80 19 7F
+wait 100
+midi 90 09 7F
+wait 100
+expect frozen 4
+wait 1000
+expect trk_n2 0
+expect frozen 0
+said TRACK 3 LOOP CLEARED
+midi 80 09 7F
+wait 100
+tap PLAY
+wait 100
+expect running 0

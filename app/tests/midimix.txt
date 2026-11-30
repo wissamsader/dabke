@@ -4,10 +4,12 @@
 # knob its CHORUS (0.21: a note sound's, a drum sound has none; up to 0.20 its SPACE, its delay and reverb sends
 # together), MUTE it off and on, REC ARM freezes it or lets it go (as REC). Nothing on a strip picks its track: it
 # moves its own strip's track whatever the keys play, and the screen says what moved, once it is plain that one control
-# moved alone ("TRACK 6: LEVEL 70"), without changing the page. SOLO tapped: the knobs' EFFECTS layer (top the DELAY
-# MIX, middle the DELAY TIME, bottom the REVERB MIX: the song's, the same from any strip, each all the way to 100,
-# 0.24; BANK LEFT and RIGHT lit), again: back. BANK LEFT and RIGHT: the picked track's sound before and after. The
-# master fader: the whole level, live, never kept. No light blinks: each shows what its label says. In step mode a
+# moved alone ("TRACK 6: LEVEL 70"), without changing the page. SOLO tapped steps the knobs through three layers (0.25,
+# one-feel-plan-1201.md A), each strip its own track's: SOUND (as above), SENDS (BANK LEFT lit: top its DELAY SEND,
+# middle its REVERB SEND, bottom its CHORUS), EQ (BANK RIGHT lit: top its HIGH, middle its MID, bottom its LOW), back
+# to SOUND (0.24 had one other layer, EFFECTS: the song's DELAY MIX, TIME and REVERB MIX from any strip). BANK LEFT and
+# RIGHT: the sound of the track whose strip was touched last, or of the picked track picked after it, before and after.
+# The master fader: the whole level, live, never kept. No light blinks: each shows what its label says. In step mode a
 # strip's knob moved with a step held is locked on that step (the CHORUS cannot be: said); a knob of the recording
 # track (SEQ) is kept as locks on the steps the recording passes. (Up to 0.19: top knob the effect, bottom the pitch,
 # SOLO was HOLD, REC ARM recorded and picked its track, BANK the rhythms, both together cleared the top sound, the
@@ -1176,50 +1178,337 @@ expect frozen 0
 said TRACK 5: A DRUM SOUND HOLDS NO NOTE
 expect_no_out USB 90 0F 7F
 
-# SOLO (note 27) tapped: the knobs' EFFECTS layer (0.24, as DRIFT's; the owner, 11-29: "delay mix and reverb mix as
-# well"): top the DELAY MIX, middle the DELAY TIME, bottom the REVERB MIX, the song's, each all the way and the same
-# whichever strip turns it, no track's send moving (the sends stay on the EFFECTS page's SENDS row; up to 0.23 the top
-# and bottom knobs were the strip's track's DELAY SEND and REVERB SEND); the faders their LEVEL still. BANK LEFT and
-# RIGHT lit while on it (SOLO itself never lit); tapped again: back, the BANK lights dark (0.19: SOLO was HOLD)
+# SOLO (note 27) tapped: the knobs' SENDS layer (0.25; 0.24 had the song's DELAY MIX, TIME and REVERB MIX there, from
+# any strip, which stay on the EFFECTS page): each strip's top knob its own track's DELAY SEND, its middle its REVERB
+# SEND, its bottom its CHORUS (a drum sound's: none, said); the faders their LEVEL still. BANK LEFT lit while on it,
+# BANK RIGHT dark (SOLO itself never lit); the song's DELAY MIX and REVERB MIX as they were
 out
 midi 90 1B 7F
 midi 80 1B 7F
 wait 100
-expect mix_fx 1
-said KNOBS: EFFECTS DELAY MIX, TIME, REVERB MIX
-expect mixleds 196608
+expect mix_layer 1
+said KNOBS: SENDS DELAY, REVERB, CHORUS
+expect mixleds 65536
 expect_out USB 90 19 7F
-expect_out USB 90 1A 7F
+expect_no_out USB 90 1A 7F
 expect_no_out USB 90 1B 7F
-# strip 3's top knob all the way: the DELAY MIX 100, on the screen and in the engine (1.0); every track's DELAY SEND
-# and strip 3's pitch as they were
+# strip 1 (lead): its DELAY SEND, its REVERB SEND, its CHORUS; no other track's
+wait 300
+midi B0 10 7F
+wait 200
+expect par63 100
+said TRACK 1: DELAY SEND 100
+expect epar63 1000
+expect par19 30
+expect par71 0
+expect par64 0
+expect par65 0
+expect par66 0
+expect par67 0
+expect par68 0
+expect par69 0
+expect par70 0
+midi B0 10 00
+wait 30
+expect par63 0
+wait 300
+midi B0 11 7F
+wait 200
+expect par79 100
+said TRACK 1: REVERB SEND 100
+expect par22 0
+expect par47 0
+expect par80 40
+expect par81 40
+expect par82 0
+expect par83 12
+expect par84 12
+expect par85 12
+expect par86 12
+midi B0 11 33
+wait 30
+expect par79 40
+wait 300
+midi B0 12 7F
+wait 200
+expect tchorus0 100
+said TRACK 1: CHORUS 100
+midi B0 12 00
+wait 30
+expect tchorus0 0
+# strip 2 (drone): its DELAY SEND, its REVERB SEND, its CHORUS; no other track's
+wait 300
+midi B0 14 7F
+wait 200
+expect par64 100
+said TRACK 2: DELAY SEND 100
+expect epar64 1000
+expect par19 30
+expect par72 0
+expect par63 0
+expect par65 0
+expect par66 0
+expect par67 0
+expect par68 0
+expect par69 0
+expect par70 0
+midi B0 14 00
+wait 30
+expect par64 0
+wait 300
+midi B0 15 7F
+wait 200
+expect par80 100
+said TRACK 2: REVERB SEND 100
+expect par22 0
+expect par48 0
+expect par79 40
+expect par81 40
+expect par82 0
+expect par83 12
+expect par84 12
+expect par85 12
+expect par86 12
+midi B0 15 33
+wait 30
+expect par80 40
+wait 300
+midi B0 16 7F
+wait 200
+expect tchorus1 100
+said TRACK 2: CHORUS 100
+midi B0 16 00
+wait 30
+expect tchorus1 0
+# strip 3 (left hand): its DELAY SEND, its REVERB SEND, its CHORUS; no other track's
 wait 300
 midi B0 18 7F
 wait 200
-expect par19 100
-said DELAY MIX 100
-expect epar19 1000
+expect par65 100
+said TRACK 3: DELAY SEND 100
+expect epar65 1000
+expect par19 30
 expect par73 0
 expect par63 0
 expect par64 0
-expect par65 0
 expect par66 0
 expect par67 0
 expect par68 0
 expect par69 0
 expect par70 0
-# another strip's top knob (strip 7, CC 54): the same DELAY MIX, down to 0; then strip 1's (CC 16): 30, as it was
+midi B0 18 00
+wait 30
+expect par65 0
 wait 300
-midi B0 36 00
+midi B0 19 7F
 wait 200
-expect par19 0
-said DELAY MIX 0
-expect par77 0
+expect par81 100
+said TRACK 3: REVERB SEND 100
+expect par22 0
+expect par49 0
+expect par79 40
+expect par80 40
+expect par82 0
+expect par83 12
+expect par84 12
+expect par85 12
+expect par86 12
+midi B0 19 33
+wait 30
+expect par81 40
 wait 300
-midi B0 10 26
+midi B0 1A 7F
 wait 200
+expect tchorus2 100
+said TRACK 3: CHORUS 100
+midi B0 1A 00
+wait 30
+expect tchorus2 0
+# strip 4 (bass line): its DELAY SEND, its REVERB SEND, its CHORUS; no other track's
+wait 300
+midi B0 1C 7F
+wait 200
+expect par66 100
+said TRACK 4: DELAY SEND 100
+expect epar66 1000
 expect par19 30
-said DELAY MIX 30
+expect par74 0
+expect par63 0
+expect par64 0
+expect par65 0
+expect par67 0
+expect par68 0
+expect par69 0
+expect par70 0
+midi B0 1C 00
+wait 30
+expect par66 0
+wait 300
+midi B0 1D 7F
+wait 200
+expect par82 100
+said TRACK 4: REVERB SEND 100
+expect par22 0
+expect par50 0
+expect par79 40
+expect par80 40
+expect par81 40
+expect par83 12
+expect par84 12
+expect par85 12
+expect par86 12
+midi B0 1D 00
+wait 30
+expect par82 0
+wait 300
+midi B0 1E 7F
+wait 200
+expect tchorus3 100
+said TRACK 4: CHORUS 100
+midi B0 1E 00
+wait 30
+expect tchorus3 0
+# strip 5 (kick): its DELAY SEND, its REVERB SEND, its CHORUS; no other track's
+wait 300
+midi B0 2E 7F
+wait 200
+expect par67 100
+said TRACK 5: DELAY SEND 100
+expect epar67 1000
+expect par19 30
+expect par75 0
+expect par63 0
+expect par64 0
+expect par65 0
+expect par66 0
+expect par68 0
+expect par69 0
+expect par70 0
+midi B0 2E 00
+wait 30
+expect par67 0
+wait 300
+midi B0 2F 7F
+wait 200
+expect par83 100
+said TRACK 5: REVERB SEND 100
+expect par22 0
+expect par51 0
+expect par79 40
+expect par80 40
+expect par81 40
+expect par82 0
+expect par84 12
+expect par85 12
+expect par86 12
+midi B0 2F 0F
+wait 30
+expect par83 12
+wait 300
+midi B0 30 7F
+wait 200
+expect tchorus4 0
+said TRACK 5: CHORUS ONLY ON A NOTE SOUND
+midi B0 30 00
+wait 30
+expect tchorus4 0
+# strip 6 (darbuka and tabl): its DELAY SEND, its REVERB SEND, its CHORUS; no other track's
+wait 300
+midi B0 32 7F
+wait 200
+expect par68 100
+said TRACK 6: DELAY SEND 100
+expect epar68 1000
+expect par19 30
+expect par76 0
+expect par63 0
+expect par64 0
+expect par65 0
+expect par66 0
+expect par67 0
+expect par69 0
+expect par70 0
+midi B0 32 00
+wait 30
+expect par68 0
+wait 300
+midi B0 33 7F
+wait 200
+expect par84 100
+said TRACK 6: REVERB SEND 100
+expect par22 0
+expect par52 0
+expect par79 40
+expect par80 40
+expect par81 40
+expect par82 0
+expect par83 12
+expect par85 12
+expect par86 12
+midi B0 33 0F
+wait 30
+expect par84 12
+wait 300
+midi B0 34 7F
+wait 200
+expect tchorus5 0
+said TRACK 6: CHORUS ONLY ON A NOTE SOUND
+midi B0 34 00
+wait 30
+expect tchorus5 0
+# strip 7 (claps): its DELAY SEND, its REVERB SEND, its CHORUS; no other track's
+wait 300
+midi B0 36 7F
+wait 200
+expect par69 100
+said TRACK 7: DELAY SEND 100
+expect epar69 1000
+expect par19 30
+expect par77 0
+expect par63 0
+expect par64 0
+expect par65 0
+expect par66 0
+expect par67 0
+expect par68 0
+expect par70 0
+midi B0 36 00
+wait 30
+expect par69 0
+wait 300
+midi B0 37 7F
+wait 200
+expect par85 100
+said TRACK 7: REVERB SEND 100
+expect par22 0
+expect par53 0
+expect par79 40
+expect par80 40
+expect par81 40
+expect par82 0
+expect par83 12
+expect par84 12
+expect par86 12
+midi B0 37 0F
+wait 30
+expect par85 12
+wait 300
+midi B0 38 7F
+wait 200
+expect tchorus6 0
+said TRACK 7: CHORUS ONLY ON A NOTE SOUND
+midi B0 38 00
+wait 30
+expect tchorus6 0
+# strip 8 (riq and sagat): its DELAY SEND, its REVERB SEND, its CHORUS; no other track's
+wait 300
+midi B0 3A 7F
+wait 200
+expect par70 100
+said TRACK 8: DELAY SEND 100
+expect epar70 1000
+expect par19 30
+expect par78 0
 expect par63 0
 expect par64 0
 expect par65 0
@@ -1227,53 +1516,34 @@ expect par66 0
 expect par67 0
 expect par68 0
 expect par69 0
-expect par70 0
-# strip 3's bottom knob all the way: the REVERB MIX 100 (1.0 in the engine), every track's REVERB SEND and strip 3's
-# CHORUS as they were; strip 8's (CC 60): the same REVERB MIX, back to 0, as it was
-wait 300
-midi B0 1A 7F
-wait 200
-expect par22 100
-said REVERB MIX 100
-expect epar22 1000
-expect tchorus2 0
-expect par79 40
-expect par80 40
-expect par81 40
-expect par82 0
-expect par83 12
-expect par84 12
-expect par85 12
-expect par86 12
-wait 300
-midi B0 3C 00
-wait 200
-expect par22 0
-said REVERB MIX 0
-expect par79 40
-expect par80 40
-expect par81 40
-expect par82 0
-expect par83 12
-expect par84 12
-expect par85 12
-expect par86 12
-# the middle knob: the one delay's DELAY TIME, from any strip's middle knob, as before
-wait 300
-midi B0 19 7F
-wait 200
-expect par20 70
-said DELAY TIME 700 MS
-expect par49 0
-wait 300
-midi B0 2F 00
-wait 200
-expect par20 6
-said DELAY TIME 60 MS
-expect par51 0
-midi B0 2F 2F
+midi B0 3A 00
 wait 30
-expect par20 30
+expect par70 0
+wait 300
+midi B0 3B 7F
+wait 200
+expect par86 100
+said TRACK 8: REVERB SEND 100
+expect par22 0
+expect par54 0
+expect par79 40
+expect par80 40
+expect par81 40
+expect par82 0
+expect par83 12
+expect par84 12
+expect par85 12
+midi B0 3B 0F
+wait 30
+expect par86 12
+wait 300
+midi B0 3C 7F
+wait 200
+expect tchorus7 0
+said TRACK 8: CHORUS ONLY ON A NOTE SOUND
+midi B0 3C 00
+wait 30
+expect tchorus7 0
 wait 300
 midi B0 1B 59
 wait 200
@@ -1283,18 +1553,393 @@ midi B0 1B 40
 wait 30
 expect par1 50
 expect track 1
-expect mix_fx 1
+expect mix_layer 1
+
+# SOLO tapped again: the EQ layer (0.25): each strip's top knob its own track's HIGH, its middle its MID (new: a wide
+# bell at 1 kHz, 12 dB less to 12 dB more), its bottom its LOW (next to the fader); BANK RIGHT lit, BANK LEFT dark
 out
 midi 90 1B 7F
 midi 80 1B 7F
 wait 100
-expect mix_fx 0
-said KNOBS: PITCH CUTOFF, CHORUS
-expect mixleds 0
+expect mix_layer 2
+said KNOBS: EQ HIGH, MID, LOW
+expect mixleds 131072
+expect_out USB 90 1A 7F
 expect_out USB 90 19 00
+# strip 1 (lead): its HIGH, its MID, its LOW; no other track's
+wait 300
+midi B0 10 7F
+wait 200
+expect par95 50
+said TRACK 1: HIGH MORE 100
+midi B0 10 00
+wait 30
+expect par95 -50
+midi B0 10 40
+wait 30
+expect par95 0
+wait 300
+midi B0 11 00
+wait 200
+expect par103 -50
+said TRACK 1: MID LESS 100
+expect tmid0 -12000
+expect par104 0
+expect par105 0
+expect par106 0
+expect par107 0
+expect par108 0
+expect par109 0
+expect par110 0
+midi B0 11 7F
+wait 30
+expect par103 50
+midi B0 11 40
+wait 30
+expect par103 0
+expect tmid0 0
+wait 300
+midi B0 12 7F
+wait 200
+expect par55 50
+said TRACK 1: LOW MORE 100
+expect tchorus0 0
+expect par47 0
+midi B0 12 00
+wait 30
+expect par55 -50
+midi B0 12 40
+wait 30
+expect par55 0
+# strip 2 (drone): its HIGH, its MID, its LOW; no other track's
+wait 300
+midi B0 14 7F
+wait 200
+expect par96 50
+said TRACK 2: HIGH MORE 100
+midi B0 14 00
+wait 30
+expect par96 -50
+midi B0 14 40
+wait 30
+expect par96 0
+wait 300
+midi B0 15 00
+wait 200
+expect par104 -50
+said TRACK 2: MID LESS 100
+expect tmid1 -12000
+expect par103 0
+expect par105 0
+expect par106 0
+expect par107 0
+expect par108 0
+expect par109 0
+expect par110 0
+midi B0 15 7F
+wait 30
+expect par104 50
+midi B0 15 40
+wait 30
+expect par104 0
+expect tmid1 0
+wait 300
+midi B0 16 7F
+wait 200
+expect par56 50
+said TRACK 2: LOW MORE 100
+expect tchorus1 0
+expect par48 0
+midi B0 16 00
+wait 30
+expect par56 -50
+midi B0 16 40
+wait 30
+expect par56 0
+# strip 3 (left hand): its HIGH, its MID, its LOW; no other track's
+wait 300
+midi B0 18 7F
+wait 200
+expect par97 50
+said TRACK 3: HIGH MORE 100
+midi B0 18 00
+wait 30
+expect par97 -50
+midi B0 18 40
+wait 30
+expect par97 0
+wait 300
+midi B0 19 00
+wait 200
+expect par105 -50
+said TRACK 3: MID LESS 100
+expect tmid2 -12000
+expect par103 0
+expect par104 0
+expect par106 0
+expect par107 0
+expect par108 0
+expect par109 0
+expect par110 0
+midi B0 19 7F
+wait 30
+expect par105 50
+midi B0 19 40
+wait 30
+expect par105 0
+expect tmid2 0
+wait 300
+midi B0 1A 7F
+wait 200
+expect par57 50
+said TRACK 3: LOW MORE 100
+expect tchorus2 0
+expect par49 0
+midi B0 1A 00
+wait 30
+expect par57 -50
+midi B0 1A 40
+wait 30
+expect par57 0
+# strip 4 (bass line): its HIGH, its MID, its LOW; no other track's
+wait 300
+midi B0 1C 7F
+wait 200
+expect par98 50
+said TRACK 4: HIGH MORE 100
+midi B0 1C 00
+wait 30
+expect par98 -50
+midi B0 1C 40
+wait 30
+expect par98 0
+wait 300
+midi B0 1D 00
+wait 200
+expect par106 -50
+said TRACK 4: MID LESS 100
+expect tmid3 -12000
+expect par103 0
+expect par104 0
+expect par105 0
+expect par107 0
+expect par108 0
+expect par109 0
+expect par110 0
+midi B0 1D 7F
+wait 30
+expect par106 50
+midi B0 1D 40
+wait 30
+expect par106 0
+expect tmid3 0
+wait 300
+midi B0 1E 7F
+wait 200
+expect par58 50
+said TRACK 4: LOW MORE 100
+expect tchorus3 0
+expect par50 0
+midi B0 1E 00
+wait 30
+expect par58 -50
+midi B0 1E 40
+wait 30
+expect par58 0
+# strip 5 (kick): its HIGH, its MID, its LOW; no other track's
+wait 300
+midi B0 2E 7F
+wait 200
+expect par99 50
+said TRACK 5: HIGH MORE 100
+midi B0 2E 00
+wait 30
+expect par99 -50
+midi B0 2E 40
+wait 30
+expect par99 0
+wait 300
+midi B0 2F 00
+wait 200
+expect par107 -50
+said TRACK 5: MID LESS 100
+expect tmid4 -12000
+expect par103 0
+expect par104 0
+expect par105 0
+expect par106 0
+expect par108 0
+expect par109 0
+expect par110 0
+midi B0 2F 7F
+wait 30
+expect par107 50
+midi B0 2F 40
+wait 30
+expect par107 0
+expect tmid4 0
+wait 300
+midi B0 30 7F
+wait 200
+expect par59 50
+said TRACK 5: LOW MORE 100
+expect tchorus4 0
+expect par51 0
+midi B0 30 00
+wait 30
+expect par59 -50
+midi B0 30 40
+wait 30
+expect par59 0
+# strip 6 (darbuka and tabl): its HIGH, its MID, its LOW; no other track's
+wait 300
+midi B0 32 7F
+wait 200
+expect par100 50
+said TRACK 6: HIGH MORE 100
+midi B0 32 00
+wait 30
+expect par100 -50
+midi B0 32 40
+wait 30
+expect par100 0
+wait 300
+midi B0 33 00
+wait 200
+expect par108 -50
+said TRACK 6: MID LESS 100
+expect tmid5 -12000
+expect par103 0
+expect par104 0
+expect par105 0
+expect par106 0
+expect par107 0
+expect par109 0
+expect par110 0
+midi B0 33 7F
+wait 30
+expect par108 50
+midi B0 33 40
+wait 30
+expect par108 0
+expect tmid5 0
+wait 300
+midi B0 34 7F
+wait 200
+expect par60 50
+said TRACK 6: LOW MORE 100
+expect tchorus5 0
+expect par52 0
+midi B0 34 00
+wait 30
+expect par60 -50
+midi B0 34 40
+wait 30
+expect par60 0
+# strip 7 (claps): its HIGH, its MID, its LOW; no other track's
+wait 300
+midi B0 36 7F
+wait 200
+expect par101 50
+said TRACK 7: HIGH MORE 100
+midi B0 36 00
+wait 30
+expect par101 -50
+midi B0 36 40
+wait 30
+expect par101 0
+wait 300
+midi B0 37 00
+wait 200
+expect par109 -50
+said TRACK 7: MID LESS 100
+expect tmid6 -12000
+expect par103 0
+expect par104 0
+expect par105 0
+expect par106 0
+expect par107 0
+expect par108 0
+expect par110 0
+midi B0 37 7F
+wait 30
+expect par109 50
+midi B0 37 40
+wait 30
+expect par109 0
+expect tmid6 0
+wait 300
+midi B0 38 7F
+wait 200
+expect par61 50
+said TRACK 7: LOW MORE 100
+expect tchorus6 0
+expect par53 0
+midi B0 38 00
+wait 30
+expect par61 -50
+midi B0 38 40
+wait 30
+expect par61 0
+# strip 8 (riq and sagat): its HIGH, its MID, its LOW; no other track's
+wait 300
+midi B0 3A 7F
+wait 200
+expect par102 50
+said TRACK 8: HIGH MORE 100
+midi B0 3A 00
+wait 30
+expect par102 -50
+midi B0 3A 40
+wait 30
+expect par102 0
+wait 300
+midi B0 3B 00
+wait 200
+expect par110 -50
+said TRACK 8: MID LESS 100
+expect tmid7 -12000
+expect par103 0
+expect par104 0
+expect par105 0
+expect par106 0
+expect par107 0
+expect par108 0
+expect par109 0
+midi B0 3B 7F
+wait 30
+expect par110 50
+midi B0 3B 40
+wait 30
+expect par110 0
+expect tmid7 0
+wait 300
+midi B0 3C 7F
+wait 200
+expect par62 50
+said TRACK 8: LOW MORE 100
+expect tchorus7 0
+expect par54 0
+midi B0 3C 00
+wait 30
+expect par62 -50
+midi B0 3C 40
+wait 30
+expect par62 0
+expect track 1
+expect mix_layer 2
+# SOLO tapped a third time: SOUND again, both BANK lights dark
+out
+midi 90 1B 7F
+midi 80 1B 7F
+wait 100
+expect mix_layer 0
+said KNOBS: SOUND PITCH, CUTOFF, CHORUS
+expect mixleds 0
 expect_out USB 90 1A 00
+expect_no_out USB 90 19 7F
 # the top knob its PITCH again, the bottom knob the CHORUS again (up to 0.20: SPACE, the two sends together): track
-# 3's all the way, then none; the DELAY MIX, the REVERB MIX and the sends as the layer left them
+# 3's all the way, then none; the DELAY MIX, the REVERB MIX and the sends as they were
 midi B0 18 50
 wait 30
 expect par73 12
@@ -1367,39 +2012,54 @@ said CHORUS CANNOT BE LOCKED TO A STEP
 expect tchorus0 0
 expect lock0_2_63 -999
 expect locks 4
-# the EFFECTS layer with the step held: the top knob locks the DELAY MIX there, the middle the one delay's DELAY
-# TIME, the bottom the REVERB MIX, as those knobs on the EFFECTS page do (their own values do not move); no track's
-# send is locked (0.24; up to 0.23 the top and bottom knobs locked the strip's track's sends)
+# the SENDS layer with the step held (0.25): the top knob locks strip 1's track's DELAY SEND there, the middle its
+# REVERB SEND, as those knobs on the EFFECTS page do (their own values do not move); its CHORUS cannot be locked. The
+# EQ layer: the top knob locks its HIGH, the middle its MID, the bottom its LOW; no song's DELAY MIX or REVERB MIX
+# (0.24's EFFECTS layer locked those)
 midi 90 1B 7F
 midi 80 1B 7F
 wait 30
-expect mix_fx 1
+expect mix_layer 1
 midi B0 10 20
 wait 30
-expect lock0_2_19 25
-expect par19 30
-expect lock0_2_63 -999
+expect lock0_2_63 25
+expect par63 0
+expect lock0_2_19 -999
 midi B0 11 7F
 wait 30
-expect lock0_2_20 70
-expect par20 30
+expect lock0_2_79 100
+expect par79 40
 midi B0 12 20
 wait 30
-expect lock0_2_22 25
-expect par22 0
-expect lock0_2_79 -999
 unsaid CANNOT
-expect locks 7
+expect tchorus0 0
+expect locks 6
 midi 90 1B 7F
 midi 80 1B 7F
 wait 30
-expect mix_fx 0
+expect mix_layer 2
+midi B0 10 7F
+wait 30
+expect lock0_2_95 50
+expect par95 0
+midi B0 11 20
+wait 30
+expect lock0_2_103 -25
+expect par103 0
+midi B0 12 00
+wait 30
+expect lock0_2_55 -50
+expect par55 0
+expect locks 9
+midi 90 1B 7F
+midi 80 1B 7F
+wait 30
+expect mix_layer 0
 # the master fader with a step held: the whole level, live, never locked
 midi B0 3E 40
 wait 30
 expect mix_lvl 50
-expect locks 7
-unsaid CANNOT
+expect locks 9
 midi B0 3E 7F
 wait 30
 expect mix_lvl 100
@@ -1409,45 +2069,56 @@ wait 60
 expect trig0_2 0
 expect mid_key4 1
 expect lit_key4 0
-# the rhythm running: the lock holds from its step (the filter as the engine has it: -0.5; the DELAY MIX and the
-# REVERB MIX 0.25, track 1's DELAY SEND as it was) and lets go at the bar's end, with nothing of the lead's to end it
-# sooner: a lock only step, held to the next of the same knob
+# the rhythm running: the lock holds from its step (the filter as the engine has it: -0.5; track 1's DELAY SEND 0.25
+# and REVERB SEND 1.0, its HIGH 1.0, its MID -0.5, its LOW -1.0; the song's DELAY MIX and REVERB MIX as they were) and
+# lets go at the bar's end, with nothing of the lead's to end it sooner: a lock only step, held to the next of the
+# same knob
 tap PLAY
 wait 400
 expect epar47 -500
 expect lk_at47 -25
 expect epar0 0
-expect epar19 250
-expect epar22 250
-expect epar63 0
+expect epar63 250
+expect epar79 1000
+expect epar95 1000
+expect epar103 -500
+expect epar55 -1000
+expect epar19 300
+expect epar22 0
 tap PLAY
 wait 90
 expect running 0
 expect epar47 0
 expect epar0 800
 expect lk_at47 -999
-expect epar19 300
-expect epar22 0
 expect epar63 0
-# SOLO in step mode is the EFFECTS layer too; a strip's knob with no step held is the knob itself (its own track's,
+expect epar79 400
+expect epar95 0
+expect epar103 0
+expect epar55 0
+# SOLO in step mode steps the layers too; a strip's knob with no step held is the knob itself (its own track's,
 # said), and the track picked stays picked
 out
 midi 90 1B 7F
 midi 80 1B 7F
 wait 30
-expect mix_fx 1
+expect mix_layer 1
 expect_out USB 90 19 7F
 midi 90 1B 7F
 midi 80 1B 7F
 wait 30
-expect mix_fx 0
+expect mix_layer 2
+midi 90 1B 7F
+midi 80 1B 7F
+wait 30
+expect mix_layer 0
 wait 300
 listen
 midi B0 15 20
 wait 200
 expect par48 -25
 expect track 1
-expect locks 7
+expect locks 9
 said TRACK 2: CUTOFF DARK 50
 midi B0 15 40
 wait 30

@@ -98,14 +98,8 @@ wait 1100
 release EDIT
 wait 30
 expect seq 0
-tap SAVE
+mysound 2
 wait 30
-expect save 1
-turn SELECT 2
-wait 30
-tap SAVE
-wait 30
-expect save 0
 expect kept 4
 settle
 wait 6000

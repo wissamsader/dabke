@@ -4,10 +4,11 @@
 # "If I select track one, the FX, the envelope, the LFO should be for track one, and if I select track two it should be
 # for track two". Up to 0.22 the song's three came first, the track's after them). The track's two as RAGA MEOW's
 # (0.23, the owner: "it should be the same like RAGA MEOW"): SENDS: DELAY SEND, REVERB SEND, CHORUS, DRIVE; TONE: LOW,
-# HIGH, CUTOFF, LEVEL, every one the track's own (up to this SENDS had SPACE and TONE PITCH). The first time the page
+# MID, HIGH, CUTOFF, every one the track's own (0.25: its MID new, as the MIDImix's EQ layer has it; 0.23 and 0.24 LOW,
+# HIGH, CUTOFF, LEVEL; up to this SENDS had SPACE and TONE PITCH). The first time the page
 # opens it shows the track's SENDS; after that the row it showed last. SEL held and the ninth white key gives the track
-# rows to the background, the same two: its drum tracks' sends, DRIVE, LOW and HIGH, CHORUS none ("--"), the kit's tone
-# its CUTOFF, the DRUMS its LEVEL. The titles on the screen and from the reader. From the repository's root:
+# rows to the background, the same two: its drum tracks' sends, DRIVE, LOW, MID and HIGH, CHORUS none ("--"), the kit's
+# tone its CUTOFF. The titles on the screen and from the reader. From the repository's root:
 #   app/build/host/dabke_host app/tests/fx_rows.txt OUTDIR
 # (par19 DELAY MIX, par25 WEDDING PA, par63 track 1's DELAY SEND; rv0 to rv3 the reverb's kind, SIZE, DAMP, PRE)
 wait 900
@@ -31,7 +32,7 @@ wait 60
 expect row 1
 said EFFECTS: TRACK 1 TONE
 where
-said TRACK 1 TONE: LOW FLAT, HIGH FLAT, CUTOFF OPEN, LEVEL 80.
+said TRACK 1 TONE: LOW FLAT, MID FLAT, HIGH FLAT, CUTOFF OPEN.
 shot fx-tone.png
 tap FX
 wait 60
@@ -157,7 +158,7 @@ wait 60
 expect row 1
 said EFFECTS: BACKGROUND TONE
 where
-said BACKGROUND TONE: LOW FLAT, HIGH FLAT, KIT TONE 100, DRUMS 80.
+said BACKGROUND TONE: LOW FLAT, MID FLAT, HIGH FLAT, KIT TONE 100.
 tap FX
 wait 60
 said EFFECTS: ALL TRACKS DELAY AND REVERB

@@ -1,10 +1,11 @@
-# A frozen one-note track on LEGATO (0.22, as RAGA MEOW's frozen note): a key moves the held note there with the
-# sound's GLIDE, a slide (up to 0.21 it jumped), and when that key, the newest, is let go while another key of the
-# track is still down, it goes back to that key's note, sliding; the last key let go leaves it where it is, frozen.
-# MONO as before: at once, and it stays where the last key put it. From the repository's root:
+# A frozen one-note track, LEGATO or MONO (0.25, one-feel-plan-1201.md B4, as COMBO 0.26): a key plays ON TOP of the
+# held note, as the track's PLAY says among the keys on top (LEGATO: a second key slides that note to its own, the
+# newest let go slides it back), and ends with its key; the held note sounds on where it is, never moved. REC with keys
+# down adds their notes to the hold; REC alone lets it all go. (0.22 to 0.24: a key moved the held note there, sliding
+# on LEGATO, and back to a key still down; up to 0.21 it jumped.) From the repository's root:
 #   app/build/host/dabke_host app/tests/frozen_legato.txt OUTDIR
-# (pitch_x10: what sounds, tenths of a hertz, over the last 93 ms: C4 2616, D4 2937, E4 a quarter flat (BAYATI) about
-# 3202; fz_note0_0: track 1's frozen note; starts0: its notes started. Keys: 7 C4, 9 D4, 11 E4)
+# (pitch_x10: what sounds, tenths of a hertz, over the last 93 ms: C4 2616, D4 2937; fz_note0_0: track 1's frozen
+# note; held_n: the notes held; starts0: its notes started; voices0: sounding. Keys: 7 C4, 9 D4, 11 E4)
 # (reverb0: the REVERB MIX at 0, 0.23: what is measured here is the notes, not RAGA MEOW's reverb ringing on)
 wait 900
 reverb0
@@ -42,7 +43,8 @@ wait 30
 expect ch6 0
 tap HOME
 wait 30
-# ---- frozen on C; D pressed: the held note slides to D, no new note
+listen
+# ---- frozen on C; D pressed: on top, a note of its own; the held C as it was
 key 7 down
 wait 300
 tap REC
@@ -55,35 +57,41 @@ expect pitch_x10 >2580
 expect pitch_x10 <2650
 expect starts0 1
 key 9 down
-wait 110
-expect pitch_x10 <2860
-wait 900
-expect pitch_x10 >2900
-expect pitch_x10 <2970
-expect fz_note0_0 62
-expect starts0 1
-expect voices0 1
-# ---- E with D still down: there; E let go, D still down: back to D, sliding
+wait 300
+expect fz_note0_0 60
+expect held_n 1
+expect voices0 2
+expect starts0 2
+# ---- E with D still down: LEGATO among the keys on top, D's note slides to E (no new note); C held still
 key 11 down
-wait 900
-expect fz_note0_0 64
-expect pitch_x10 >3150
+wait 300
+expect voices0 2
+expect starts0 2
+expect fz_note0_0 60
+# E let go, D still down: back to D; D let go: only the held C sounds
 key 11 up
-wait 110
-expect pitch_x10 >2990
-wait 900
-expect fz_note0_0 62
-expect pitch_x10 >2900
-expect pitch_x10 <2970
-expect held_n 1
-# D let go, the last key: it stays on D, frozen
+wait 300
+expect voices0 2
+expect starts0 2
 key 9 up
-wait 400
-expect fz_note0_0 62
-expect held_n 1
+wait 900
 expect voices0 1
-expect starts0 1
-# ---- MONO as before: a key moves it at once (C), and E let go with C still down leaves it on E
+expect fz_note0_0 60
+expect held_n 1
+expect pitch_x10 >2580
+expect pitch_x10 <2650
+# ---- REC with E down: E joins the hold; let go, both sound on
+key 11 down
+wait 200
+tap REC
+wait 60
+said TRACK 1: ADDED TO THE HOLD
+key 11 up
+wait 600
+expect held_n 2
+expect voices0 2
+expect frozen 1
+# ---- MONO: a key on top, a note of its own; let go, the held two as they were
 tap ENV
 wait 30
 turn SELECT -2
@@ -94,18 +102,18 @@ wait 30
 expect ch1 1
 tap HOME
 wait 30
-expect held_n 1
-key 7 down
-wait 110
-expect pitch_x10 <2650
-key 11 down
-wait 400
-key 11 up
-wait 400
-expect fz_note0_0 64
-expect pitch_x10 >3150
-key 7 up
-wait 100
-tap REC
+expect held_n 2
+key 9 down
 wait 300
+expect voices0 3
+expect held_n 2
+key 9 up
+wait 600
+expect voices0 2
+expect held_n 2
+# REC alone: all let go
+tap REC
+wait 600
 expect held_n 0
+expect frozen 0
+expect voices0 0
