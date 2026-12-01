@@ -20,17 +20,22 @@
 # ARP holds; an_all, an_echoes, an_outside, an_drop, an_hisfirst: since an_mark; lr_db10: the output's last 186 ms,
 # left over right, tenths of a dB; 0.29: an_why_hold, an_why_line, an_why_budget, an_why_voice, answers not played and
 # why, since an_mark; an_peak, the load as the cloud reads it at its peak of late, %. Bayati on D: keys 9 D, 11 Eh, 12 F, 14 G, 16 A, 17 Bb, 19 C, 21 D)
+# (0.30, the owner's 12-02: "I want them the same note I'm playing, not varied"; "I want them all to play the same note
+# I play every time I press the key"): each answer his key exactly, as the maqam tunes it, never the maqam's next note
+# or the octave up (ARP: the keys he holds, no other); CHANCE 100 % as it starts, still turned. Each voice OFF:
+# app/tests/answer_voices.txt. (an_varied: its notes not his key since an_mark)
 wait 900
 reverb0
 listen
 # (0.29) the load as the FM-1 would read it (the plan's time), the guard's and ANSWER's: not the computer's, which a busy
 # computer makes jump
 loadpct fm1
-# ---- as it starts: OFF, 8THS, CHANCE 30 %, REVERSES OFF, REVERB AMT 30 %, CLOUD 70; QANUN, OUD, ORGAN
+# ---- as it starts: OFF, 8THS, CHANCE 100 % (0.30; 30 % up to 0.29), REVERSES OFF, REVERB AMT 30 %, CLOUD 70; QANUN,
+# OUD, ORGAN
 expect c_aver 1
 expect c_answer 0
 expect c_arate 1
-expect c_achance 30
+expect c_achance 100
 expect c_arev 0
 expect c_aamt 30
 expect c_acloud 70
@@ -80,7 +85,7 @@ expect row 3
 said EDIT: ANSWER
 where
 wait 50
-said ANSWER: ANSWER OFF, ANSWER ARP RATE 8THS, CHANCE 30 %, REVERSES OFF.
+said ANSWER: ANSWER OFF, ANSWER ARP RATE 8THS, CHANCE 100 %, REVERSES OFF.
 turn K1 1
 wait 50
 said ANSWER ON
@@ -115,6 +120,10 @@ expect an3_pan 70
 expect an_voices 3
 expect an_cloud 7
 expect an_outside 0
+# (0.30) each his key: D
+expect an2_key 62
+expect an3_key 62
+expect an_varied 0
 shot answer-row.png
 key 9 up
 wait 3000
@@ -205,6 +214,7 @@ expect an2_n <13
 expect an3_n >1
 expect an3_n <13
 expect an_outside 0
+expect an_varied 0
 turn K3 -15
 wait 50
 said CHANCE 0 %
@@ -219,14 +229,18 @@ key 16 down 90
 wait 800
 key 16 up
 expect an_all 0
-# ---- in the maqam, always: his keys outside Bayati on D (10 Eb, 13 F#, 15 Ab, 18 B) answered by its nearest, the
-# quarter tones its own
+# ---- (0.30) his key, always: his keys outside Bayati on D (10 Eb, 13 F#, 15 Ab, 18 B) too, as he plays them, never
+# the maqam's next note or the octave up (up to 0.29: its nearest, now and then its next note or the octave up)
 turn K3 50
 wait 50
 said CHANCE 100 %
 an_mark
 key 10 down 100
 wait 600
+expect an1_his 63
+expect an1_key 63
+expect an2_key 63
+expect an3_key 63
 key 10 up
 key 13 down 100
 wait 600
@@ -243,7 +257,9 @@ key 11 up
 expect an1_n 5
 expect an2_n 5
 expect an3_n 5
-expect an_outside 0
+expect an_outside 12
+expect an_varied 0
+expect an1_key 64
 wait 2000
 # ---- ARP: while he holds notes, each voice plays them on the clock, 8THS (two a beat: 333 ms at 90), CHANCE 100 %;
 # three beats held: six each, give or take one; voice 2 on the 8ths, voices 1 and 3 on the 16ths between
@@ -265,6 +281,7 @@ expect an3_n >4
 expect an3_n <8
 expect an1_ms -1
 expect an_outside 0
+expect an_varied 0
 expect an2_ph8 0
 expect an1_ph8 50
 expect an3_ph8 50
@@ -436,11 +453,11 @@ said VOICE 3 ORGAN
 # a MY SOUND kept: on the list after the ready sounds (the list's last)
 mysound 2
 wait 100
-turn K3 -8
+turn K3 -9
 wait 50
 said VOICE 3 MY SOUND 3
 expect c_av3 102
-turn K3 8
+turn K3 9
 wait 50
 said VOICE 3 ORGAN
 expect c_av3 7
@@ -618,6 +635,6 @@ expect slot 5
 tap PLAY
 wait 600
 expect c_answer 0
-expect c_achance 30
+expect c_achance 100
 expect c_arev 0
 expect c_arate 1

@@ -848,12 +848,13 @@ int main(void)
         blocks(3000);
     }
 
-    /* 4. in the maqam, always: Bayati on D (D Eh F G A Bb C), every key of three octaves, CHANCE 100 %: each answer one of
-     * its keys, sounding in its tuning (Eh a quarter tone flat); his note most of the time, the next up or down or the
-     * octave up now and then */
+    /* 4. (0.30) his key, always (the owner's 12-02 "I want them the same note I'm playing, not varied"): Bayati on D
+     * (D Eh F G A Bb C), every key of three octaves, CHANCE 100 %: each answer his key exactly (one outside the maqam
+     * too, as he plays it), sounding in its tuning (Eh a quarter tone flat). Up to 0.29: in the maqam, his note most of
+     * the time, the next up or down or the octave up now and then */
     {
         static const int BAY[12] = {1, -1, 1, -1, 1, 1, -1, 1, -1, 1, 1, -1};   /* (C .. B, Bayati on D: 1 in it, -1 out) */
-        int same = 0, other = 0, oct = 0, bad = 0, tuned = 1, total = 0, n;
+        int same = 0, other = 0, out = 0, tuned = 1, total = 0, n;
         quiet(1);
         for (i = 0; i < 12; i++) dabke_ntune(i, i == 4 ? -50 : 0);   /* (E a quarter tone flat) */
         dabke_par(P_SCALE, (float)(1 << 0 | 1 << 2 | 1 << 4 | 1 << 5 | 1 << 7 | 1 << 9 | 1 << 10));
@@ -861,32 +862,27 @@ int main(void)
         blocks(4);
         AN.outside = 0;
         for (n = 48; n < 84; n++) {
-            int got[3], j;
+            int j;
             for (j = 0; j < 3; j++) AN.lnote[j] = -1;
             dabke_key(0, n, 100);
             blocks(8);
             dabke_key(0, n, 0);
             blocks(700);
             for (j = 0; j < 3; j++) {
-                int a = got[j] = AN.lnote[j], snap = an_snap(n);
                 total++;
-                if (a < 0 || BAY[a % 12] < 0) bad++;
-                if (a == snap) same++;
-                else if (a == snap + 12) oct++;
+                if (AN.lnote[j] == n) same++;
                 else other++;
+                if (BAY[n % 12] < 0) out++;
             }
             for (i = 0; i < NV; i++)     /* (any sounding: its pitch in the maqam's tuning) */
                 if (vo[i].used && vo[i].m == R_ANS && fabsf(vo[i].base - (key_pitch(vo[i].n) + K.tune)) > 1e-4f) tuned = 0;
-            if (BAY[n % 12] > 0 && an_snap(n) != n) bad++;
         }
-        snprintf(w, sizeof w, "in the maqam, always: %d answers to 36 keys, none outside BAYATI ON D", total);
-        check(!bad && !AN.outside && total == 108, w, bad, 0);
-        check(fabsf(key_pitch(64) - 63.5f) < 1e-5f && an_snap(63) == 64 && an_snap(66) == 65 && an_snap(68) == 67 &&
-              an_snap(71) == 70, "  a key outside it answered by the maqam's nearest (Eb: Eh, F#: F, Ab: G, B: Bb; in its tuning)",
-              an_snap(63), 64);
-        snprintf(w, sizeof w, "  his note most of the time (%d of %d), the next up or down (%d) or the octave up (%d) now and then",
-                 same, total, other, oct);
-        check(same > total / 2 && other > 0 && oct > 0, w, same, total / 2);
+        snprintf(w, sizeof w, "his key, always: %d answers to 36 keys, each his key (%d another)", total, other);
+        check(same == total && total == 108, w, other, 0);
+        snprintf(w, sizeof w, "  his keys outside BAYATI ON D answered as he plays them (%d answers)", out);
+        check(AN.outside == (uint32_t)out && out == 45, w, (int)AN.outside, out);
+        check(fabsf(key_pitch(64) - 63.5f) < 1e-5f, "  Eh a quarter tone flat, in the maqam's tuning", (int)(key_pitch(64) * 10.0f),
+              635);
         check(tuned, "  each sounding in the maqam's tuning (its key's, as every note of DABKE's)", tuned, 1);
     }
 

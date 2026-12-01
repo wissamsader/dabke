@@ -12,9 +12,11 @@ sequencer writes and locks steps. Bass and backing come from the left hand, with
 master EQ. An Akai MIDImix plugged into the FM-1's USB port works as its mixer, a strip for each track.
 
 ANSWER (since 0.28) is a note cloud that answers what you play on the picked track. Three voices, each any of DABKE's sounds
-(QANUN, OUD and ORGAN as it starts), answer each note with a CHANCE, a quarter, a half and three quarters of a beat after it,
-on the left, near the centre and on the right, always in the maqam. ARP plays the notes you hold, REVERSES adds a reversed
-echo after each answer. It lives on the EDIT page after the MIXER (EDIT, then EDIT again: ANSWER, ANSWER MIX, ANSWER VOICES),
+(QANUN, OUD and ORGAN as it starts), answer each note with a CHANCE (100 % as it starts since 0.30), a quarter, a half and
+three quarters of a beat after it, on the left, near the centre and on the right, each the very note you played, as the
+maqam tunes it (since 0.30; before, now and then the maqam's next note or the octave up). ARP plays the notes you hold and
+no other, REVERSES adds a reversed echo after each answer. Since 0.30 each voice's knob has OFF as its first place, left of
+the first instrument: a voice OFF never plays. It lives on the EDIT page after the MIXER (EDIT, then EDIT again: ANSWER, ANSWER MIX, ANSWER VOICES),
 and it only plays on voices your own notes do not need: your notes are never cut for it. Since 0.29 it starts a note
 while the processor's measured load, with that note, stays under 70 %, so it plays along with the rhythm running.
 

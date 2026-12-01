@@ -25,7 +25,7 @@ wait 30
 expect ch1 2
 tap HOME
 wait 30
-# ANSWER ON (the EDIT page's fourth row), CHANCE 30 % as it starts
+# ANSWER ON (the EDIT page's fourth row), CHANCE 30 % (0.30: turned there; 30 % as it started up to 0.29)
 tap EDIT
 tap EDIT
 tap EDIT
@@ -35,6 +35,8 @@ expect row 3
 turn K1 1
 wait 50
 said ANSWER ON
+turn K3 -35
+said CHANCE 30 %
 expect c_achance 30
 tap HOME
 wait 50

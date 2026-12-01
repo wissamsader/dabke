@@ -31,7 +31,7 @@ expect mvdep4 60
 expect c_aver 1
 expect c_answer 0
 expect c_arate 1
-expect c_achance 30
+expect c_achance 100
 expect c_arev 0
 expect c_aamt 30
 expect c_acloud 70
@@ -62,7 +62,7 @@ said EDIT: ANSWER
 turn K1 1
 wait 60
 said ANSWER ON
-turn K3 10
+turn K3 -25
 wait 60
 said CHANCE 50 %
 expect c_answer 1
@@ -97,7 +97,7 @@ tap PLAY
 wait 600
 said LOADED 1:
 expect c_answer 0
-expect c_achance 30
+expect c_achance 100
 expect mvpan0 -25
 expect mvdep4 60
 expect jam_bad 0
@@ -190,6 +190,6 @@ expect slot 5
 tap PLAY
 wait 600
 expect c_answer 0
-expect c_achance 30
+expect c_achance 100
 expect c_av3 7
 expect jam_bad 0

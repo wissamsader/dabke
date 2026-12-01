@@ -402,10 +402,11 @@ static struct {
                                          * it, the plan's time at the tests' speed, smoothed as the platform smooths) */
     uint32_t why[4];                    /* (0.29, the tests': answers not played: paused by the load, its line, the
                                          * guard's budget, no spare voice) */
-    uint32_t cnt[DAB_NANS], echoes, outside, adrop, eover, hisfirst, cut;   /* (the tests': each voice's notes; echoes;
+    uint32_t cnt[DAB_NANS], echoes, outside, adrop, eover, hisfirst, cut, varied;   /* (the tests': each voice's notes; echoes;
                                          * notes outside the maqam; answers not played; echoes started on a voice
                                          * sounding; his notes let go while one of the cloud's sounded; the cloud's cut
-                                         * at once for a note of his, every voice in use) */
+                                         * at once for a note of his, every voice in use; (0.30) its notes not his key,
+                                         * an echo not its answer's) */
     int16_t lnote[DAB_NANS], lms[DAB_NANS], lkey[DAB_NANS];   /* (each voice's last: its key, its onset after his note
                                          * (ms; -1 an arpeggio's), his key) */
     uint8_t lvel[DAB_NANS];
@@ -1554,12 +1555,17 @@ static int an_next_key(int n, int up)   /* the maqam's next key above (below) ke
     }
     return n;
 }
-static int an_pitch(int n)              /* an answer to his key n: in the maqam, mostly his note; now and then the maqam's
-                                         * next note up or down, or the octave up */
+static int an_pitch(int n)              /* an answer to his key n: (0.30, the owner's 12-02 "I want them the same note I'm
+                                         * playing, not varied") his key exactly, as the maqam tunes it (up to 0.29 now and
+                                         * then the maqam's next note or the octave up: an_snap, an_next_key). Its draw
+                                         * kept: CHANCE and the velocities fall as they did */
 {
-    int b = an_snap(n);
-    float u = an_rnd();
-    return u < 0.62f ? b : u < 0.75f ? an_next_key(b, 1) : u < 0.88f ? an_next_key(b, 0) : b + 12 <= 127 ? b + 12 : b;
+    (void)an_rnd();
+    return n;
+}
+static int an_off(int vi)               /* (0.30) VOICE vi OFF: it never plays (no answer, no arpeggio, no echo) */
+{
+    return AN.model[vi % DAB_NANS] == DAB_AN_OFF;
 }
 static int an_vel(int vel)              /* a little under his */
 {
@@ -1730,6 +1736,7 @@ static int an_play(int vi, int note, int vel, int rev, uint32_t len, int last)  
     int ci = -1, s = 0;
     cn_t *c;
     vi %= DAB_NANS;
+    if (an_off(vi)) return 1;           /* (0.30: its voice OFF since: not played) */
     if (!rev && !AN.hold)
         ci = an_own(vi);
     if (ci >= 0) {                      /* (its own last one: the new note on it) */
@@ -1774,6 +1781,7 @@ static int an_play(int vi, int note, int vel, int rev, uint32_t len, int last)  
         AN.lvel[c->vi] = (uint8_t)vel;
     }
     if (!scale_has(note)) AN.outside++;
+    AN.varied += note != an_his;
 #endif
     if (!rev && AN.rev > 0.0f && AN.nq < AQN) {   /* (its reversed echo, a quarter of a beat on) */
         AN.q[AN.nq].at = AN.clk + (uint32_t)(0.25f * an_beat());
@@ -1812,7 +1820,7 @@ static void an_key(int note, int vel)   /* a key of the core's, his (its keys, M
         float b = an_beat();
         int n = an_key_of(note);
         for (i = 0; i < DAB_NANS; i++)
-            if (an_rnd() < AN.chance) {
+            if (!an_off(i) && an_rnd() < AN.chance) {   /* (0.30: a voice OFF never) */
                 uint32_t d = (uint32_t)(0.25f * b * (float)(i + 1));
                 int k = AN.nq;
                 if (k >= AQN)
@@ -1911,7 +1919,7 @@ static void an_arp(void)                /* (ARP) while notes are held on the cor
         }
         k = k < 0 ? 0 : k >= n ? n - 1 : k;
         AN.aidx[i] = (int8_t)k;
-        if (an_rnd() < AN.chance) {
+        if (!an_off(i) && an_rnd() < AN.chance) {   /* (0.30: a voice OFF steps on, silent) */
 #ifdef PLAT_HOST
             an_ms = -1;
             an_his = c[k];
@@ -4226,9 +4234,13 @@ static void take(const msg_t *m)
         break;
     }
     case M_ANSV:                        /* (0.28) an answer voice's sound and its gain (dabke_answer_voice): b, its
-                                         * instrument | 256 for its own knobs (sh_an) */
+                                         * instrument | 256 for its own knobs (sh_an); (0.30) DAB_AN_OFF: OFF */
         if (m->a >= 0 && m->a < DAB_NANS) {
             int md = m->b & 255, j;
+            if (md == DAB_AN_OFF) {     /* (0.30: it never plays; its sound kept as it was) */
+                AN.model[m->a] = DAB_AN_OFF;
+                break;
+            }
             AN.model[m->a] = (uint8_t)(md < MD_COUNT ? md : MD_QANUN);
             AN.vg[m->a] = m->f == m->f ? clampf(m->f, 0.0f, 4.0f) : 1.0f;
             AN.plain[m->a] = (uint8_t)!(m->b & 256);
@@ -5656,6 +5668,7 @@ int dabke_host_answer(int i, int what)  /* (0.28) ANSWER's, for the tests: voice
     case 36: return (int)(AN.pk + 0.5f);
     case 37: return (int)(an_meas() + 0.5f);
     case 38: return (int)(AN.pend * 10.0f + 0.5f);
+    case 39: return (int)AN.varied;     /* (0.30: its notes not his key, an echo not its answer's) */
     default: return 0;
     }
 }

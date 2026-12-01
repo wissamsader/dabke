@@ -301,6 +301,7 @@ void dabke_moves(const float *pan, const uint8_t *speed, const float *depth);   
  * load's guard and the shed order letting its notes go first, before any of his; an answer that finds no spare voice is
  * not played. ANSWER OFF: none of it runs, the sound 0.27's to the bit */
 #define DAB_NANS 3                      /* its voices */
+#define DAB_AN_OFF 255                  /* (0.30) a voice OFF (dabke_answer_voice's model): it never plays */
 enum { DAB_ANS_OFF, DAB_ANS_ON, DAB_ANS_ARP };
 void dabke_answer(int core, int mode, int npb, int chance, int rev, int amt, int cloud);   /* the core (the picked
                                          * track), ANSWER (DAB_ANS_*), ARP RATE (notes a beat: 1, 2, 3, 4, 6, 8), CHANCE,

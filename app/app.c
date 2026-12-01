@@ -3357,7 +3357,13 @@ enum { A_ON, A_RATE, A_CHANCE, A_REV, A_AMT, A_CLOUD, A_V1, A_V2, A_V3, A_N };
 #define AN_HERE 0x80u                    /* (rsv[1]: ANSWER's values are here) */
 #define AN_READY 32                      /* (a voice's sound: AN_READY + a ready sound, AN_OWN + a MY SOUND's place) */
 #define AN_OWN 100
-static const uint8_t A_START[A_N] = {DAB_ANS_OFF, 1, 30, 0, 30, 70, MD_QANUN, MD_OUD, MD_ORGAN};
+#define AN_VOFF 255                      /* (0.30) a voice OFF, its knob's first place (left of the first instrument): above
+                                          * every sound a voice had before, so every save before keeps its voices */
+#define AN_V30 0x40u                     /* (0.30, rsv[1]) CHANCE starts at 100 %: a session or a jam of 0.28 or 0.29 without
+                                          * it, ANSWER OFF and CHANCE at 30 % (its old start, never set): CHANCE 100 % */
+static const uint8_t A_START[A_N] = {DAB_ANS_OFF, 1, 100, 0, 30, 70, MD_QANUN, MD_OUD, MD_ORGAN};   /* (0.30: CHANCE 100 %,
+                                          * the owner's 12-02 "I want them all to play the same note I play every time I
+                                          * press the key"; 30 up to 0.29) */
 static const uint8_t A_TOP[A_N] = {DAB_ANS_ARP, 5, 100, 100, 100, 100, 255, 255, 255};
 static const char *const N_ANSWER[3] = {"OFF", "ON", "ARP"};
 static const char *const A_WORD[A_N] = {"ANSWER", "ANSWER ARP RATE", "CHANCE", "REVERSES", "REVERB AMT", "CLOUD", "VOICE 1",
@@ -3394,15 +3400,15 @@ static int an_sound_ok(int c)            /* a voice's sound that is there (a MY 
     return c < MD_COUNT || (c >= AN_READY && c < AN_READY + NPRESET && an_ready_own(c - AN_READY)) ||
            (c >= AN_OWN && c < AN_OWN + NKEPT && kept.used[c - AN_OWN]);
 }
-static int an_sound(int i)               /* voice i's sound as it plays (one no longer there: its start) */
+static int an_sound(int i)               /* voice i's sound as it plays (one no longer there: its start; 0.30: AN_VOFF, OFF) */
 {
     int c = an_get(A_V1 + i);
-    return an_sound_ok(c) ? c : A_START[A_V1 + i];
+    return c == AN_VOFF || an_sound_ok(c) ? c : A_START[A_V1 + i];
 }
-static int an_sound_pos(int c, int *n)   /* its place in the voices' list (the instruments, the ready sounds of their own,
-                                          * the MY SOUNDs kept); n: how many */
+static int an_sound_pos(int c, int *n)   /* its place in the voices' list (0.30: OFF first; the instruments, the ready
+                                          * sounds of their own, the MY SOUNDs kept); n: how many */
 {
-    int k, at = 0, pos = 0;
+    int k, at = 1, pos = 0;
     for (k = 0; k < AN_OWN + NKEPT; k++) {
         if (!an_sound_ok(k))
             continue;
@@ -3417,7 +3423,9 @@ static int an_sound_pos(int c, int *n)   /* its place in the voices' list (the i
 }
 static int an_sound_at(int pos)          /* the list's pos-th */
 {
-    int k, at = 0;
+    int k, at = 1;
+    if (pos <= 0)                            /* (0.30: OFF) */
+        return AN_VOFF;
     for (k = 0; k < AN_OWN + NKEPT; k++) {
         if (an_sound_ok(k) && at++ == pos)
             return k;
@@ -3426,10 +3434,12 @@ static int an_sound_at(int pos)          /* the list's pos-th */
     }
     return MD_QANUN;
 }
-static void an_sound_name(int c, char *b)   /* "QANUN", "MIJWIZ BUZZ", "MY SOUND 2" */
+static void an_sound_name(int c, char *b)   /* "QANUN", "MIJWIZ BUZZ", "MY SOUND 2"; (0.30) "OFF" */
 {
     b[0] = 0;
-    if (c < MD_COUNT)
+    if (c == AN_VOFF)
+        text_cat(b, "OFF");
+    else if (c < MD_COUNT)
         text_cat(b, MODEL_NAME[c]);
     else if (c < AN_OWN)
         text_cat(b, PRESETS[(c - AN_READY) % NPRESET].name);
@@ -3444,7 +3454,7 @@ static void an_defaults(void)            /* ANSWER at its starts: OFF (as a sess
     int k;
     for (k = 0; k < 8; k++)
         mvs.rsv[k] = 0;
-    mvs.rsv[1] = AN_HERE;
+    mvs.rsv[1] = AN_HERE | AN_V30;
     for (k = 0; k < A_N; k++)
         an_put(k, A_START[k]);
 }
@@ -3457,10 +3467,16 @@ static void an_sane(void)                /* (MOVE's as loaded, or a jam's) ANSWE
         an_defaults();
         return;
     }
-    mvs.rsv[1] &= (uint8_t)(AN_HERE | 0x1Fu);   /* (the bits no value has: none) */
+    mvs.rsv[1] &= (uint8_t)(AN_HERE | AN_V30 | 0x1Fu);   /* (the bits no value has: none) */
     for (k = 0; k < A_N; k++)
         if (an_get(k) > A_TOP[k])
             an_put(k, A_START[k]);
+    if (!(mvs.rsv[1] & AN_V30)) {            /* (0.30) one of 0.28 or 0.29: ANSWER OFF, CHANCE at its old start (never set):
+                                              * at the new; moved, or ANSWER on: as kept */
+        if (an_get(A_ON) == DAB_ANS_OFF && an_get(A_CHANCE) == 30)
+            an_put(A_CHANCE, A_START[A_CHANCE]);
+        mvs.rsv[1] |= AN_V30;
+    }
 }
 static const int8_t AN_DB[MD_COUNT] = DAB_AN_DB;   /* each instrument's answers' gain, dB x 10 (dabke.h) */
 static void an_voice_send(int i)         /* voice i's sound to the engine: an instrument alone (plain), or a ready sound's or
@@ -3470,6 +3486,10 @@ static void an_voice_send(int i)         /* voice i's sound to the engine: an in
     sound_t o;                               /* (on the stack: the RAM's own room is small) */
     int c = an_sound(i), m, j;
     float kn[7];
+    if (c == AN_VOFF) {                      /* (0.30: OFF, it never plays) */
+        dabke_answer_voice(i, DAB_AN_OFF, 1.0f, 0);
+        return;
+    }
     if (c < MD_COUNT) {
         dabke_answer_voice(i, c, fm_exp2f((float)AN_DB[c] * (0.1660964f / 10.0f)), 0);
         return;
@@ -3501,7 +3521,7 @@ static void an_value_words(int k, int v, char *b)   /* "ON", "8THS", "30 %", "OF
     switch (k) {
     case A_ON: text_cat(b, N_ANSWER[v % 3]); return;
     case A_RATE: text_cat(b, N_ARPR[v % 6]); return;
-    case A_V1: case A_V2: case A_V3: an_sound_name(an_sound_ok(v) ? v : A_START[k], b); return;
+    case A_V1: case A_V2: case A_V3: an_sound_name(v == AN_VOFF || an_sound_ok(v) ? v : A_START[k], b); return;
     case A_REV:
         if (!v) {
             text_cat(b, "OFF");
@@ -8936,8 +8956,9 @@ static uint32_t host_state_hash(void)
     return h;
 }
 static int host_try_bad, host_try_root, host_try_scale, host_try_flat;   /* (maqam_try: the line read) */
-static int host_an[18];                  /* (0.28: ANSWER's counts as "an_mark" found them: each voice's notes, then the
-                                          * cloud's, dabke_host_answer's 20 ..; 0.29: then why not played, 32 ..) */
+static int host_an[19];                  /* (0.28: ANSWER's counts as "an_mark" found them: each voice's notes, then the
+                                          * cloud's, dabke_host_answer's 20 ..; 0.29: then why not played, 32 ..; 0.30: its
+                                          * notes not his key, 39) */
 int app_expect(const char *what, int *got)
 {
     const dabke_status_t *s = dabke_status();
@@ -9551,6 +9572,9 @@ int app_expect(const char *what, int *got)
             *got = dabke_host_answer(0, 37);
         else if (!strcmp(what + 3, "pend"))
             *got = dabke_host_answer(0, 38);
+        else if (!strcmp(what + 3, "varied"))   /* (0.30) an_varied: its notes not his key (an answer's, an arpeggio's),
+                                              * an echo not its answer's, since "an_mark" */
+            *got = dabke_host_answer(0, 39) - host_an[18];
         else if (k >= 11)
             return 0;
         else
@@ -9900,6 +9924,13 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             host_an[3 + k] = dabke_host_answer(0, 20 + k);
         for (k = 0; k < 4; k++)
             host_an[14 + k] = dabke_host_answer(0, 32 + k);
+        host_an[18] = dabke_host_answer(0, 39);
+        return 1;
+    }
+    if (!strcmp(cmd, "an_v29")) {        /* (0.30) an_v29: ANSWER's values as 0.28 and 0.29 kept them (without 0.30's mark),
+                                          * to be saved so (the session's next save) */
+        mvs.rsv[1] &= (uint8_t)~AN_V30;
+        sq_changed();
         return 1;
     }
     if (!strcmp(cmd, "loadpct")) {       /* (0.28) loadpct PCT: the platform's load as if PCT % (the load's guard and

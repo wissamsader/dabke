@@ -1,0 +1,322 @@
+# (0.30) ANSWER's voices, each OFF as its knob's first place (the owner's 12-02: "be able to turn off voice 1 or 2 or 3,
+# maybe I want just voice 1 and not 3 of them"): left of the first instrument (MIJWIZ), the list round and round as
+# ever; a voice OFF never plays (no answer, no arpeggio, no echo), the others as ever, each his key exactly; said and
+# shown "VOICE 2 OFF"; kept as 255, above every sound a voice had before (every save before keeps its voices), with the
+# session over a power-off and with a jam. CHANCE 100 % as it starts; a session of 0.28 or 0.29 (without 0.30's mark:
+# an_v29) with ANSWER OFF and CHANCE at 30 %, its old start, at 100 %; CHANCE moved, or ANSWER on: as kept. From the
+# repository's root:
+#   app/build/host/dabke_host app/tests/answer_voices.txt OUTDIR
+wait 900
+reverb0
+listen
+loadpct fm1
+# the tempo at 90 (ALGO), the lead's ornaments off, the drone off (as app/tests/answer.txt)
+turn ALGO -25
+wait 60
+expect tempo 90
+tap LFO
+wait 30
+turn K4 -20
+wait 30
+tap LFO
+tap LFO
+wait 30
+turn K1 -5
+wait 30
+tap HOME
+wait 30
+expect c_answer 0
+expect c_achance 100
+# ANSWER ON (the EDIT page's ANSWER row)
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+turn K1 1
+wait 50
+said ANSWER ON
+# ---- VOICE 2 OFF: its knob's first place, left of the MIJWIZ (the first instrument)
+tap EDIT
+tap EDIT
+wait 50
+expect row 5
+turn K2 -9
+wait 50
+said VOICE 2 MIJWIZ
+expect c_av2 0
+turn K2 -1
+wait 50
+said VOICE 2 OFF
+expect c_av2 255
+where
+wait 50
+said ANSWER VOICES: VOICE 1 QANUN, VOICE 2 OFF, VOICE 3 ORGAN.
+# ON: voices 1 and 3 answer, each his key; voice 2 nothing
+an_mark
+key 9 down 100
+wait 600
+key 9 up
+wait 300
+expect an1_n 1
+expect an2_n 0
+expect an3_n 1
+expect an1_key 62
+expect an3_key 62
+expect an_varied 0
+expect an_adrop 0
+wait 2000
+# REVERSES 40 %: voice 1's echo and voice 3's; none of voice 2's
+tap EDIT
+wait 50
+expect row 0
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+turn K4 20
+wait 50
+said REVERSES 40 %
+an_mark
+key 9 down 100
+wait 900
+key 9 up
+wait 1000
+expect an1_n 1
+expect an2_n 0
+expect an3_n 1
+expect an_echoes 2
+expect an_varied 0
+turn K4 -20
+wait 50
+said REVERSES OFF
+wait 2000
+# ARP: voices 1 and 3 on the keys he holds, no other; voice 2 silent
+turn K1 1
+wait 50
+said ANSWER ARP
+an_mark
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 2000
+expect an_held 3
+expect an1_n >4
+expect an2_n 0
+expect an3_n >4
+expect an_varied 0
+key 9 up
+key 12 up
+key 16 up
+wait 1500
+turn K1 -1
+wait 50
+said ANSWER ON
+# a voice turned OFF while its answer waits (voice 3, before its onset): that answer not played
+tap EDIT
+tap EDIT
+wait 50
+expect row 5
+turn K3 -7
+wait 50
+said VOICE 3 MIJWIZ
+an_mark
+key 9 down 100
+wait 100
+turn K3 -1
+wait 50
+said VOICE 3 OFF
+wait 500
+key 9 up
+expect an1_n 1
+expect an2_n 0
+expect an3_n 0
+wait 2000
+# back on: round from OFF to the MIJWIZ, then the ORGAN
+turn K3 1
+wait 50
+said VOICE 3 MIJWIZ
+turn K3 7
+wait 50
+said VOICE 3 ORGAN
+expect c_av3 7
+# ---- kept with a jam: place 1 with VOICE 2 OFF; VOICE 2 back to the OUD; the jam loaded: OFF again
+tap SAVE
+wait 60
+expect slot 0
+tap SAVE
+wait 100
+said KEPT IN 1:
+turn K2 10
+wait 50
+said VOICE 2 OUD
+expect c_av2 9
+tap SAVE
+wait 60
+turn SELECT -1
+wait 60
+expect slot 0
+tap PLAY
+wait 600
+said LOADED 1:
+expect c_av2 255
+expect c_answer 1
+# ---- kept over a power-off
+wait 6000
+expect dirty 0
+reboot
+wait 900
+expect c_av2 255
+expect c_av3 7
+expect c_answer 1
+# ---- a session of 0.28 or 0.29 (an_v29: without 0.30's mark), its voices as they were (MIJWIZ, the first instrument,
+# kept as 0: never OFF); ANSWER OFF and CHANCE at 30 %: CHANCE 100 %
+tap EDIT
+wait 50
+expect row 0
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 5
+turn K1 -10
+wait 50
+said VOICE 1 MIJWIZ
+expect c_av1 0
+turn K2 10
+wait 50
+said VOICE 2 OUD
+turn K3 6
+wait 50
+said VOICE 3 MIJWIZ BUZZ
+tap EDIT
+wait 50
+expect row 0
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+turn K1 -1
+wait 50
+said ANSWER OFF
+turn K3 -35
+wait 50
+said CHANCE 30 %
+an_v29
+wait 6000
+expect dirty 0
+reboot
+wait 900
+expect c_aver 1
+expect c_answer 0
+expect c_achance 100
+expect c_av1 0
+expect c_av2 9
+expect c_av3 33
+# CHANCE moved (50 %), ANSWER OFF: as kept
+tap EDIT
+wait 50
+expect row 0
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+turn K3 -25
+wait 50
+said CHANCE 50 %
+an_v29
+wait 6000
+expect dirty 0
+reboot
+wait 900
+expect c_achance 50
+# ANSWER ON, CHANCE 30 %: as kept
+tap EDIT
+wait 50
+expect row 0
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+turn K1 1
+wait 50
+said ANSWER ON
+turn K3 -10
+wait 50
+said CHANCE 30 %
+an_v29
+wait 6000
+expect dirty 0
+reboot
+wait 900
+expect c_answer 1
+expect c_achance 30
+expect c_av1 0
+# ---- REC with three keys down on the core, its PLAY MONO (it sounds one of them): ANSWER's ARP on all three while it
+# holds (the owner's 12-02 "if I'm playing multiple notes it should freeze multiple notes": so since 0.28, REC's hold
+# its keys), each his key; REC again lets go. MIDI in the same
+tap EDIT
+wait 50
+expect row 0
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+turn K1 1
+wait 50
+said ANSWER ARP
+turn K3 35
+wait 50
+said CHANCE 100 %
+tap ENV
+wait 30
+turn K2 1
+wait 30
+expect ch1 1
+tap HOME
+wait 30
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 100
+expect frozen 1
+expect an_held 3
+an_mark
+wait 2000
+expect an1_n >4
+expect an3_n >4
+expect an_varied 0
+tap REC
+wait 100
+expect frozen 0
+expect an_held 0
+wait 2000
+midi 90 3E 64
+midi 90 42 64
+midi 90 45 64
+wait 300
+tap REC
+wait 60
+midi 80 3E 00
+midi 80 42 00
+midi 80 45 00
+wait 100
+expect frozen 1
+expect an_held 3
+tap REC
+wait 100
+expect an_held 0
