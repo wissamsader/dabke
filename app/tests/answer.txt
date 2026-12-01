@@ -453,11 +453,11 @@ said VOICE 3 ORGAN
 # a MY SOUND kept: on the list after the ready sounds (the list's last)
 mysound 2
 wait 100
-turn K3 -9
+turn K3 16 45
 wait 50
 said VOICE 3 MY SOUND 3
 expect c_av3 102
-turn K3 9
+turn K3 -16 45
 wait 50
 said VOICE 3 ORGAN
 expect c_av3 7

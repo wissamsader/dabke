@@ -16,7 +16,10 @@ ANSWER (since 0.28) is a note cloud that answers what you play on the picked tra
 three quarters of a beat after it, on the left, near the centre and on the right, each the very note you played, as the
 maqam tunes it (since 0.30; before, now and then the maqam's next note or the octave up). ARP plays the notes you hold and
 no other, REVERSES adds a reversed echo after each answer. Since 0.30 each voice's knob has OFF as its first place, left of
-the first instrument: a voice OFF never plays. It lives on the EDIT page after the MIXER (EDIT, then EDIT again: ANSWER, ANSWER MIX, ANSWER VOICES),
+the first instrument: a voice OFF never plays (since 0.31 the knob stops at its ends: OFF fully left, the list's last fully
+right). Since 0.31 notes REC holds while ANSWER is ARP stay the cloud's whatever track you pick next, and keys played on
+top change nothing, until that hold is let go (REC there again, or each held note's lit key pressed again); a newer such
+hold takes its place (the cloud keeps the one frozen last), and once it is let go the cloud follows the picked track again. It lives on the EDIT page after the MIXER (EDIT, then EDIT again: ANSWER, ANSWER MIX, ANSWER VOICES),
 and it only plays on voices your own notes do not need: your notes are never cut for it. Since 0.29 it starts a note
 while the processor's measured load, with that note, stays under 70 %, so it plays along with the rhythm running.
 

@@ -320,3 +320,141 @@ expect an_held 3
 tap REC
 wait 100
 expect an_held 0
+# ---- (0.31) the cloud keeps the hold it was made on (the owner's 12-02: "when I select a different track while the
+# notes are freezing ... it stops"; "or when I press the keys again that are lights on, it stops"): REC with three keys
+# down on track 1 while ANSWER is ARP; track 3 picked: the cloud plays on, on those three, a key played on track 3 on
+# top neither stops nor changes it; track 1 again: the same; a lit key pressed again lets its note go, the cloud's too;
+# every one let go: the cloud stops. Two holds: the one frozen last; it let go, the picked track's again
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 100
+expect an_held 3
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect track 3
+expect an_held 3
+an_mark
+wait 2000
+expect an1_n >4
+expect an3_n >4
+expect an_varied 0
+key 19 down 90
+wait 600
+expect an_held 3
+key 19 up
+wait 100
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+expect an_held 3
+key 12 down 90
+wait 50
+expect an_held 2
+key 12 up
+wait 50
+key 9 down 90
+wait 50
+key 9 up
+wait 50
+key 16 down 90
+wait 50
+key 16 up
+wait 50
+expect an_held 0
+an_mark
+wait 1000
+expect an_all 0
+key 9 down 90
+key 12 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+wait 100
+expect an_held 2
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect track 3
+key 14 down 90
+key 16 down 90
+key 19 down 90
+wait 300
+tap REC
+wait 60
+key 14 up
+key 16 up
+key 19 up
+wait 100
+expect an_held 3
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+expect an_held 3
+press SEL
+tapkey w2
+release SEL
+wait 60
+tap REC
+wait 100
+expect an_held 0
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect an_held 2
+tap REC
+wait 100
+expect an_held 0
+# ---- (0.31) each voice's knob turns no further than its ends (the owner's 12-02: "it should turn off when fully turned
+# the knob and have to reverse the knob to be turned on"): fully left OFF, and there it stays; fully right the list's
+# last (no MY SOUND kept here: the last ready sound of its own), and there it stays
+wait 6000
+expect dirty 0
+reboot
+wait 900
+tap EDIT
+wait 50
+expect row 0
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 5
+turn K1 -30 10
+wait 50
+said VOICE 1 OFF
+expect c_av1 255
+turn K1 -3
+wait 50
+said VOICE 1 OFF
+expect c_av1 255
+turn K1 40 10
+wait 50
+said VOICE 1 SHAABI LEAD
+expect c_av1 53
+turn K1 3
+wait 50
+said VOICE 1 SHAABI LEAD
+expect c_av1 53
+turn K1 -1
+wait 50
+said VOICE 1 CASSETTE MIJWIZ
+expect c_av1 52

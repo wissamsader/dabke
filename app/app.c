@@ -3594,9 +3594,11 @@ static void an_turn(int id, int n)       /* one of ANSWER's knobs turned n click
     if (k < 0)
         return;
     v = an_get(k);
-    if (k >= A_V1) {                         /* (its sound: round and round the list) */
+    if (k >= A_V1) {                         /* (its sound: the next in the list; 0.31, the owner's 12-02 "it should turn
+                                              * off when fully turned the knob and have to reverse the knob to be turned
+                                              * on": no further than its ends, OFF fully left, the list's last fully right) */
         int cnt, pos = an_sound_pos(an_sound(k - A_V1), &cnt);
-        v = an_sound_at(((pos + n) % cnt + cnt) % cnt);
+        v = an_sound_at(clamp(pos + n, 0, cnt - 1));
     } else
         v = clamp(v + (k >= A_CHANCE ? 2 * n : n), 0, A_TOP[k]);
     if (v != an_get(k)) {

@@ -383,6 +383,8 @@ static struct {
     struct { uint32_t at; uint8_t note, vel, vi, rev, his; } q[AQN];   /* (at: the cloud's clock; his: the key it answers) */
     uint8_t nq;
     uint8_t key[8], kvel[8], nk;        /* the core's keys down, newest last, their velocities (ARP's velocity) */
+    uint8_t ht;                         /* (0.31) the cloud's hold: the track + 1 REC held while ANSWER was ARP on it (0
+                                         * none): ARP plays its held notes, whatever track is picked */
     uint32_t anext[DAB_NANS];           /* ARP: each voice's next point (the rhythm's clock, BEAT a beat), its place */
     int8_t aidx[DAB_NANS];
     uint8_t arun, arunRun, anpb;        /* (stepping; the clock and ARP RATE it found its points on) */
@@ -1844,24 +1846,50 @@ static void an_key(int note, int vel)   /* a key of the core's, his (its keys, M
             }
     }
 }
-static int an_held(uint8_t *c, int *vel)   /* (ARP) the notes held on the core: his keys down, and what REC holds there;
-                                         * low to high, one each, eight at most (as the cloud answers them); their
-                                         * velocity (his keys' mean; none down: 90) */
+static int an_hold_trk(void)            /* (0.31, the owner's 12-02: "when I select a different track while the notes are
+                                         * freezing ... it stops") the cloud's hold: the track REC held while ANSWER was
+                                         * ARP on it, while it holds a note (each note let go by its lit key, or REC
+                                         * there: none, the picked track's again); -1 none */
 {
-    int t = AN.core & 7, w, n = 0, i, vs = 0;
+    int h = AN.ht - 1;
+    if (h < 0 || h >= DAB_NTRK || !(heldK[h][0] | heldK[h][1] | heldK[h][2] | heldK[h][3])) {
+        AN.ht = 0;
+        return -1;
+    }
+    return h;
+}
+static void an_freeze(int t, int on)    /* (0.31) REC on track t (after it): held on the core while ANSWER is ARP, the
+                                         * cloud's hold (a newer one in its place: the one frozen last); let go: none */
+{
+    if (on && t == AN.core && AN.on == DAB_ANS_ARP && (heldK[t][0] | heldK[t][1] | heldK[t][2] | heldK[t][3]))
+        AN.ht = (uint8_t)(t + 1);
+    else if (!on && AN.ht == t + 1)
+        AN.ht = 0;
+}
+static int an_held(uint8_t *c, int *vel)   /* (ARP) the notes held on the core: his keys down, and what REC holds there;
+                                         * (0.31) the cloud's hold: its held notes alone, as they are (keys played on top
+                                         * of it, on any track, change nothing); low to high, one each, eight at most (as
+                                         * the cloud answers them); their velocity (his keys' mean; none down, or the
+                                         * hold's: 90) */
+{
+    int t = AN.core & 7, w, n = 0, i, vs = 0, h = an_hold_trk(), s = h >= 0 ? h : t;
     for (w = 0; w < 4 && n < 8; w++) {
-        uint32_t b = keyDn[t][w] | heldK[t][w];
+        uint32_t b = h >= 0 ? heldK[h][w] : keyDn[t][w] | heldK[t][w];
         for (i = 0; b && i < 32 && n < 8; i++, b >>= 1)
-            if (b & 1u) c[n++] = (uint8_t)an_key_of(w * 32 + i);
+            if (b & 1u) {
+                int k = w * 32 + i;
+                c[n++] = (uint8_t)(tfam[s] == SF_BASS && k + 24 <= 127 ? k + 24 : k);   /* (an_key_of's, its track's) */
+            }
     }
     for (i = 0; i < AN.nk; i++) vs += AN.kvel[i];
-    *vel = AN.nk ? vs / AN.nk : 90;
+    *vel = h < 0 && AN.nk ? vs / AN.nk : 90;
     return n;
 }
 static int an_clock(void)               /* (ARP) its arpeggios step now (their clock runs, as the arpeggios') */
 {
     int t = AN.core & 7, w;
     if (AN.on != DAB_ANS_ARP) return 0;
+    if (an_hold_trk() >= 0) return 1;   /* (0.31: the cloud's hold) */
     for (w = 0; w < 4; w++) if (keyDn[t][w] | heldK[t][w]) return 1;
     return 0;
 }
@@ -4184,7 +4212,7 @@ static void take(const msg_t *m)
         if (m->a) hold_press(); else { hold_release(); st.hold_ver++; }
         break;
     case M_HOLDOFF: hold_off(m->a, m->b); break;
-    case M_FREEZE: freeze(m->a, m->b); break;
+    case M_FREEZE: freeze(m->a, m->b); an_freeze(m->a, m->b); break;   /* (0.31: the cloud's hold) */
     case M_LOOPOFF: loop_off(m->a, m->b); break;
     case M_TCLEAR: track_clear(m->a); break;
     case M_CHO: if (m->a >= 0 && m->a < DAB_NTRK) choT[m->a] = clampf(m->f, 0.0f, 1.0f); break;   /* (the mix glides
@@ -4218,10 +4246,11 @@ static void take(const msg_t *m)
     case M_ANS: {                       /* (0.28) ANSWER's settings (dabke_answer): a, the core | ANSWER << 4 | ARP RATE <<
                                          * 8; b, CHANCE | REVERSES << 7; f, REVERB AMT; g, CLOUD */
         int core = m->a & 7, mode = m->a >> 4 & 3, npb = m->a >> 8 & 15;
-        if (core != AN.core) {          /* (another core: the keys held on the last one are not his here) */
+        if (core != AN.core) {          /* (another core: the keys held on the last one are not his here; 0.31: the
+                                         * cloud's hold plays on as it was) */
             AN.core = (uint8_t)core;
             AN.nk = 0;
-            AN.arun = 0;
+            if (an_hold_trk() < 0) AN.arun = 0;
         }
         if (!mode && AN.on) an_quiet();   /* (OFF: nothing waits; its notes let go, ringing out) */
         if (mode != DAB_ANS_ARP) AN.arun = 0;
