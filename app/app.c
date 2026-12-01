@@ -286,7 +286,7 @@ enum { K_SECOND = 200, K_QDEPTH, K_CENTS, K_DRUM, K_DLEVEL, K_DTUNE, K_DLEN, K_M
 enum { K_TPAN = K_SECOND - 3, K_TCSPD, K_TCDEP };   /* (0.27) the picked track's MOVE, the EFFECTS page's MOVE row (the
                                           * background's while it is picked: its drum tracks', mv_bg): the three ids left
                                           * between the choices' and the pages' own (every one above is taken) */
-enum { K_ANSWER = 256, K_ARATE, K_ACHANCE, K_AREV, K_ADECAY, K_AAMT, K_ACLOUD, K_AMAIN, K_AV1, K_AV2, K_AV3 };
+enum { K_ANSWER = 256, K_ARATE, K_ACHANCE, K_AREV, K_ADECAY, K_AAMT, K_ACLOUD, K_AMAIN, K_AV1, K_AV2, K_AV3, K_ADLY };
                                          /* (0.28) ANSWER's (the EDIT page's rows after the MIXER): past a byte, the
                                           * rows' ids 16 bits since (every byte's id was taken). REVERB DECAY: the reverb's
                                           * SIZE (K_RSIZE's), MAIN: the picked track's LEVEL (K_TVOL's), each said as its
@@ -356,7 +356,7 @@ static const uint16_t ROWS[NPG][MAXROWS][4] = {
                 {CH(C_LEFTMODEL), CH(C_BASSMODEL), P_BASSTONE, P_BASSDECAY}, {K_DRUM, K_DLEVEL, K_DTUNE, K_DLEN},
                 {P_KITTUNE, P_KITDECAY, P_KITTONE, P_BALANCE}, {P_GKICK, P_GDRUM, P_GCLAP, P_GMETAL}},
     [PG_EDIT] = {{K_TRACK, K_TLEN, K_TDRUM, CH(C_PSTEPS)}, {K_FADE, K_TOPCLR, K_NONE, K_NONE}, {K_TVOL, K_TFX, K_TMUTE, K_TSOLO},
-                 {K_ANSWER, K_ARATE, K_ACHANCE, K_AREV}, {K_ADECAY, K_AAMT, K_ACLOUD, K_AMAIN}, {K_AV1, K_AV2, K_AV3, K_NONE}},
+                 {K_ANSWER, K_ARATE, K_ACHANCE, K_AREV}, {K_ADECAY, K_AAMT, K_ACLOUD, K_AMAIN}, {K_AV1, K_AV2, K_AV3, K_ADLY}},
                  /* (0.28: ANSWER, the note cloud, as Joe C.S.'s rack's panel and RAGA MEOW 0.29's rows: its eight, then its
                   * three voices' instruments) */
 };
@@ -3353,7 +3353,7 @@ static void mv_turn(int what, int n)     /* the EFFECTS page's MOVE knob turned 
  * its MOVE: rsv[1] ANSWER | ARP RATE << 2 | 0x80 (ANSWER's here: 0.28; without it, a session or a jam from before: ANSWER
  * OFF, the rest at its starts), rsv[2..5] CHANCE, REVERSES, REVERB AMT, CLOUD, rsv[0], rsv[6], rsv[7] the three voices'
  * sounds (an instrument MD_*, AN_READY + a ready sound, AN_OWN + a MY SOUND's place) */
-enum { A_ON, A_RATE, A_CHANCE, A_REV, A_AMT, A_CLOUD, A_V1, A_V2, A_V3, A_N };
+enum { A_ON, A_RATE, A_CHANCE, A_REV, A_AMT, A_CLOUD, A_V1, A_V2, A_V3, A_DLY, A_N };
 #define AN_HERE 0x80u                    /* (rsv[1]: ANSWER's values are here) */
 #define AN_READY 32                      /* (a voice's sound: AN_READY + a ready sound, AN_OWN + a MY SOUND's place) */
 #define AN_OWN 100
@@ -3361,17 +3361,22 @@ enum { A_ON, A_RATE, A_CHANCE, A_REV, A_AMT, A_CLOUD, A_V1, A_V2, A_V3, A_N };
                                           * every sound a voice had before, so every save before keeps its voices */
 #define AN_V30 0x40u                     /* (0.30, rsv[1]) CHANCE starts at 100 %: a session or a jam of 0.28 or 0.29 without
                                           * it, ANSWER OFF and CHANCE at 30 % (its old start, never set): CHANCE 100 % */
-static const uint8_t A_START[A_N] = {DAB_ANS_OFF, 1, 100, 0, 30, 70, MD_QANUN, MD_OUD, MD_ORGAN};   /* (0.30: CHANCE 100 %,
+static const uint8_t A_START[A_N] = {DAB_ANS_OFF, 1, 100, 0, 30, 70, MD_QANUN, MD_OUD, MD_ORGAN, 0};   /* (0.30: CHANCE 100 %,
                                           * the owner's 12-02 "I want them all to play the same note I play every time I
                                           * press the key"; 30 up to 0.29) */
-static const uint8_t A_TOP[A_N] = {DAB_ANS_ARP, 5, 100, 100, 100, 100, 255, 255, 255};
+static const uint8_t A_TOP[A_N] = {DAB_ANS_ARP, 5, 100, 100, 100, 100, 255, 255, 255, 3};
 static const char *const N_ANSWER[3] = {"OFF", "ON", "ARP"};
 static const char *const A_WORD[A_N] = {"ANSWER", "ANSWER ARP RATE", "CHANCE", "REVERSES", "REVERB AMT", "CLOUD", "VOICE 1",
-                                        "VOICE 2", "VOICE 3"};
-static const uint8_t A_AT[A_N] = {1, 1, 2, 3, 4, 5, 0, 6, 7};   /* (each one's byte in rsv) */
+                                        "VOICE 2", "VOICE 3", "DELAY"};
+static const uint8_t A_AT[A_N] = {1, 1, 2, 3, 4, 5, 0, 6, 7, 4};   /* (each one's byte in rsv; 0.32: DELAY in the top bits of
+                                          * rsv[4] and rsv[5], REVERB AMT's and CLOUD's, 0 in every record before: TOGETHER) */
 static int an_get(int k)                 /* one of ANSWER's values, as kept */
 {
     const uint8_t *r = mvs.rsv;
+    if (k == A_DLY)                      /* (0.32) DELAY: 0 TOGETHER .. 3 WIDE */
+        return (r[4] >> 7 & 1) | (r[5] >> 7 & 1) << 1;
+    if (k == A_AMT || k == A_CLOUD)
+        return r[A_AT[k]] & 0x7F;
     return k == A_ON ? r[1] & 3 : k == A_RATE ? r[1] >> 2 & 7 : k > A_RATE && k < A_N ? r[A_AT[k]] : 0;
 }
 static void an_put(int k, int v)         /* (in its range) */
@@ -3382,6 +3387,11 @@ static void an_put(int k, int v)         /* (in its range) */
         r[1] = (uint8_t)((r[1] & ~3u) | (uint32_t)v);
     else if (k == A_RATE)
         r[1] = (uint8_t)((r[1] & ~0x1Cu) | (uint32_t)v << 2);
+    else if (k == A_DLY) {
+        r[4] = (uint8_t)((r[4] & 0x7Fu) | ((uint32_t)v & 1u) << 7);
+        r[5] = (uint8_t)((r[5] & 0x7Fu) | ((uint32_t)v >> 1 & 1u) << 7);
+    } else if (k == A_AMT || k == A_CLOUD)
+        r[A_AT[k]] = (uint8_t)((r[A_AT[k]] & 0x80u) | (uint32_t)v);
     else if (k > A_RATE && k < A_N)
         r[A_AT[k]] = (uint8_t)v;
 }
@@ -3511,6 +3521,7 @@ static void an_send(void)                /* ANSWER to the engine: its settings w
     int i;
     dabke_answer(picked(), an_get(A_ON), ARP_RATE[an_get(A_RATE) % 6], an_get(A_CHANCE), an_get(A_REV), an_get(A_AMT),
                  an_get(A_CLOUD));
+    dabke_answer_delay(an_get(A_DLY));       /* (0.32) */
     for (i = 0; i < DAB_NANS; i++)
         an_voice_send(i);
 }
@@ -3522,6 +3533,11 @@ static void an_value_words(int k, int v, char *b)   /* "ON", "8THS", "30 %", "OF
     case A_ON: text_cat(b, N_ANSWER[v % 3]); return;
     case A_RATE: text_cat(b, N_ARPR[v % 6]); return;
     case A_V1: case A_V2: case A_V3: an_sound_name(v == AN_VOFF || an_sound_ok(v) ? v : A_START[k], b); return;
+    case A_DLY: {                        /* (0.32) */
+        static const char *const W[4] = {"TOGETHER", "SMALL", "MEDIUM", "WIDE"};
+        text_cat(b, W[v & 3]);
+        return;
+    }
     case A_REV:
         if (!v) {
             text_cat(b, "OFF");
@@ -3561,7 +3577,7 @@ static void an_decay_words(char *b)      /* REVERB DECAY: the reverb's ring as i
 }
 static int an_k(int id) { return id == K_ANSWER ? A_ON : id == K_ARATE ? A_RATE : id == K_ACHANCE ? A_CHANCE : id == K_AREV
                                  ? A_REV : id == K_AAMT ? A_AMT : id == K_ACLOUD ? A_CLOUD : id >= K_AV1 && id <= K_AV3
-                                 ? A_V1 + id - K_AV1 : -1; }   /* (an id's place among ANSWER's kept values; -1 none) */
+                                 ? A_V1 + id - K_AV1 : id == K_ADLY ? A_DLY : -1; }   /* (an id's place among ANSWER's kept values; -1 none) */
 static void an_turn(int id, int n)       /* one of ANSWER's knobs turned n clicks: ANSWER and ARP RATE a step a click (to
                                           * their ends), CHANCE, REVERSES, REVERB AMT and CLOUD two a click (as every knob
                                           * of a hundred of DABKE's), the voices' instruments round and round; REVERB
@@ -3594,13 +3610,13 @@ static void an_turn(int id, int n)       /* one of ANSWER's knobs turned n click
     if (k < 0)
         return;
     v = an_get(k);
-    if (k >= A_V1) {                         /* (its sound: the next in the list; 0.31, the owner's 12-02 "it should turn
+    if (k >= A_V1 && k <= A_V3) {            /* (its sound: the next in the list; 0.31, the owner's 12-02 "it should turn
                                               * off when fully turned the knob and have to reverse the knob to be turned
                                               * on": no further than its ends, OFF fully left, the list's last fully right) */
         int cnt, pos = an_sound_pos(an_sound(k - A_V1), &cnt);
         v = an_sound_at(clamp(pos + n, 0, cnt - 1));
     } else
-        v = clamp(v + (k >= A_CHANCE ? 2 * n : n), 0, A_TOP[k]);
+        v = clamp(v + (k >= A_CHANCE && k <= A_CLOUD ? 2 * n : n), 0, A_TOP[k]);   /* (0.32: DELAY a step a click) */
     if (v != an_get(k)) {
         an_put(k, v);
         an_send();
@@ -3608,7 +3624,7 @@ static void an_turn(int id, int n)       /* one of ANSWER's knobs turned n click
     }
     text_cat(b, A_WORD[k]);
     text_cat(b, " ");
-    an_value_words(k, k >= A_V1 ? an_sound(k - A_V1) : an_get(k), w);
+    an_value_words(k, k >= A_V1 && k <= A_V3 ? an_sound(k - A_V1) : an_get(k), w);
     text_cat(b, w);
     say(b);
 }
@@ -4149,7 +4165,7 @@ static void knob_step(int id, int n)
         length_turn(n);
         return;
     case K_ANSWER: case K_ARATE: case K_ACHANCE: case K_AREV: case K_ADECAY: case K_AAMT: case K_ACLOUD: case K_AMAIN:
-    case K_AV1: case K_AV2: case K_AV3:      /* (0.28) ANSWER's */
+    case K_AV1: case K_AV2: case K_AV3: case K_ADLY:   /* (0.28) ANSWER's (0.32: its DELAY) */
         an_turn(id, n);
         return;
     case K_FADE:                             /* the scene fader, as the MIDImix's master: FADE 97 and up is its top */
@@ -6653,9 +6669,10 @@ static float knob_fill(int id)           /* how full a knob's glass is, 0..1: wh
     case K_MIXLVL: return (float)ui.mix_lvl * 0.01f;
     case K_ADECAY: return (float)set.x.rv[1] / (float)RV_MAX[1];   /* (0.28) ANSWER's: REVERB DECAY the reverb's SIZE */
     case K_AMAIN: pid = PART_PAR[t]; break;   /* (MAIN: the picked track's LEVEL, below) */
-    case K_ANSWER: case K_ARATE: case K_ACHANCE: case K_AREV: case K_AAMT: case K_ACLOUD: case K_AV1: case K_AV2: case K_AV3: {
+    case K_ANSWER: case K_ARATE: case K_ACHANCE: case K_AREV: case K_AAMT: case K_ACLOUD: case K_AV1: case K_AV2: case K_AV3:
+    case K_ADLY: {
         int k = an_k(id), cnt, pos;
-        if (k < A_V1)
+        if (k < A_V1 || k == A_DLY)
             return (float)an_get(k) / (float)A_TOP[k];
         pos = an_sound_pos(an_sound(k - A_V1), &cnt);   /* (a voice: its sound's place in the list) */
         return cnt > 1 ? (float)pos / (float)(cnt - 1) : 0.0f;
@@ -7669,7 +7686,7 @@ static void knob_value(int id, char *b, const char **label)   /* a knob's name a
     int pid = strip_id(id);
     b[0] = 0;
     kv_locked = 0;
-    if (id >= K_ANSWER && id <= K_AV3) {     /* (0.28) ANSWER's: "ANSWER ON", "ANSWER ARP RATE 8THS", "CHANCE 30 %", "REVERSES
+    if (id >= K_ANSWER && id <= K_ADLY) {    /* (0.28) ANSWER's: "ANSWER ON", "ANSWER ARP RATE 8THS", "CHANCE 30 %", "REVERSES
                                               * OFF", "REVERB DECAY 1.6 S", "REVERB AMT 30 %", "CLOUD 70", "MAIN 80", "VOICE 1
                                               * QANUN" (on a glass the shorter: glass_word) */
         if (id == K_ADECAY) {
@@ -7680,7 +7697,7 @@ static void knob_value(int id, char *b, const char **label)   /* a knob's name a
             int_text(knob_shown(PART_PAR[picked()], &kv_locked), b);
         } else {
             *label = A_WORD[an_k(id)];
-            an_value_words(an_k(id), an_k(id) >= A_V1 ? an_sound(an_k(id) - A_V1) : an_get(an_k(id)), b);
+            an_value_words(an_k(id), an_k(id) >= A_V1 && an_k(id) <= A_V3 ? an_sound(an_k(id) - A_V1) : an_get(an_k(id)), b);
         }
         return;
     }
@@ -9584,7 +9601,7 @@ int app_expect(const char *what, int *got)
     } else if (!strncmp(what, "c_a", 3)) {   /* (0.28) ANSWER's as kept: c_answer, c_arate, c_achance, c_arev, c_aamt, c_acloud,
                                               * c_av1 .. c_av3; c_adecay (the reverb's SIZE), c_amain (the picked track's
                                               * LEVEL); c_aver (their version in MOVE's room) */
-        static const char *const W[A_N] = {"answer", "arate", "achance", "arev", "aamt", "acloud", "av1", "av2", "av3"};
+        static const char *const W[A_N] = {"answer", "arate", "achance", "arev", "aamt", "acloud", "av1", "av2", "av3", "adelay"};
         int k;
         for (k = 0; k < A_N && strcmp(what + 2, W[k]); k++)
             ;
@@ -9927,6 +9944,12 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         for (k = 0; k < 4; k++)
             host_an[14 + k] = dabke_host_answer(0, 32 + k);
         host_an[18] = dabke_host_answer(0, 39);
+        return 1;
+    }
+    if (!strcmp(cmd, "adelay")) {        /* (0.32) adelay N: ANSWER's DELAY as its knob would (0 TOGETHER .. 3 WIDE) */
+        an_put(A_DLY, atoi(a));
+        an_send();
+        sq_changed();
         return 1;
     }
     if (!strcmp(cmd, "an_v29")) {        /* (0.30) an_v29: ANSWER's values as 0.28 and 0.29 kept them (without 0.30's mark),

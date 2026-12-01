@@ -19,7 +19,9 @@ no other, REVERSES adds a reversed echo after each answer. Since 0.30 each voice
 the first instrument: a voice OFF never plays (since 0.31 the knob stops at its ends: OFF fully left, the list's last fully
 right). Since 0.31 notes REC holds while ANSWER is ARP stay the cloud's whatever track you pick next, and keys played on
 top change nothing, until that hold is let go (REC there again, or each held note's lit key pressed again); a newer such
-hold takes its place (the cloud keeps the one frozen last), and once it is let go the cloud follows the picked track again. It lives on the EDIT page after the MIXER (EDIT, then EDIT again: ANSWER, ANSWER MIX, ANSWER VOICES),
+hold takes its place (the cloud keeps the one frozen last), and once it is let go the cloud follows the picked track again. Since
+0.32 the VOICES row's fourth knob is DELAY: TOGETHER as it starts (every voice with your note; ARP's voices on the same
+points), SMALL, MEDIUM, WIDE (the quarter, half and three quarters of a beat it had before), stopping at its ends. It lives on the EDIT page after the MIXER (EDIT, then EDIT again: ANSWER, ANSWER MIX, ANSWER VOICES),
 and it only plays on voices your own notes do not need: your notes are never cut for it. Since 0.29 it starts a note
 while the processor's measured load, with that note, stays under 70 %, so it plays along with the rhythm running.
 

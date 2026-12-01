@@ -306,6 +306,9 @@ enum { DAB_ANS_OFF, DAB_ANS_ON, DAB_ANS_ARP };
 void dabke_answer(int core, int mode, int npb, int chance, int rev, int amt, int cloud);   /* the core (the picked
                                          * track), ANSWER (DAB_ANS_*), ARP RATE (notes a beat: 1, 2, 3, 4, 6, 8), CHANCE,
                                          * REVERSES, REVERB AMT, CLOUD (each 0..100) */
+void dabke_answer_delay(int delay);     /* (0.32) DELAY: each voice's onset after his note, 0 TOGETHER (with it), 1 SMALL
+                                         * (1/16, 1/8, 3/16 of a beat), 2 MEDIUM (1/8, 1/4, 3/8), 3 WIDE (1/4, 1/2, 3/4); ARP's
+                                         * points moved on as much */
 void dabke_answer_voice(int i, int model, float gain, const float *kn);   /* answer voice i's sound: its instrument
                                          * (MD_*), its gain (each instrument's answers evened to sit at one level:
                                          * DAB_AN_DB), its knobs (kn: TONE, BUZZ, PIPES APART in cents, BREATH, BODY,

@@ -74,6 +74,7 @@ static void jam_start(int cores)         /* a start: every track's sound as it s
     int t;
     uint8_t tk[1] = {0};
     dabke_init();
+    dabke_answer_delay(3);               /* (0.32: DELAY WIDE, the onsets these checks were made with) */
     seed = 22222u; seed2 = 0x1B873593u; seedOrn = 777u;
     ensPh = ensPh2 = choPh = chPh = vibPh = 0.0f;
     for (t = 0; t < DAB_NTRK; t++) vibPhT[t] = 0.0f;
@@ -350,6 +351,7 @@ static void quiet(int cores)             /* a start, the song's effects out (non
 static void ans(int mode, int npb, int chance, int rev, int amt, int cloud)
 {
     dabke_answer(0, mode, npb, chance, rev, amt, cloud);
+    dabke_answer_delay(3);               /* (0.32: DELAY WIDE) */
     dabke_answer_voice(0, MD_QANUN, 1.0f, 0); dabke_answer_voice(1, MD_OUD, 1.0f, 0); dabke_answer_voice(2, MD_ORGAN, 1.0f, 0);
 }
 static int blocks(int n) { int i; for (i = 0; i < n; i++) dabke_render(out, BS, GAIN); return n; }

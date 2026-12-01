@@ -383,6 +383,7 @@ static struct {
     struct { uint32_t at; uint8_t note, vel, vi, rev, his; } q[AQN];   /* (at: the cloud's clock; his: the key it answers) */
     uint8_t nq;
     uint8_t key[8], kvel[8], nk;        /* the core's keys down, newest last, their velocities (ARP's velocity) */
+    uint8_t dly;                        /* (0.32) DELAY: 0 TOGETHER .. 3 WIDE (AN_DLY) */
     uint8_t ht;                         /* (0.31) the cloud's hold: the track + 1 REC held while ANSWER was ARP on it (0
                                          * none): ARP plays its held notes, whatever track is picked */
     uint32_t anext[DAB_NANS];           /* ARP: each voice's next point (the rhythm's clock, BEAT a beat), its place */
@@ -836,7 +837,7 @@ static uint32_t scopeW, scopeDiv;
 enum { M_KEY, M_PAR, M_NTUNE, M_RHY, M_RUN, M_SYNC, M_ACC, M_STYLE, M_FILL, M_FADE, M_DRUM, M_OWN,
        M_TRKREC, M_UNDO, M_CLEARALL, M_LOOPSET, M_STEP, M_DHIT, M_STEPSSET, M_HOLD, M_TSND, M_PANIC,
        M_NADD, M_NDEL, M_TLEN, M_LOCK, M_LKCLEAR, M_MUTE, M_TPAR, M_HOLDOFF, M_HOLDMV, M_FREEZE, M_LOOPOFF, M_TCLEAR,
-       M_FXOFF, M_MEQ, M_MASTER, M_CHO, M_RVB, M_ARP, M_MOVE, M_ANS, M_ANSV };
+       M_FXOFF, M_MEQ, M_MASTER, M_CHO, M_RVB, M_ARP, M_MOVE, M_ANS, M_ANSV, M_ANSD };
 typedef struct { uint8_t t; int16_t a, b; float f, g, h; } msg_t;
 #define QN 512u
 static msg_t q[QN];
@@ -1536,6 +1537,11 @@ static float an_rnd(void)               /* 0 .. 1 */
     AN.rs = AN.rs * 1664525u + 1013904223u;
     return (float)(AN.rs >> 8) * (1.0f / 16777216.0f);
 }
+static const float AN_DLY[4] = {0.0f, 0.0625f, 0.125f, 0.25f};   /* (0.32, the owner's 12-02 "it's not the same time it
+                                         * plays the other one") DELAY: each voice's onset after his note, a beat's share
+                                         * a voice: TOGETHER (as it starts), SMALL (1/16, 1/8, 3/16), MEDIUM (1/8, 1/4, 3/8),
+                                         * WIDE (1/4, 1/2, 3/4: up to 0.31's); ARP's points moved on as much */
+static const uint8_t AN_DD[4] = {0, 16, 8, 4};   /* (its share as BEAT's part: 1/16, 1/8, 1/4) */
 static float an_beat(void) { return 60.0f * SR / clampf(par[P_TEMPO], 30.0f, 300.0f); }   /* (a beat at the tempo:
                                          * samples) */
 static int an_snap(int n)               /* the maqam's key nearest key n, by pitch (its quarter tones in; a tie: the lower;
@@ -1823,7 +1829,7 @@ static void an_key(int note, int vel)   /* a key of the core's, his (its keys, M
         int n = an_key_of(note);
         for (i = 0; i < DAB_NANS; i++)
             if (!an_off(i) && an_rnd() < AN.chance) {   /* (0.30: a voice OFF never) */
-                uint32_t d = (uint32_t)(0.25f * b * (float)(i + 1));
+                uint32_t d = (uint32_t)(AN_DLY[AN.dly & 3] * b * (float)(i + 1));   /* (0.32: DELAY's) */
                 int k = AN.nq;
                 if (k >= AQN)
                     for (k = 0; k < AQN && !AN.q[k].rev; k++)
@@ -1902,7 +1908,8 @@ static uint32_t an_point(uint32_t clock, int npb, int i)   /* (ARP) voice i's ne
                                          * quarters of a beat, as its answers: at 8THS voices 1 and 3 on the 16ths
                                          * between, voice 2 on the 8ths; at 16THS all on the 16ths) */
 {
-    uint32_t s = (uint32_t)(((i + 1) * npb) & 3) * (BEAT / 4u);
+    uint32_t dd = AN_DD[AN.dly & 3], s = dd ? (uint32_t)(((i + 1) * npb) % (int)dd) * (BEAT / dd) : 0u;   /* (0.32: DELAY's;
+                                         * TOGETHER: every voice on the same points) */
     uint32_t k = (clock / BEAT) * (uint32_t)npb + (clock % BEAT) * (uint32_t)npb / BEAT;
     k = k ? k - 1u : 0u;
     while (an_pt(k, npb, s) <= clock) k++;
@@ -1981,7 +1988,7 @@ static void an_block(int n)             /* (each block, before its notes) the cl
             float b = an_beat();
             int r = AN.q[j].rev;
 #ifdef PLAT_HOST
-            an_ms = (int)(0.25f * b * (float)(AN.q[j].vi + 1) * (1000.0f / SR) + 0.5f);
+            an_ms = (int)(AN_DLY[AN.dly & 3] * b * (float)(AN.q[j].vi + 1) * (1000.0f / SR) + 0.5f);
             an_his = AN.q[j].his;
 #endif
             if (an_play(AN.q[j].vi, AN.q[j].note, AN.q[j].vel, r, (uint32_t)((r ? 0.75f : 0.5f) * b),
@@ -4083,7 +4090,7 @@ static void take(const msg_t *m)
 {
     int i, k;
     if (dirty && m->t != M_PAR && m->t != M_TPAR && m->t != M_NTUNE && m->t != M_DRUM && m->t != M_MOVE && m->t != M_ANS &&
-        m->t != M_ANSV) { dirty = 0; derive(); }
+        m->t != M_ANSV && m->t != M_ANSD) { dirty = 0; derive(); }
     switch (m->t) {
     case M_KEY: if (m->b) key_on(m->a >> 8 & 15, m->a & 255, m->b, m->a >> 12 & 1); else key_off(m->a >> 8 & 15, m->a & 255); break;
     case M_PAR:
@@ -4262,6 +4269,10 @@ static void take(const msg_t *m)
         AN.cloud = m->g == m->g ? clampf(m->g, 0.0f, 1.0f) : 0.7f;
         break;
     }
+    case M_ANSD:                        /* (0.32) DELAY (dabke_answer_delay): a, 0 TOGETHER .. 3 WIDE */
+        AN.dly = (uint8_t)(m->a & 3);
+        AN.arun = 0;                    /* (ARP: from the clock's next points) */
+        break;
     case M_ANSV:                        /* (0.28) an answer voice's sound and its gain (dabke_answer_voice): b, its
                                          * instrument | 256 for its own knobs (sh_an); (0.30) DAB_AN_OFF: OFF */
         if (m->a >= 0 && m->a < DAB_NANS) {
@@ -5720,6 +5731,7 @@ void dabke_answer(int core, int mode, int npb, int chance, int rev, int amt, int
     rev = rev < 0 ? 0 : rev > 100 ? 100 : rev;
     post(M_ANS, (core & 7) | (mode & 3) << 4 | (npb & 15) << 8, chance | rev << 7, (float)amt * 0.01f, (float)cloud * 0.01f, 0);
 }
+void dabke_answer_delay(int delay) { post(M_ANSD, delay & 3, 0, 0, 0, 0); }   /* (0.32) */
 void dabke_answer_voice(int i, int model, float gain, const float *kn)   /* (0.28) */
 {
     int j;

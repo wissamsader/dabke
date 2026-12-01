@@ -37,6 +37,7 @@ expect row 3
 turn K1 1
 wait 50
 said ANSWER ON
+adelay 3
 # ---- VOICE 2 OFF: its knob's first place, left of the MIJWIZ (the first instrument)
 tap EDIT
 tap EDIT
@@ -52,7 +53,7 @@ said VOICE 2 OFF
 expect c_av2 255
 where
 wait 50
-said ANSWER VOICES: VOICE 1 QANUN, VOICE 2 OFF, VOICE 3 ORGAN.
+said ANSWER VOICES: VOICE 1 QANUN, VOICE 2 OFF, VOICE 3 ORGAN, DELAY WIDE.
 # ON: voices 1 and 3 answer, each his key; voice 2 nothing
 an_mark
 key 9 down 100
@@ -458,3 +459,96 @@ turn K1 -1
 wait 50
 said VOICE 1 CASSETTE MIJWIZ
 expect c_av1 52
+# ---- (0.32, the owner's 12-02: "when I put the answer on and play the note, it's not the same time it plays the other
+# one, there's a bit of delay") DELAY, the VOICES row's K4: TOGETHER as it starts (every voice with his note; ARP's
+# voices on the same points), SMALL (1/16, 1/8, 3/16 of a beat), MEDIUM (1/8, 1/4, 3/8), WIDE (0.31's 1/4, 1/2, 3/4), no
+# further than its ends; kept with the session (MOVE's room: the top bits of REVERB AMT's and CLOUD's bytes, 0 in every
+# record before: TOGETHER)
+expect c_adelay 3
+turn K4 -5
+wait 50
+said DELAY TOGETHER
+expect c_adelay 0
+turn K4 -1
+wait 50
+said DELAY TOGETHER
+expect c_adelay 0
+turn K4 1
+wait 50
+said DELAY SMALL
+expect c_adelay 1
+turn K4 1
+wait 50
+said DELAY MEDIUM
+expect c_adelay 2
+turn K4 1
+wait 50
+said DELAY WIDE
+expect c_adelay 3
+turn K4 3
+wait 50
+said DELAY WIDE
+expect c_adelay 3
+turn K4 -3
+wait 50
+said DELAY TOGETHER
+expect c_adelay 0
+tap EDIT
+wait 50
+expect row 0
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+turn K1 -1
+wait 50
+said ANSWER ON
+turn K3 35
+wait 50
+said CHANCE 100 %
+an_mark
+key 9 down 100
+wait 300
+key 9 up
+wait 100
+expect an1_n 1
+expect an2_n 1
+expect an3_n 1
+expect an1_ms 0
+expect an2_ms 0
+expect an3_ms 0
+wait 1500
+adelay 1
+an_mark
+key 9 down 100
+wait 300
+key 9 up
+wait 100
+expect an1_ms 42
+expect an2_ms 83
+expect an3_ms 125
+wait 1500
+adelay 0
+turn K1 1
+wait 50
+said ANSWER ARP
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 2000
+expect an1_ph8 0
+expect an2_ph8 0
+expect an3_ph8 0
+key 9 up
+key 12 up
+key 16 up
+wait 1500
+adelay 1
+wait 6000
+expect dirty 0
+reboot
+wait 900
+expect c_adelay 1
+expect c_aamt 30
+expect c_acloud 70
