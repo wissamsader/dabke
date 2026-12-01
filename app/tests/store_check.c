@@ -207,7 +207,8 @@ int main(void)
     {   /* the pool's room: the session, L and four jams whole, saved again and again, cuts anywhere */
         static const uint32_t OB[7] = {OBJ_LIVE, OBJ_SEQ, OBJ_LAST, OBJ_JAM0, OBJ_JAM1, OBJ_JAM2, OBJ_JAM3};
         static uint8_t cur[7][ST_PAYLOAD_MAX];
-        uint32_t len[7] = {3840u, 1936u, 3840u, 3840u, 3840u, 3840u, 3840u}, k, r = 7u;
+        uint32_t len[7] = {3840u, 1972u, 3840u, 3840u, 3840u, 3840u, 3840u}, k, r = 7u;   /* (0.27: the sequencer's
+                                          * object 1972 bytes, MOVE after the MY SOUNDs; up to 0.26 1936) */
         int ok = 1, full = 0, i;
         old_layout(0);
         memcpy(nor_was, nor, sizeof nor);

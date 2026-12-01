@@ -1,9 +1,11 @@
 # The MIDImix, RAGA MEOW's map (fm1-organ/LOGIC.md version 2), each control once: strip N is track N, nothing on a
-# strip picks its track. Fader: LEVEL. Top knob: PITCH. Middle: CUTOFF. Bottom: CHORUS (0.21; up to 0.20 SPACE, the
-# delay and reverb sends together). SOLO tapped steps the knobs through three layers (0.25, one-feel-plan-1201.md A):
-# SOUND (as above, no BANK light), SENDS (BANK LEFT lit: top the strip's track's DELAY SEND, middle its REVERB SEND,
-# bottom its CHORUS), EQ (BANK RIGHT lit: top its HIGH, middle its MID, bottom its LOW), back to SOUND; 0.24 had one
-# other layer, EFFECTS, the song's DELAY MIX, TIME and REVERB MIX from any strip. MUTE: mutes (lit while muted). REC
+# strip picks its track. Fader: LEVEL. Top knob: PITCH. Middle: CUTOFF. Bottom: DRIVE (0.27, the owner, 12-01: the
+# CHORUS was on two knobs; 0.21 to 0.26 CHORUS, up to 0.20 SPACE, the delay and reverb sends together). SOLO tapped
+# steps the knobs through four layers (0.27, fm1-organ/docs/midimix-move-1201.md; 0.25 and 0.26 three,
+# one-feel-plan-1201.md A): SOUND (as above, no BANK light), SENDS (BANK LEFT lit: top the strip's track's DELAY SEND,
+# middle its REVERB SEND, bottom its CHORUS), MOVE (BANK RIGHT lit: top its PAN, middle its CHOP SPEED, bottom its CHOP
+# DEPTH), EQ (both lit: top its HIGH, middle its MID, bottom its LOW), back to SOUND; 0.24 had one other layer,
+# EFFECTS, the song's DELAY MIX, TIME and REVERB MIX from any strip. MUTE: mutes (lit while muted). REC
 # ARM: freezes or lets go (lit while frozen). BANK LEFT and RIGHT: the sound of the track whose strip was touched last,
 # or of the picked track when it was picked after that (0.25; up to 0.24 always the picked track's), before and after.
 # The master fader: the whole level, live, never kept. No light blinks.
@@ -37,12 +39,13 @@ wait 300
 expect par49 0
 midi B0 1A 7F
 wait 300
-expect tchorus2 100
-said TRACK 3: CHORUS 100
+expect par89 100
+said TRACK 3: DRIVE 100
+expect tchorus2 0
 midi B0 1A 00
 wait 300
-expect tchorus2 0
-said TRACK 3: CHORUS 0
+expect par89 0
+said TRACK 3: DRIVE OFF
 expect par65 100
 expect par81 100
 expect track 1
@@ -89,16 +92,66 @@ midi B0 2E 00
 wait 300
 expect par67 0
 expect track 1
-# ---- SOLO tapped again: the EQ layer, BANK RIGHT lit (bit 17). Strip 3's top knob: track 3's HIGH, its middle its MID
-# (new: a wide bell at 1 kHz), its bottom its LOW (next to the fader); track 1's as they were
+# ---- (0.27) SOLO tapped again: the MOVE layer, BANK RIGHT lit (bit 17), BANK LEFT dark. Strip 3's top knob: track 3's
+# PAN (its middle the centre), its middle its CHOP SPEED (1/4 at the left .. 1/32), its bottom its CHOP DEPTH (OFF at the
+# left); track 1's as they were, nothing picked
 midi 90 1B 7F
 midi 80 1B 00
 wait 300
 expect mix_layer 2
-said KNOBS: EQ HIGH, MID, LOW
+said KNOBS: MOVE PAN, CHOP SPEED, CHOP DEPTH
 expect mixleds 131072
 expect_out USB 90 1A 7F
 expect_out USB 90 19 00
+midi B0 18 7F
+wait 300
+expect mvpan2 50
+said TRACK 3: PAN RIGHT 100
+midi B0 18 00
+wait 300
+expect mvpan2 -50
+said TRACK 3: PAN LEFT 100
+midi B0 18 40
+wait 300
+expect mvpan2 0
+said TRACK 3: PAN CENTRE
+midi B0 19 00
+wait 300
+expect mvspd2 0
+said TRACK 3: CHOP SPEED 1/4
+midi B0 19 7F
+wait 300
+expect mvspd2 5
+said TRACK 3: CHOP SPEED 1/32
+midi B0 19 40
+wait 300
+expect mvspd2 3
+said TRACK 3: CHOP SPEED 1/16
+midi B0 1A 7F
+wait 300
+expect mvdep2 100
+said TRACK 3: CHOP DEPTH 100
+midi B0 1A 00
+wait 300
+expect mvdep2 0
+said TRACK 3: CHOP DEPTH OFF
+expect mvpan0 0
+expect mvdep0 0
+expect par73 0
+expect par49 0
+expect par57 0
+expect track 1
+# ---- SOLO tapped again: the EQ layer, both BANK lights (0.27; 0.25 and 0.26 BANK RIGHT alone). Strip 3's top knob:
+# track 3's HIGH, its middle its MID (new: a wide bell at 1 kHz), its bottom its LOW (next to the fader); track 1's as
+# they were
+midi 90 1B 7F
+midi 80 1B 00
+wait 300
+expect mix_layer 3
+said KNOBS: EQ HIGH, MID, LOW
+expect mixleds 196608
+expect_out USB 90 1A 7F
+expect_out USB 90 19 7F
 midi B0 18 7F
 wait 300
 expect par97 50
@@ -128,12 +181,12 @@ expect par95 0
 expect par103 0
 expect par55 0
 expect track 1
-# ---- SOLO tapped a third time: back to SOUND, no BANK light; the top knob its PITCH again
+# ---- SOLO tapped a fourth time (0.27): back to SOUND, no BANK light; the top knob its PITCH again
 midi 90 1B 7F
 midi 80 1B 00
 wait 300
 expect mix_layer 0
-said KNOBS: SOUND PITCH, CUTOFF, CHORUS
+said KNOBS: SOUND PITCH, CUTOFF, DRIVE
 expect mixleds 0
 midi B0 18 7F
 wait 300

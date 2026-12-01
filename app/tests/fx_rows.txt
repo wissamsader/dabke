@@ -1,4 +1,5 @@
-# The EFFECTS page puts the picked track's own rows first, its SENDS then its TONE, then the song's, every track's:
+# The EFFECTS page puts the picked track's own rows first, its SENDS, its TONE, its MOVE (0.27: PAN, CHOP SPEED, CHOP
+# DEPTH, as the MIDImix's MOVE layer, fm1-organ/docs/midimix-move-1201.md), then the song's, every track's:
 # ALL TRACKS DELAY AND REVERB, ALL TRACKS REVERB (its kind, SIZE, DAMP, PRE: RAGA MEOW's reverb, 0.23), ALL TRACKS
 # WEDDING PA, ALL TRACKS TAPE, and the MASTER EQ last (0.23; the owner, 11-25:
 # "If I select track one, the FX, the envelope, the LFO should be for track one, and if I select track two it should be
@@ -7,8 +8,9 @@
 # MID, HIGH, CUTOFF, every one the track's own (0.25: its MID new, as the MIDImix's EQ layer has it; 0.23 and 0.24 LOW,
 # HIGH, CUTOFF, LEVEL; up to this SENDS had SPACE and TONE PITCH). The first time the page
 # opens it shows the track's SENDS; after that the row it showed last. SEL held and the ninth white key gives the track
-# rows to the background, the same two: its drum tracks' sends, DRIVE, LOW, MID and HIGH, CHORUS none ("--"), the kit's
-# tone its CUTOFF. The titles on the screen and from the reader. From the repository's root:
+# rows to the background, the same three: its drum tracks' sends, DRIVE, LOW, MID and HIGH, CHORUS none ("--"), the kit's
+# tone its CUTOFF, their PAN, CHOP SPEED and DEPTH (their middle). A track's DRIVE at 0 reads OFF (0.27, as the
+# MIDImix's SOUND layer says it). The titles on the screen and from the reader. From the repository's root:
 #   app/build/host/dabke_host app/tests/fx_rows.txt OUTDIR
 # (par19 DELAY MIX, par25 WEDDING PA, par63 track 1's DELAY SEND; rv0 to rv3 the reverb's kind, SIZE, DAMP, PRE)
 wait 900
@@ -21,12 +23,12 @@ expect page 2
 expect row 0
 said EFFECTS
 where
-said TRACK 1 SENDS: DELAY SEND 0, REVERB SEND 40, CHORUS 0, DRIVE 0.
+said TRACK 1 SENDS: DELAY SEND 0, REVERB SEND 40, CHORUS 0, DRIVE OFF.
 shot fx-sends.png
 turn K1 5
 wait 30
 expect par63 10
-# ---- FX again: its TONE, then every track's three, the MASTER EQ, and round to the SENDS
+# ---- FX again: its TONE, its MOVE, then every track's three, the MASTER EQ, and round to the SENDS
 tap FX
 wait 60
 expect row 1
@@ -34,9 +36,46 @@ said EFFECTS: TRACK 1 TONE
 where
 said TRACK 1 TONE: LOW FLAT, MID FLAT, HIGH FLAT, CUTOFF OPEN.
 shot fx-tone.png
+# (0.27) its MOVE: PAN (two a click: LEFT 4), CHOP SPEED (a choice a click, 1/4 .. 1/32, no wrap), CHOP DEPTH (two a
+# click, OFF at 0); FX held a second: the centre, 1/16 and OFF again
 tap FX
 wait 60
 expect row 2
+said EFFECTS: TRACK 1 MOVE
+where
+said TRACK 1 MOVE: PAN CENTRE, CHOP SPEED 1/16, CHOP DEPTH OFF.
+shot fx-move.png
+turn K1 -10
+wait 30
+said TRACK 1: PAN LEFT 40
+expect mvpan0 -20
+turn K2 -1
+wait 30
+said TRACK 1: CHOP SPEED 1/8T
+expect mvspd0 2
+turn K2 9
+wait 30
+said TRACK 1: CHOP SPEED 1/32
+expect mvspd0 5
+turn K3 30
+wait 30
+said TRACK 1: CHOP DEPTH 60
+expect mvdep0 60
+where
+said TRACK 1 MOVE: PAN LEFT 40, CHOP SPEED 1/32, CHOP DEPTH 60.
+shot fx-move-set.png
+press FX
+wait 1100
+release FX
+wait 60
+said TRACK 1 MOVE RESET
+expect mvpan0 0
+expect mvspd0 3
+expect mvdep0 0
+expect row 2
+tap FX
+wait 60
+expect row 3
 said EFFECTS: ALL TRACKS DELAY AND REVERB
 shot fx-all-delay.png
 where
@@ -48,7 +87,7 @@ expect par19 40
 # kind ROOM, HALL, TEMPLE (K1, a step a click, no wrap), SIZE, DAMP, PRE; FX held a second: HALL, 35, 50, 20 again
 tap FX
 wait 60
-expect row 3
+expect row 4
 said EFFECTS: ALL TRACKS REVERB
 where
 said ALL TRACKS REVERB: REVERB HALL, SIZE MEDIUM 35, DAMP 50, PRE 20 MS.
@@ -93,7 +132,7 @@ expect rv2 50
 expect rv3 20
 tap FX
 wait 60
-expect row 4
+expect row 5
 said EFFECTS: ALL TRACKS WEDDING PA
 shot fx-all-pa.png
 turn K3 5
@@ -106,15 +145,15 @@ release FX
 wait 60
 said ALL TRACKS WEDDING PA RESET
 expect par25 0
-expect row 4
+expect row 5
 tap FX
 wait 60
-expect row 5
+expect row 6
 said EFFECTS: ALL TRACKS TAPE
 shot fx-all-tape.png
 tap FX
 wait 60
-expect row 6
+expect row 7
 said EFFECTS: MASTER EQ
 tap FX
 wait 60
@@ -123,15 +162,16 @@ said EFFECTS: TRACK 1 SENDS
 # ---- after that it opens on the row it showed last
 tap FX
 tap FX
+tap FX
 wait 60
-expect row 2
+expect row 3
 tap HOME
 wait 60
 expect page 0
 tap FX
 wait 60
 expect page 2
-expect row 2
+expect row 3
 # ---- track 3 picked: its own rows, the song's the same for every track
 press SEL
 tapkey w2
@@ -140,7 +180,7 @@ wait 60
 expect track 3
 where
 said ALL TRACKS DELAY AND REVERB: DELAY TIME 300 MS, REPEATS 45, DELAY MIX 40, REVERB MIX 60.
-turn SELECT -2
+turn SELECT -3
 wait 60
 expect row 0
 said EFFECTS: TRACK 3 SENDS
@@ -151,7 +191,7 @@ release SEL
 wait 60
 expect fx_bg 1
 where
-said BACKGROUND SENDS: DELAY SEND 0, REVERB SEND 12, CHORUS --, DRIVE 0.
+said BACKGROUND SENDS: DELAY SEND 0, REVERB SEND 12, CHORUS --, DRIVE OFF.
 shot fx-bg-sends.png
 tap FX
 wait 60
@@ -159,6 +199,35 @@ expect row 1
 said EFFECTS: BACKGROUND TONE
 where
 said BACKGROUND TONE: LOW FLAT, MID FLAT, HIGH FLAT, KIT TONE 100.
+# (0.27) its MOVE: its drum tracks' (5 to 8), each moved by as much, their middle shown; FX held a second: theirs at
+# their start, every other track's as it was
+tap FX
+wait 60
+expect row 2
+said EFFECTS: BACKGROUND MOVE
+where
+said BACKGROUND MOVE: PAN CENTRE, CHOP SPEED 1/16, CHOP DEPTH OFF.
+shot fx-bg-move.png
+turn K1 5
+wait 30
+said BACKGROUND PAN RIGHT 20
+expect mvpan4 10
+expect mvpan7 10
+expect mvpan0 0
+expect mvpan3 0
+turn K3 10
+wait 30
+said BACKGROUND CHOP DEPTH 20
+expect mvdep5 20
+expect mvdep2 0
+press FX
+wait 1100
+release FX
+wait 60
+said BACKGROUND MOVE RESET
+expect mvpan4 0
+expect mvpan7 0
+expect mvdep5 0
 tap FX
 wait 60
 said EFFECTS: ALL TRACKS DELAY AND REVERB

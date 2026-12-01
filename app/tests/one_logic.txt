@@ -209,9 +209,9 @@ tap FX
 wait 50
 expect page 2
 expect row 0
-turn SELECT 2
-wait 50
-expect row 2
+turn SELECT 3 53
+wait 51
+expect row 3
 said EFFECTS: ALL TRACKS DELAY AND REVERB
 # (K3 DELAY MIX, K4 REVERB MIX: 0.22, as RAGA MEOW's DELAY row has them)
 turn K3 5
@@ -221,12 +221,12 @@ expect par19 10
 expect par22 15
 press FX
 wait 400
-expect row 2
+expect row 3
 wait 700
 said ALL TRACKS DELAY AND REVERB RESET
 release FX
 wait 50
-expect row 2
+expect row 3
 # (the DELAY as it starts: 30 since 0.22; the REVERB MIX 60 since 0.22, each track's REVERB SEND lower)
 expect par19 30
 expect par22 60
@@ -234,7 +234,7 @@ press FX
 wait 300
 release FX
 wait 50
-expect row 3
+expect row 4
 said EFFECTS: ALL TRACKS REVERB
 # the picked track's SENDS (row 1): reset to its starts too, its CHORUS (K4, 0.21) none again
 tap FX
@@ -581,9 +581,10 @@ wait 300
 expect frozen 0
 
 # ---- step mode (EDIT held a second): a step held while the home row's CHORUS turns (0.21: where SPACE was), or the
-# MIDImix's bottom knob (its CHORUS): it cannot be locked (said), nothing locked, the chorus as it was. The EFFECTS
-# page's two sends (its SENDS row, K1 and K2; its first row since 0.23; up to this SPACE, K3, moved both) with a step
-# held lock there; the step's locks removed by EDIT with the step held
+# MIDImix's SENDS layer's bottom knob (its CHORUS): it cannot be locked (said), nothing locked, the chorus as it was.
+# The MIDImix's SOUND layer's bottom knob is its DRIVE (0.27; up to 0.26 its CHORUS): locked there, as the EFFECTS
+# page's DRIVE is. The EFFECTS page's two sends (its SENDS row, K1 and K2; its first row since 0.23; up to this SPACE,
+# K3, moved both) with a step held lock there; the step's locks removed by EDIT with the step held
 settle
 wait 100
 press EDIT
@@ -610,9 +611,27 @@ midi B0 1A 7F
 wait 50
 key w3 up
 wait 100
+unsaid CANNOT
+expect lock2_3_89 100
+expect par89 0
+expect locks2 1
+midi 90 1B 7F
+wait 30
+expect mix_layer 1
+key w3 down
+wait 250
+midi B0 1A 7F
+wait 50
+key w3 up
+wait 100
 said CHORUS CANNOT BE LOCKED TO A STEP
-expect locks2 0
+expect locks2 1
 expect tchorus2 0
+midi 90 1B 7F
+midi 90 1B 7F
+midi 90 1B 7F
+wait 30
+expect mix_layer 0
 tap FX
 wait 50
 expect page 2
@@ -645,6 +664,7 @@ key w3 up
 wait 100
 expect lock2_3_65 -999
 expect lock2_3_81 -999
+expect lock2_3_89 -999
 expect lock2_2_65 90
 tap HOME
 wait 50

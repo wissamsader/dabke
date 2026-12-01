@@ -269,6 +269,21 @@ enum { DAB_RVB_ROOM, DAB_RVB_HALL, DAB_RVB_TEMPLE, DAB_NRVB };   /* the reverb's
 void dabke_reverb(int type, float size, float damp, int pre_ms);   /* the reverb (0.23, RAGA MEOW's): its kind
                                          * (DAB_RVB_*), SIZE 0..1, DAMP 0..1, PRE 0..90 ms; its REVERB MIX is P_REVERB */
 void dabke_master(float level);         /* the MIDImix's master fader: the whole level, 0..1, gliding */
+/* (0.27) MOVE (fm1-organ/docs/midimix-move-1201.md; the MIDImix's third layer, the EFFECTS page's MOVE row): each track's
+ * PAN, CHOP SPEED and CHOP DEPTH, on everything the track sounds (its notes, holds, loops, arpeggios, its drone, its
+ * drums, the rhythm's own on its track too), whichever core made it: where its line joins the mix (post_chain).
+ * PAN: its dry sound left .. right, equal power (as loud as ever at the centre, 3 dB up on the side it goes to, the other
+ * side silent at an end); a spread sound (the left hand's ensemble, a track's own CHORUS) its balance; its delay and
+ * reverb sends as they were (into the song's delay and reverb, which spread it). CHOP: its level dipping by DEPTH on the
+ * second half of each pulse, SPEED pulses a beat (1/4: 1, 1/8: 2, 1/8T: 3, 1/16: 4, 1/16T: 6, 1/32: 8), on the rhythm's
+ * clock from its bar's start (stopped: at the tempo, on from where it is), its edges some 3 ms, so nothing clicks; its
+ * sends dip with it. Every track's DEPTH 0 and PAN centre: nothing done at all, the sound 0.26's to the bit */
+#define DAB_CHOPS 6                     /* CHOP SPEED's choices */
+void dabke_move(int track, float pan, int speed, float depth);   /* one track's: PAN -1 (left) .. 0 .. 1 (right), CHOP
+                                         * SPEED 0..5 (1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32), CHOP DEPTH 0 (off) .. 1 (silent
+                                         * between the pulses) */
+void dabke_moves(const float *pan, const uint8_t *speed, const float *depth);   /* every track's at once (DAB_NTRK each):
+                                         * one message (a start, a jam loaded: the queue has little room then) */
 void dabke_cores(int two);              /* (0.25) the second core runs (app_init: plat_cpu2_set's answer): the notes split
                                          * between the two; 0: all on the first, as up to 0.24 */
 int dabke_cpu2_quit(void);              /* 1: the engine gave the second core up this start (a doubt: one core from then) */
@@ -287,6 +302,9 @@ int dabke_host_orn(void);
 int dabke_host_vfam(int track);
 int dabke_host_ins(int track, int what);   /* (track's HIGH as it sounds now, its gain less 1 (0), its DRIVE (1), its MID
                                          * in dB (2, 0.25); x 1000) */
+int dabke_host_move(int track, int what);   /* (0.27: track's PAN as it sounds (0) and as set (1), its CHOP's gain now (2),
+                                         * its DEPTH as set (3), x 1000; its SPEED (4); the chop's place in its beat, of
+                                         * 4096 (5); MOVE at work this block, 0 or 1 (6)) */
 int dabke_host_maqam(int what);       /* (the maqamat: 0 lines it cannot read, 1 those not as 0.17 had them, 2 how many) */
 int dabke_host_maqam_try(const char *notes, int *root, int *scale, int *flat);
 void dabke_host_c2(int what);           /* (the next job of the second core: 1 a guard word read wrong, 2 its argument read

@@ -63,11 +63,13 @@ press SEL
 tapkey w0
 release SEL
 wait 50
-# ---- the DELAY AND REVERB row (row 3 since 0.23, every track's): the REVERB MIX down, FX held a second: 60 again
+# ---- the DELAY AND REVERB row (row 3 since 0.23, row 4 since 0.27, every track's): the REVERB MIX down, FX held a
+# second: 60 again
+tap FX
 tap FX
 tap FX
 wait 50
-expect row 2
+expect row 3
 turn K4 -10
 wait 50
 expect par22 <60

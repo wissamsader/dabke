@@ -1,0 +1,199 @@
+# His FM-1 as 0.26 left it (0.26 on his unit since 12-01), after the update to 0.27 (MOVE: each track's PAN, CHOP SPEED
+# and CHOP DEPTH, fm1-organ/docs/midimix-move-1201.md; kept after the MY SOUNDs in the sequencer's object, 1936 bytes up
+# to 0.26, 1972 now, and as a fourth part of each jam: its head's MOVE size, 0 in a jam from before). The image: 0.26's
+# simulator (app/tests/dkba-0.26.make, from 0.25's app/tests/dkba-0.25.bin): the session (track 1 on MY SOUND 1,
+# Bayati on D, Malfuf at 102, a loop on track 1, track 3's LOW up, KEY TOUCH PLAIN), MY SOUNDs 1 and 2, a jam in each
+# of the four places (150, 154, 102, 108) and in L (154). All of it loads as it was, every track's MOVE at its start (PAN
+# centre, CHOP SPEED 1/16, CHOP DEPTH OFF: nothing of MOVE at work, the sound as 0.26's); nothing written until
+# something changes; a MOVE changed is saved (the sequencer's object now 1972 bytes) and there after a power-off; a jam
+# from 0.26 loads with every track's MOVE at its start; a jam kept now keeps it, and L too. A USB backup 0.26 made
+# (app/tests/dkbk-0.26.bak: the same format, version 2) restores whole: MOVE at its start again. From the repository's
+# root:
+#   app/build/host/dabke_host app/tests/upgrade026.txt OUTDIR
+# (jam_used: the places with a jam, a bit each, L 16; jam_tempoP, jam_mvP: place P's tempo, its MOVE part's bytes (0:
+# from before 0.27), 4 L's; mvpanT, mvspdT, mvdepT: track T+1's PAN -50..50, CHOP SPEED 0 (1/4) .. 5 (1/32), DEPTH 0..100;
+# epsetT: the engine's PAN as set, x 1000; mv_on: MOVE at work in the engine; sound 100: MY SOUND 1; ch12: KEY TOUCH, 0
+# PLAIN; par57: track 3's LOW)
+flash_load app/tests/dkba-0.26.bin
+reboot
+wait 900
+expect dirty 0
+expect store_hold 0
+expect jam_used 31
+expect jam_tempo0 150
+expect jam_tempo1 154
+expect jam_tempo2 102
+expect jam_tempo3 108
+expect jam_tempo4 154
+expect jam_mv0 0
+expect jam_mv2 0
+expect jam_mv4 0
+expect tempo 102
+expect rhythm 8
+expect maqam 2
+expect root 2
+expect sound 100
+expect kept 3
+expect trk_n0 2
+expect ch12 0
+expect par57 10
+expect stored_seq 1936
+expect stored_live 3840
+expect mv_tag 1
+expect mvpan0 0
+expect mvpan2 0
+expect mvpan5 0
+expect mvpan7 0
+expect mvspd0 3
+expect mvspd4 3
+expect mvspd7 3
+expect mvdep0 0
+expect mvdep3 0
+expect mvdep6 0
+expect epset0 0
+expect edep5 0
+expect mv_on 0
+expect jam_bad 0
+wait 6000
+expect store_writes 0
+# the EFFECTS page's MOVE row, track 1's: at its start
+listen
+tap FX
+tap FX
+tap FX
+wait 60
+expect page 2
+expect row 2
+where
+said TRACK 1 MOVE: PAN CENTRE, CHOP SPEED 1/16, CHOP DEPTH OFF.
+# ---- a change (track 1's PAN, K1): saved, the sequencer's object 1972 bytes; after a power-off as it was, all the rest
+# too
+turn K1 -10
+wait 60
+said TRACK 1: PAN LEFT 40
+expect mvpan0 -20
+expect epset0 -400
+expect dirty 1
+wait 6000
+expect dirty 0
+expect stored_seq 1972
+reboot
+wait 900
+expect mvpan0 -20
+expect epset0 -400
+expect mvdep0 0
+expect tempo 102
+expect sound 100
+expect kept 3
+expect trk_n0 2
+expect par57 10
+expect jam_used 31
+expect store_hold 0
+listen
+# ---- place 3's jam (0.26's: no MOVE in it) loads: Malfuf at 102, every track's MOVE at its start; the session (track
+# 1's PAN left 40) into L, with its MOVE
+tap SAVE
+wait 60
+expect save 1
+expect slot 0
+turn SELECT 2
+wait 60
+expect slot 2
+tap PLAY
+wait 600
+said LOADED 3:
+expect tempo 102
+expect mvpan0 0
+expect epset0 0
+expect mv_on 0
+expect jam_used 31
+expect jam_mv4 36
+expect jam_bad 0
+# L back: the session as it was, track 1's PAN left 40 (SAVE twice on L: asked, then loaded)
+tap SAVE
+wait 60
+expect slot 2
+turn SELECT 2
+wait 60
+expect slot 4
+tap SAVE
+wait 60
+said LOAD L?
+tap SAVE
+wait 600
+said LOADED L:
+expect mvpan0 -20
+expect epset0 -400
+expect trk_n0 2
+# ---- a jam kept now keeps MOVE: track 5's CHOP (the MIDImix's MOVE layer: strip 5's middle and bottom knobs) and
+# track 1's PAN kept in place 1 (in use: SAVE again replaces it); both changed; place 1 loaded: as kept
+midi 90 1B 7F
+midi 90 1B 7F
+wait 60
+expect mix_layer 2
+midi B0 2F 00
+wait 100
+midi B0 30 7F
+wait 300
+expect mvspd4 0
+expect mvdep4 100
+tap SAVE
+wait 60
+expect slot 0
+tap SAVE
+wait 60
+said PLACE 1 IN USE
+tap SAVE
+wait 100
+said KEPT IN 1:
+expect jam_mv0 36
+midi B0 30 00
+wait 100
+midi B0 10 40
+wait 300
+expect mvdep4 0
+expect mvpan0 0
+tap SAVE
+wait 60
+expect slot 0
+tap PLAY
+wait 600
+said LOADED 1:
+expect mvdep4 100
+expect mvspd4 0
+expect mvpan0 -20
+expect edep4 1000
+expect espd4 0
+expect epset0 -400
+# ---- NEW: a clean jam, every track's MOVE at its start (the one before into L)
+tap SAVE
+wait 60
+turn SELECT 5
+wait 60
+tap SAVE
+wait 60
+said START A NEW JAM?
+tap SAVE
+wait 600
+said NEW JAM
+expect mvdep4 0
+expect mvpan0 0
+expect mvspd4 3
+expect edep4 0
+expect mv_on 0
+# ---- the backup 0.26 made (the same format, version 2): restores whole, the session and the jams as 0.26 kept them,
+# every track's MOVE at its start
+restore app/tests/dkbk-0.26.bak
+wait 900
+expect restore_rc 0
+expect jam_used 31
+expect jam_tempo2 102
+expect jam_mv0 0
+expect tempo 102
+expect sound 100
+expect kept 3
+expect trk_n0 2
+expect mvpan0 0
+expect mvdep4 0
+expect stored_seq 1936
+expect mv_on 0

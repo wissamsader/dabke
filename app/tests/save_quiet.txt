@@ -97,8 +97,9 @@ tap FX
 tap FX
 tap FX
 tap FX
+tap FX
 wait 30
-expect row 5
+expect row 6
 turn K3 13
 wait 30
 expect par29 26

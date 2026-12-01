@@ -5,11 +5,12 @@
 # cleared, however long; the same REC ARM again lets it go. Once a letting go is seen (any button's), a REC ARM held a
 # second clears its track. From the repository's root:
 #   app/build/host/dabke_host app/tests/midimix_norelease.txt OUTDIR
-# (mix_layer: 0 SOUND, 1 SENDS, 2 EQ; solo: the SOLOs, a bit a track; loopN: track N's loop, 0 empty)
+# (mix_layer: 0 SOUND, 1 SENDS, 2 MOVE, 3 EQ (0.27: four; 0.25 and 0.26 three, 2 EQ); solo: the SOLOs, a bit a track;
+# loopN: track N's loop, 0 empty)
 wait 900
 listen
 expect mix_layer 0
-# ---- SOLO pressed (no release ever): the layer steps at once, each press
+# ---- SOLO pressed (no release ever): the layer steps at once, each press, round the four
 midi 90 1B 7F
 wait 60
 expect mix_layer 1
@@ -17,9 +18,15 @@ said KNOBS: SENDS DELAY, REVERB, CHORUS
 midi 90 1B 7F
 wait 60
 expect mix_layer 2
+said KNOBS: MOVE PAN, CHOP SPEED, CHOP DEPTH
+midi 90 1B 7F
+wait 60
+expect mix_layer 3
+said KNOBS: EQ HIGH, MID, LOW
 midi 90 1B 7F
 wait 60
 expect mix_layer 0
+said KNOBS: SOUND PITCH, CUTOFF, DRIVE
 # SOLO pressed and MUTE 4 with it (note 11): track 4 soloed, the layer back to SOUND
 midi 90 1B 7F
 wait 30
@@ -36,6 +43,55 @@ wait 100
 expect solo 0
 expect mix_layer 0
 said TRACK 4: SOLO OFF, ALL BACK
+# (0.27) on the MOVE layer and on the EQ layer the same: SOLO and a MUTE put the layer back where it was before
+midi 90 1B 7F
+midi 90 1B 7F
+wait 60
+expect mix_layer 2
+midi 90 1B 7F
+wait 30
+expect mix_layer 3
+midi 90 0B 7F
+wait 100
+expect solo 8
+expect mix_layer 2
+midi 90 1B 7F
+wait 30
+expect mix_layer 3
+midi 90 0B 7F
+wait 100
+expect solo 0
+expect mix_layer 2
+midi 90 1B 7F
+wait 30
+expect mix_layer 3
+midi 90 0E 7F
+wait 100
+expect solo 16
+expect mix_layer 2
+midi 90 1B 7F
+wait 30
+midi 90 0E 7F
+wait 100
+expect solo 0
+expect mix_layer 2
+midi 90 1B 7F
+wait 30
+expect mix_layer 3
+midi 90 1B 7F
+wait 30
+midi 90 0B 7F
+wait 100
+expect solo 8
+expect mix_layer 3
+midi 90 1B 7F
+midi 90 0B 7F
+wait 100
+expect solo 0
+expect mix_layer 3
+midi 90 1B 7F
+wait 60
+expect mix_layer 0
 # ---- a loop on track 3 (the left hand), the lead picked again; REC ARM 3 (note 9) held with no letting go: a tap,
 # frozen at once; two seconds on: its loop as it was, still frozen (no clear: no letting go has been seen)
 press SEL

@@ -86,20 +86,25 @@ wait 60
 expect page 2
 expect row 0
 where
-said TRACK 1 SENDS: DELAY SEND 0, REVERB SEND 40, CHORUS 20, DRIVE 0.
+said TRACK 1 SENDS: DELAY SEND 0, REVERB SEND 40, CHORUS 20, DRIVE OFF.
 tap FX
 wait 60
 where
 said TRACK 1 TONE: LOW MORE 20, MID FLAT, HIGH FLAT, CUTOFF DARK 20.
+# (0.27: its MOVE as a song from before has it: the centre, no chop)
+tap FX
+wait 60
+where
+said TRACK 1 MOVE: PAN CENTRE, CHOP SPEED 1/16, CHOP DEPTH OFF.
 tap FX
 tap FX
 tap FX
 wait 60
-expect row 4
+expect row 5
 where
 said ALL TRACKS WEDDING PA: DRIVE 40, CHORUS 30, WEDDING PA 0, BRIGHTNESS 100.
 # a change (track 1's DRIVE, its SENDS row's K4) saves it; after a power-off all of it is there
-turn SELECT -4
+turn SELECT -5
 wait 60
 expect row 0
 turn K4 15

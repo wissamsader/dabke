@@ -1,8 +1,9 @@
-# The MASTER EQ (the EFFECTS page's last row, as RAGA MEOW has it): LOW (a shelf under 250 Hz), MID (a wide bell at
-# 1 kHz), HIGH (a shelf over 3.5 kHz), -24 dB (OFF: that band out, about 40 dB down) to +12, the last thing on the whole
-# sound, after every effect, before the limit; out of the signal when all three are flat. And the settings: a record as
-# 0.19 kept it (DKB8: no one logic's block, one send a track) loads whole after the update, each track's REVERB SEND its
-# old EFFECT's, the EQ flat; a record of this version keeps the EQ, the MIXER's FX and the frozen tracks.
+# The MASTER EQ (the EFFECTS page's last row, as RAGA MEOW has it; its eighth since 0.27, the track's MOVE row added):
+# LOW (a shelf under 250 Hz), MID (a wide bell at 1 kHz), HIGH (a shelf over 3.5 kHz), -24 dB (OFF: that band out,
+# about 40 dB down) to +12, the last thing on the whole sound, after every effect, before the limit; out of the signal
+# when all three are flat. And the settings: a record as 0.19 kept it (DKB8: no one logic's block, one send a track)
+# loads whole after the update, each track's REVERB SEND its old EFFECT's, the EQ flat; a record of this version keeps
+# the EQ, the MIXER's FX and the frozen tracks.
 wait 900
 # (every track's DELAY SEND and the DELAY as 0.21 started them: what follows counts from them)
 sends021
@@ -15,9 +16,9 @@ expect size_settings 3840
 listen
 tap FX
 wait 50
-turn SELECT 6
+turn SELECT 7
 wait 50
-expect row 6
+expect row 7
 said EFFECTS: MASTER EQ
 turn K3 -4
 wait 50
@@ -39,7 +40,7 @@ expect eq1 0
 expect eq2 0
 release FX
 wait 50
-expect row 6
+expect row 7
 # its sound: a held note through it. Flat: as without it. LOW, MID and HIGH all OFF: far quieter. All +12: louder, never
 # a number that is not one
 tap HOME
@@ -181,7 +182,7 @@ expect maqam 5
 # ---- this version's record keeps the EQ and the MIXER's FX
 tap FX
 wait 30
-turn SELECT 6
+turn SELECT 7
 wait 50
 turn K2 -6
 wait 50

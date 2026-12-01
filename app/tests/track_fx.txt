@@ -38,7 +38,7 @@ release SEL
 wait 60
 expect track 2
 where
-said TRACK 2 SENDS: DELAY SEND 0, REVERB SEND 40, CHORUS 0, DRIVE 0.
+said TRACK 2 SENDS: DELAY SEND 0, REVERB SEND 40, CHORUS 0, DRIVE OFF.
 expect par88 0
 expect tchorus1 0
 expect tdrv1 0
@@ -59,7 +59,7 @@ release SEL
 wait 60
 turn K4 -50
 wait 60
-said TRACK 1: DRIVE 0
+said TRACK 1: DRIVE OFF
 press SEL
 tapkey w1
 release SEL
@@ -71,10 +71,11 @@ expect tone5000 -55
 expect tone5702 -45
 expect level1000 >200
 expect level1000 <260
-# the song's DRIVE (ALL TRACKS WEDDING PA, K1) still drives every track, the drone with it: the same measure moves
-turn SELECT 4
+# the song's DRIVE (ALL TRACKS WEDDING PA, K1; its row 6 since 0.27) still drives every track, the drone with it: the
+# same measure moves (SELECT five clicks 64 ms apart: as long as 0.26's four, so the measures fall where they did)
+turn SELECT 5 64
 wait 60
-expect row 4
+expect row 5
 turn K1 50
 wait 300
 expect par23 100
@@ -93,7 +94,7 @@ press SEL
 tapkey w0
 release SEL
 wait 60
-turn SELECT -4
+turn SELECT -5 64
 wait 60
 expect row 0
 turn K3 -25

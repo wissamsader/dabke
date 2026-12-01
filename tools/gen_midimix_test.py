@@ -16,6 +16,8 @@ DTIME = 20                                    # the one delay's time (P_ECHOTIME
 DMIX, RMIX = 19, 22                           # the song's DELAY MIX and REVERB MIX (P_ECHO, P_REVERB): the EFFECTS page's (0.24's
                                               # EFFECTS layer turned them from any strip; 0.25's layers are each track's)
 LOWEQ, HIGHEQ, MIDEQ = 55, 95, 103            # each track's LOW, HIGH and MID (0.25) (dabke.h P_*)
+TDRIVE = 87                                   # each track's DRIVE (0.23; the SOUND layer's bottom knob since 0.27)
+CHOPS = ["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"]   # CHOP SPEED's words (0.27, app.c N_CHOPS)
 L = []
 w = L.append
 def press(n, t=30):
@@ -26,18 +28,21 @@ def cc(c, v, par=None, exp=None, t=30):
 HEAD = ("Every control of the Akai MIDImix, one by one (made by a script, tools/gen_midimix_test.py; the numbers are the "
         "MIDImix's factory ones), and its lights. RAGA MEOW's map (fm1-organ/LOGIC.md version 2): the eight strips are "
         "DABKE's eight tracks, fader its LEVEL, top knob its PITCH (a note sound sliding there, 0.21), middle knob its "
-        "CUTOFF, bottom knob its CHORUS (0.21: a note sound's, a drum sound has none; up to 0.20 its SPACE, its delay and "
-        "reverb sends together), MUTE it off and on, REC ARM freezes it or lets it go (as REC). Nothing on a "
+        "CUTOFF, bottom knob its DRIVE (0.27, the owner, 12-01: the CHORUS was on two knobs, it stays on SENDS'; any "
+        "sound, OFF at the left; 0.21 to 0.26 its CHORUS, up to 0.20 its SPACE, its delay and reverb sends together), "
+        "MUTE it off and on, REC ARM freezes it or lets it go (as REC). Nothing on a "
         "strip picks its track: it moves its own strip's track whatever the keys play, and the screen says what moved, "
         "once it is plain that one control moved alone (\"TRACK 6: LEVEL 70\"), without changing the page. SOLO tapped "
-        "steps the knobs through three layers (0.25, one-feel-plan-1201.md A), each strip its own track's: SOUND (as "
-        "above), SENDS (BANK LEFT lit: top its DELAY SEND, middle its REVERB SEND, bottom its CHORUS), EQ (BANK RIGHT lit: "
-        "top its HIGH, middle its MID, bottom its LOW), back to SOUND (0.24 had one other layer, EFFECTS: the song's DELAY "
+        "steps the knobs through four layers (0.27, fm1-organ/docs/midimix-move-1201.md; 0.25 and 0.26 three, "
+        "one-feel-plan-1201.md A), each strip its own track's: SOUND (as above, no BANK light), SENDS (BANK LEFT lit: top "
+        "its DELAY SEND, middle its REVERB SEND, bottom its CHORUS, a note sound's), MOVE (BANK RIGHT lit: top its PAN, "
+        "middle its CHOP SPEED, bottom its CHOP DEPTH, any sound), EQ (both lit: top its HIGH, middle its MID, bottom its "
+        "LOW), back to SOUND (0.24 had one other layer, EFFECTS: the song's DELAY "
         "MIX, TIME and REVERB MIX from any strip). BANK LEFT and RIGHT: the sound of the track whose strip was touched "
         "last, or of the picked track picked after it, before and after. The master fader: the "
         "whole level, live, never kept. No light blinks: each shows what its label says. In step mode a strip's knob "
-        "moved with a step held is locked on that step (the CHORUS cannot be: said); a knob of the recording track (SEQ) "
-        "is kept as locks on the "
+        "moved with a step held is locked on that step (the CHORUS and MOVE's three cannot be: said); a knob of the "
+        "recording track (SEQ) is kept as locks on the "
         "steps the recording passes. (Up to 0.19: top knob the effect, bottom the pitch, SOLO was HOLD, REC ARM recorded "
         "and picked its track, BANK the rhythms, both together cleared the top sound, the master fader was the scene "
         "fader.)")
@@ -55,15 +60,16 @@ w("expect track 1")
 w("expect mix_lvl 100")
 w("# SEND ALL: the 33 control changes (16..31, 46..62) in one burst, no note: all of them taken, every light sent, the")
 w("# picked track as it was, nothing said (the page a reader hears when it starts listening aside); the bottom knobs")
-w("# the note sounds' CHORUS (the drum sounds' none), the sends as they were; the master fader halfway: the whole level")
-w("# at 50, the scene fader (FADE, the EDIT page's) left as it is")
+w("# every track's DRIVE (0.27; 0.21 to 0.26 the note sounds' CHORUS), the CHORUS and the sends as they were; the master")
+w("# fader halfway: the whole level at 50, the scene fader (FADE, the EDIT page's) left as it is")
 w("out"); w("listen"); w("said DABKE")
 for c in list(range(16, 32)) + list(range(46, 63)): w(f"midi B0 {c:02X} 40")
 w("wait 200")
 w("said_none")
 for par, e in ([(f"par{VOL[i]}", 50) for i in range(8)] + [(f"par{PITCH+i}", 0) for i in range(8)] +
                [(f"par{FILTER+i}", 0) for i in range(8)] + [(f"par{SEND+i}", DSEND0[i]) for i in range(8)] +
-               [(f"par{RSEND+i}", RSEND0[i]) for i in range(8)] + [(f"tchorus{i}", 50 * NOTE[i]) for i in range(8)] +
+               [(f"par{RSEND+i}", RSEND0[i]) for i in range(8)] + [(f"par{TDRIVE+i}", 50) for i in range(8)] +
+               [(f"tchorus{i}", 0) for i in range(8)] +
                [("maqam", 2), ("root", 2), ("mix_lvl", 50), ("master", 0), ("track", 1), ("top_mask", 0)]):
     w(f"expect {par} {e}")
 for pkt in ("90 01 00", "90 16 00", "90 03 00", "90 18 00", "90 19 00", "90 1A 00", "90 1B 00"): w(f"expect_out USB {pkt}")
@@ -71,13 +77,14 @@ w("# the master fader up: the whole level full again")
 cc(62, 0x7F, "mix_lvl", 100)
 for i, p in enumerate(PARTS):
     w(""); note(f"strip {i+1} ({p}): fader (CC {BASE[i]+3}) its LEVEL, top knob (CC {BASE[i]}) its PITCH (quarter tones: 48 an "
-                f"octave, whole semitones as it starts), middle (CC {BASE[i]+1}) its CUTOFF, bottom (CC {BASE[i]+2}) its CHORUS ("
-                + ("its sends as they were" if NOTE[i] else "a drum sound's: none, said") + "). No track is picked by them. "
-                "One of them moved alone is said a moment later, and said on as it moves; the page stays (here: the sound page)")
+                f"octave, whole semitones as it starts), middle (CC {BASE[i]+1}) its CUTOFF, bottom (CC {BASE[i]+2}) its DRIVE ("
+                + ("its sends and CHORUS as they were" if NOTE[i] else "a drum sound's too, its drums driven") + "). No track "
+                "is picked by them. One of them moved alone is said a moment later, and said on as it moves; the page stays "
+                "(here: the sound page)")
     for v, e in ((0x7F, 100), (0x00, 0), (0x40, 50)): cc(BASE[i] + 3, v, f"par{VOL[i]}", e)
     for v, e in ((0x7F, 48), (0x00, -48), (0x40, 0)): cc(BASE[i], v, f"par{PITCH+i}", e)
     for v, e in ((0x7F, 50), (0x00, -50), (0x40, 0)): cc(BASE[i] + 1, v, f"par{FILTER+i}", e)
-    for v, e in ((0x7F, 100), (0x00, 0), (0x40, 50)): cc(BASE[i] + 2, v, f"tchorus{i}", e * NOTE[i]); w(f"expect par{SEND+i} {DSEND0[i]}")
+    for v, e in ((0x7F, 100), (0x00, 0), (0x40, 50)): cc(BASE[i] + 2, v, f"par{TDRIVE+i}", e); w(f"expect par{SEND+i} {DSEND0[i]}"); w(f"expect tchorus{i} 0")
     w("wait 300"); w("expect track 1")
     w("tap ENV"); w("wait 30")
     cc(BASE[i] + 3, 0x59, f"par{VOL[i]}", 70, 200); w(f"said TRACK {i+1}: LEVEL 70")
@@ -86,12 +93,11 @@ for i, p in enumerate(PARTS):
     cc(BASE[i] + 1, 0x40, f"par{FILTER+i}", 0); w(f"said TRACK {i+1}: CUTOFF OPEN")
     w("wait 300"); cc(BASE[i], 0x59, f"par{PITCH+i}", 20, 200); w(f"said TRACK {i+1}: UP 5")
     cc(BASE[i], 0x40, f"par{PITCH+i}", 0); w(f"said TRACK {i+1}: IN TUNE")
-    if NOTE[i]:
-        w("wait 300"); cc(BASE[i] + 2, 0x59, f"tchorus{i}", 70, 200); w(f"said TRACK {i+1}: CHORUS 70")
-        cc(BASE[i] + 2, 0x00, f"tchorus{i}", 0); w(f"said TRACK {i+1}: CHORUS 0"); w(f"expect par{RSEND+i} {RSEND0[i]}")
-    else:
-        w("wait 300"); cc(BASE[i] + 2, 0x59, f"tchorus{i}", 0, 200); w(f"said TRACK {i+1}: CHORUS ONLY ON A NOTE SOUND")
-        w(f"expect par{SEND+i} {DSEND0[i]}"); w(f"expect par{RSEND+i} {RSEND0[i]}")
+    w("wait 300" if NOTE[i] else "wait 268")    # (a drum sound's strip: as long as 0.26's, which turned its bottom knob once)
+    cc(BASE[i] + 2, 0x59, f"par{TDRIVE+i}", 70, 200); w(f"said TRACK {i+1}: DRIVE 70")
+    w(f"expect tdrv{i} >0")
+    cc(BASE[i] + 2, 0x00, f"par{TDRIVE+i}", 0); w(f"said TRACK {i+1}: DRIVE OFF"); w(f"expect par{RSEND+i} {RSEND0[i]}")
+    w(f"expect par{SEND+i} {DSEND0[i]}"); w(f"expect tchorus{i} 0")
     w("expect track 1"); w("expect page 3"); w("tap HOME"); w("wait 300")
 w(""); w("# the top knob, the track's pitch: its middle (CC 60 to 67) in tune; FULL (as it starts) whole semitones, an octave")
 w("# either way at its ends; said in words")
@@ -197,11 +203,36 @@ for i, p in enumerate(PARTS):
 w("wait 300"); cc(27, 0x59, "par1", 70, 200); w("said TRACK 3: LEVEL 70")
 cc(27, 0x40, "par1", 50)
 w("expect track 1"); w("expect mix_layer 1")
-w(""); note("SOLO tapped again: the EQ layer (0.25): each strip's top knob its own track's HIGH, its middle its MID (new: a "
-            "wide bell at 1 kHz, 12 dB less to 12 dB more), its bottom its LOW (next to the fader); BANK RIGHT lit, BANK "
-            "LEFT dark")
-w("out"); press(27, 100); w("expect mix_layer 2"); w("said KNOBS: EQ HIGH, MID, LOW"); w("expect mixleds 131072")
+w(""); note("SOLO tapped again: the MOVE layer (0.27, fm1-organ/docs/midimix-move-1201.md): each strip's top knob its own "
+            "track's PAN (its middle, 63 and 64, the centre), its middle its CHOP SPEED (1/4 at the left .. 1/32), its "
+            "bottom its CHOP DEPTH (OFF at the left), any sound; BANK RIGHT lit, BANK LEFT dark")
+w("out"); press(27, 100); w("expect mix_layer 2"); w("said KNOBS: MOVE PAN, CHOP SPEED, CHOP DEPTH"); w("expect mixleds 131072")
 w("expect_out USB 90 1A 7F"); w("expect_out USB 90 19 00")
+for i, p in enumerate(PARTS):
+    w(f"# strip {i+1} ({p}): its PAN, its CHOP SPEED, its CHOP DEPTH; no other track's")
+    w("wait 300"); cc(BASE[i], 0x7F, f"mvpan{i}", 50, 200); w(f"said TRACK {i+1}: PAN RIGHT 100")
+    cc(BASE[i], 0x3F, f"mvpan{i}", 0); cc(BASE[i], 0x00, f"mvpan{i}", -50); w(f"expect epset{i} -1000")
+    for j in range(8):
+        if j != i: w(f"expect mvpan{j} 0")
+    cc(BASE[i], 0x40, f"mvpan{i}", 0)
+    w("wait 300"); cc(BASE[i] + 1, 0x00, f"mvspd{i}", 0, 200); w(f"said TRACK {i+1}: CHOP SPEED 1/4")
+    cc(BASE[i] + 1, 0x7F, f"mvspd{i}", 5); w(f"expect espd{i} 5")
+    for j in range(8):
+        if j != i: w(f"expect mvspd{j} 3")
+    cc(BASE[i] + 1, 0x40, f"mvspd{i}", 3)
+    w("wait 300"); cc(BASE[i] + 2, 0x7F, f"mvdep{i}", 100, 200); w(f"said TRACK {i+1}: CHOP DEPTH 100")
+    w(f"expect edep{i} 1000"); w(f"expect par{TDRIVE+i} 0"); w(f"expect tchorus{i} 0")
+    for j in range(8):
+        if j != i: w(f"expect mvdep{j} 0")
+    cc(BASE[i] + 2, 0x00, f"mvdep{i}", 0, 200); w(f"said TRACK {i+1}: CHOP DEPTH OFF")
+w("wait 300"); cc(27, 0x59, "par1", 70, 200); w("said TRACK 3: LEVEL 70")
+cc(27, 0x40, "par1", 50)
+w("expect track 1"); w("expect mix_layer 2")
+w(""); note("SOLO tapped again: the EQ layer (0.25; 0.27 its fourth, both BANK lights; 0.25 and 0.26 BANK RIGHT alone): "
+            "each strip's top knob its own track's HIGH, its middle its MID (new: a wide bell at 1 kHz, 12 dB less to 12 dB "
+            "more), its bottom its LOW (next to the fader)")
+w("out"); press(27, 100); w("expect mix_layer 3"); w("said KNOBS: EQ HIGH, MID, LOW"); w("expect mixleds 196608")
+w("expect_out USB 90 19 7F")
 for i, p in enumerate(PARTS):
     w(f"# strip {i+1} ({p}): its HIGH, its MID, its LOW; no other track's")
     w("wait 300"); cc(BASE[i], 0x7F, f"par{HIGHEQ+i}", 50, 200); w(f"said TRACK {i+1}: HIGH MORE 100")
@@ -214,16 +245,18 @@ for i, p in enumerate(PARTS):
     w("wait 300"); cc(BASE[i] + 2, 0x7F, f"par{LOWEQ+i}", 50, 200); w(f"said TRACK {i+1}: LOW MORE 100")
     w(f"expect tchorus{i} 0"); w(f"expect par{FILTER+i} 0")
     cc(BASE[i] + 2, 0x00, f"par{LOWEQ+i}", -50); cc(BASE[i] + 2, 0x40, f"par{LOWEQ+i}", 0)
-w("expect track 1"); w("expect mix_layer 2")
-w("# SOLO tapped a third time: SOUND again, both BANK lights dark")
-w("out"); press(27, 100); w("expect mix_layer 0"); w("said KNOBS: SOUND PITCH, CUTOFF, CHORUS"); w("expect mixleds 0")
-w("expect_out USB 90 1A 00"); w("expect_no_out USB 90 19 7F")
-w("# the top knob its PITCH again, the bottom knob the CHORUS again (up to 0.20: SPACE, the two sends together): track")
-w("# 3's all the way, then none; the DELAY MIX, the REVERB MIX and the sends as they were")
+w("expect track 1"); w("expect mix_layer 3")
+w("# SOLO tapped a fourth time: SOUND again, both BANK lights dark")
+w("out"); press(27, 100); w("expect mix_layer 0"); w("said KNOBS: SOUND PITCH, CUTOFF, DRIVE"); w("expect mixleds 0")
+w("expect_out USB 90 1A 00"); w("expect_out USB 90 19 00")
+w("# the top knob its PITCH again, the bottom knob the DRIVE again (0.27; 0.21 to 0.26 the CHORUS, up to 0.20 SPACE, the")
+w("# two sends together): track 3's all the way, then none; the DELAY MIX, the REVERB MIX, its CHORUS and the sends as")
+w("# they were")
 cc(24, 0x50, "par73", 12); w(f"expect par{DMIX} 30"); w(f"expect par{SEND+2} {DSEND0[2]}")
 cc(24, 0x40, "par73", 0)
-cc(26, 0x7F, "tchorus2", 100); w(f"expect par{RMIX} 0"); w(f"expect par{SEND+2} {DSEND0[2]}"); w(f"expect par{RSEND+2} {RSEND0[2]}")
-cc(26, 0x00, "tchorus2", 0); w(f"expect par{RSEND+2} {RSEND0[2]}")
+cc(26, 0x7F, f"par{TDRIVE+2}", 100); w(f"expect par{RMIX} 0"); w(f"expect par{SEND+2} {DSEND0[2]}"); w(f"expect par{RSEND+2} {RSEND0[2]}")
+w("expect tchorus2 0")
+cc(26, 0x00, f"par{TDRIVE+2}", 0); w(f"expect par{RSEND+2} {RSEND0[2]}")
 w("# PLAY, the knobs on their own layer: the BANK lights stay dark while the rhythm runs")
 w("out"); w("tap PLAY"); w("wait 1000"); w("expect running 1"); w("expect_no_out USB 90 19 7F"); w("expect_no_out USB 90 1A 7F")
 w("tap PLAY"); w("wait 90"); w("expect running 0")
@@ -232,8 +265,8 @@ w("expect mute 0")
 w(""); w("# ---- step mode (EDIT held a second), the lead picked. A step held (the third white key) and a strip's knob moved:")
 w("# that knob's value locked on that step, the knob itself as it was. Strip 1's middle knob (its filter, CC 17), then")
 w("# strip 2's (CC 21: another track's knob, locked on the lead's step all the same; no track is picked by it), then")
-w("# strip 1's fader (CC 19, its level) and its top knob (CC 16, its pitch); its bottom knob (CC 18, its CHORUS) cannot")
-w("# be locked: said, nothing locked, the chorus as it was")
+w("# strip 1's fader (CC 19, its level), its top knob (CC 16, its pitch) and its bottom knob (CC 18, its DRIVE since 0.27,")
+w("# as the EFFECTS page's DRIVE locks)")
 cc(19, 0x66); w("wait 150"); w("expect track 1")
 w("press EDIT"); w("wait 1100"); w("release EDIT"); w("wait 60"); w("expect seq 1"); w("listen")
 w("key w2 down"); w("wait 30")
@@ -241,45 +274,64 @@ cc(17, 0x20); w("expect lock0_2_47 -25"); w("expect par47 0"); w("expect locks 1
 cc(21, 0x7F); w("expect lock0_2_48 50"); w("expect par48 0"); w("wait 150"); w("expect track 1")
 cc(19, 0x00); w("expect lock0_2_0 0"); w("expect par0 80")
 cc(16, 0x50); w("expect lock0_2_71 12"); w("expect par71 0")
-cc(18, 0x7F); w("said CHORUS CANNOT BE LOCKED TO A STEP"); w("expect tchorus0 0"); w("expect lock0_2_63 -999")
-w("expect locks 4")
+cc(18, 0x7F); w(f"expect lock0_2_{TDRIVE} 100"); w(f"expect par{TDRIVE} 0"); w("unsaid CANNOT")
+w("expect locks 5")
 w("# the SENDS layer with the step held (0.25): the top knob locks strip 1's track's DELAY SEND there, the middle its")
-w("# REVERB SEND, as those knobs on the EFFECTS page do (their own values do not move); its CHORUS cannot be locked. The")
-w("# EQ layer: the top knob locks its HIGH, the middle its MID, the bottom its LOW; no song's DELAY MIX or REVERB MIX")
-w("# (0.24's EFFECTS layer locked those)")
+w("# REVERB SEND, as those knobs on the EFFECTS page do (their own values do not move); its CHORUS cannot be locked:")
+w("# said (once a hold). The MOVE layer (0.27): none of its three can be locked, nothing locked, nothing moved (said")
+w("# once a hold: here the CHORUS's was). The EQ layer: the top knob locks its HIGH, the middle its MID, the bottom its")
+w("# LOW; no song's DELAY MIX or REVERB MIX (0.24's EFFECTS layer locked those)")
 press(27); w("expect mix_layer 1")
 cc(16, 0x20); w(f"expect lock0_2_{SEND} 25"); w(f"expect par{SEND} {DSEND0[0]}"); w(f"expect lock0_2_{DMIX} -999")
 cc(17, 0x7F); w(f"expect lock0_2_{RSEND} 100"); w(f"expect par{RSEND} {RSEND0[0]}")
-cc(18, 0x20); w("unsaid CANNOT"); w("expect tchorus0 0")
-w("expect locks 6")
+cc(18, 0x20); w("said CHORUS CANNOT BE LOCKED TO A STEP"); w("expect tchorus0 0")
+w("expect locks 7")
 press(27); w("expect mix_layer 2")
+cc(16, 0x7F); w("expect mvpan0 0"); w("unsaid CANNOT")
+cc(17, 0x7F); w("expect mvspd0 3")
+cc(18, 0x7F); w("expect mvdep0 0"); w("expect edep0 0")
+w("expect locks 7")
+press(27); w("expect mix_layer 3")
 cc(16, 0x7F); w(f"expect lock0_2_{HIGHEQ} 50"); w(f"expect par{HIGHEQ} 0")
 cc(17, 0x20); w(f"expect lock0_2_{MIDEQ} -25"); w(f"expect par{MIDEQ} 0")
 cc(18, 0x00); w(f"expect lock0_2_{LOWEQ} -50"); w(f"expect par{LOWEQ} 0")
-w("expect locks 9")
+w("expect locks 10")
 press(27); w("expect mix_layer 0")
 w("# the master fader with a step held: the whole level, live, never locked")
-cc(62, 0x40, "mix_lvl", 50); w("expect locks 9")
+cc(62, 0x40, "mix_lvl", 50); w("expect locks 10")
 cc(62, 0x7F, "mix_lvl", 100)
 w("key w2 up"); w("wait 60")
 w("# a hold in which a knob was turned is no tap: nothing was added to the step; its key shows the second level")
 w("expect trig0_2 0"); w("expect mid_key4 1"); w("expect lit_key4 0")
+w("# (0.27) MOVE's own words, a step held anew on the MOVE layer: \"PAN CANNOT BE LOCKED TO A STEP\", nothing locked")
+press(27); press(27); w("expect mix_layer 2")
+w("key w3 down"); w("wait 30"); w("listen")
+cc(16, 0x10); w("said PAN CANNOT BE LOCKED TO A STEP"); w("expect mvpan0 0"); w("expect locks 10")
+w("key w3 up"); w("wait 60"); w("expect trig0_3 0")
+w("key w3 down"); w("wait 30")
+cc(17, 0x10); w("said CHOP SPEED CANNOT BE LOCKED TO A STEP"); w("expect mvspd0 3")
+w("key w3 up"); w("wait 60")
+w("key w3 down"); w("wait 30")
+cc(18, 0x70); w("said CHOP DEPTH CANNOT BE LOCKED TO A STEP"); w("expect mvdep0 0"); w("expect locks 10")
+w("key w3 up"); w("wait 60")
+press(27); press(27); w("expect mix_layer 0")
 w("# the rhythm running: the lock holds from its step (the filter as the engine has it: -0.5; track 1's DELAY SEND 0.25")
 w("# and REVERB SEND 1.0, its HIGH 1.0, its MID -0.5, its LOW -1.0; the song's DELAY MIX and REVERB MIX as they were) and")
 w("# lets go at the bar's end, with nothing of the lead's to end it sooner: a lock only step, held to the next of the")
 w("# same knob")
 w("tap PLAY"); w("wait 400"); w("expect epar47 -500"); w("expect lk_at47 -25"); w("expect epar0 0")
 w(f"expect epar{SEND} 250"); w(f"expect epar{RSEND} 1000"); w(f"expect epar{HIGHEQ} 1000"); w(f"expect epar{MIDEQ} -500")
+w(f"expect epar{TDRIVE} 1000")
 w(f"expect epar{LOWEQ} -1000"); w(f"expect epar{DMIX} 300"); w(f"expect epar{RMIX} 0")
 w("tap PLAY"); w("wait 90"); w("expect running 0"); w("expect epar47 0"); w("expect epar0 800"); w("expect lk_at47 -999")
 w(f"expect epar{SEND} {DSEND0[0] * 10}"); w(f"expect epar{RSEND} {RSEND0[0] * 10}"); w(f"expect epar{HIGHEQ} 0")
-w(f"expect epar{MIDEQ} 0"); w(f"expect epar{LOWEQ} 0")
+w(f"expect epar{MIDEQ} 0"); w(f"expect epar{LOWEQ} 0"); w(f"expect epar{TDRIVE} 0")
 w("# SOLO in step mode steps the layers too; a strip's knob with no step held is the knob itself (its own track's,")
 w("# said), and the track picked stays picked")
 w("out"); press(27); w("expect mix_layer 1"); w("expect_out USB 90 19 7F")
-press(27); w("expect mix_layer 2"); press(27); w("expect mix_layer 0")
+press(27); w("expect mix_layer 2"); press(27); w("expect mix_layer 3"); press(27); w("expect mix_layer 0")
 w("wait 300"); w("listen")
-cc(21, 0x20, None, None, 200); w("expect par48 -25"); w("expect track 1"); w("expect locks 9"); w("said TRACK 2: CUTOFF DARK 50")
+cc(21, 0x20, None, None, 200); w("expect par48 -25"); w("expect track 1"); w("expect locks 10"); w("said TRACK 2: CUTOFF DARK 50")
 cc(21, 0x40); w("expect par48 0"); w("expect track 1"); w("said TRACK 2: CUTOFF OPEN")
 w("# EDIT with the step held: its locks removed, and nothing else (no EDIT page; step mode on still)")
 w("key w2 down"); w("wait 30"); w("tap EDIT"); w("wait 30"); w("key w2 up"); w("wait 60")
@@ -288,13 +340,15 @@ w("press EDIT"); w("wait 1100"); w("release EDIT"); w("wait 60"); w("expect seq 
 
 w(""); w("# ---- a knob of the recording track is kept as locks: SEQ (the lead's loop; the rhythm stopped: the first key starts")
 w("# it), a note, then strip 1's middle knob swept while it records: locks on the steps passed, the knob's own value as it")
-w("# was; its CHORUS moved: no lock, it changes as when nothing records (and back); its fader moved: never kept.")
+w("# was; its DRIVE moved (the bottom knob, 0.27; up to 0.26 its CHORUS): no lock, it changes as when nothing records")
+w("# (and back), as the EFFECTS page's DRIVE does; its fader moved: never kept.")
 w("# Recording over: the sweep comes back with the loop. SEQ held a second: the loop cleared, and its locks with it")
 w("tap SEQ"); w("wait 30"); w("expect rec_track 0"); w("expect rec_waiting 1"); w("tapkey 7"); w("wait 60"); w("expect running 1")
 cc(17, 0x30, None, None, 110); cc(17, 0x20, None, None, 110); cc(17, 0x10, None, None, 110)
 w("expect par47 0"); w("expect locks0 >1"); w("expect epar47 <-300")
-cc(18, 0x40, "tchorus0", 50); w(f"expect par63 {DSEND0[0]}"); w(f"expect epar63 {DSEND0[0] * 10}"); w("expect lock0_0_63 -999")
-cc(18, 0x00, "tchorus0", 0)
+cc(18, 0x40, f"par{TDRIVE}", 50); w(f"expect par63 {DSEND0[0]}"); w(f"expect epar63 {DSEND0[0] * 10}")
+w(f"expect lock0_0_{TDRIVE} -999"); w("expect tchorus0 0")
+cc(18, 0x00, f"par{TDRIVE}", 0)
 cc(19, 0x40); w("expect par0 50"); w("expect lock0_0_0 -999")
 w("tap SEQ"); w("wait 30"); w("expect rec_track -1"); w("expect trk_takes0 1"); w("expect locks0 >1"); w("expect loop0 2")
 w("wait 900"); w("expect par47 0")

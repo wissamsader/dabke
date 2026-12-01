@@ -98,6 +98,19 @@ wait 1100
 release EDIT
 wait 30
 expect seq 0
+# (0.27) MOVE: track 1's PAN left 100, track 6's CHOP DEPTH 60 (the MIDImix's MOVE layer), kept with the rest
+midi 90 1B 7F
+midi 90 1B 7F
+wait 30
+midi B0 10 00
+midi B0 34 4C
+wait 100
+expect mvpan0 -50
+expect mvdep5 60
+midi 90 1B 7F
+midi 90 1B 7F
+wait 30
+expect mix_layer 0
 mysound 2
 wait 30
 expect kept 4
@@ -116,6 +129,8 @@ expect page 0
 expect hash_same 1
 expect state_same2 1
 expect kept 4
+expect mvpan0 -50
+expect mvdep5 60
 expect tempo 138
 expect sndn1 14
 expect trk_n0 2
@@ -232,6 +247,10 @@ expect state_same1 1
 expect kept 0
 expect sound 0
 expect sndn1 0
+expect mvpan0 0
+expect mvdep5 0
+expect epset0 0
+expect edep5 0
 expect tempo 140
 expect rhythm 0
 expect track 1

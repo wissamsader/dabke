@@ -4,7 +4,8 @@
 # refused while the rhythm runs (STOP FIRST). From the repository's root:
 #   app/build/host/dabke_host app/tests/backup.txt OUTDIR
 # (jam_used: the places with a jam, a bit each, L the fifth (16); jam_tempoP: place P's tempo, 4: L's; restore_rc: the
-# restore's answer, 0 done, 10 playing, 4 to 6 damaged)
+# restore's answer, 0 done, 10 playing, 4 to 6 damaged; mvpanT, mvdepT: track T+1's PAN and CHOP DEPTH, 0.27's MOVE, in
+# the sequencer's object and in each jam: in the backup with them)
 wait 900
 listen
 # ---- a jam kept in place 1 at 150; the session at 160 with a loop on track 1
@@ -34,6 +35,17 @@ expect trk_n0 1
 tap PLAY
 wait 100
 expect running 0
+# (0.27) track 2's PAN left 100 and its CHOP DEPTH 60 (the MIDImix's MOVE layer, strip 2)
+midi 90 1B 7F
+midi 90 1B 7F
+wait 60
+midi B0 14 00
+wait 100
+midi B0 16 4C
+wait 300
+expect mvpan1 -50
+expect mvdep1 60
+wait 6000
 backup out:dabke.bak
 wait 100
 expect dirty 0
@@ -79,7 +91,9 @@ restore app/tests/dkbk-0.25.bak
 wait 100
 expect restore_rc 3
 expect jam_used 19
-# ---- the restore: place 1 as it was, no place 2, no L; the session at 160 with its loop, as at a start
+# ---- the restore: place 1 as it was, no place 2, no L; the session at 160 with its loop, track 2's MOVE (0.27), as at
+# a start
+expect mvpan1 0
 restore out:dabke.bak
 wait 900
 expect restore_rc 0
@@ -87,6 +101,10 @@ expect jam_used 1
 expect jam_tempo0 150
 expect tempo 160
 expect trk_n0 1
+expect mvpan1 -50
+expect mvdep1 60
+expect epset1 -1000
+expect edep1 600
 expect page 0
 # and so after a power-off
 wait 5000

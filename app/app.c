@@ -21,25 +21,27 @@
 #include "dabke.h"
 
 /* ------------------------------------------------------------- the MIDImix --- */
-/* Akai MIDImix on channel 1: per strip i three knobs (top, middle, bottom) as CC MIX_BASE[i] + 0, 1, 2 and a fader
- * as + 3; the master fader CC 62; MUTE buttons notes 1 + 3 i, REC ARM notes 3 + 3 i, BANK LEFT 25, BANK RIGHT 26,
- * SOLO 27. Its LEDs: note on (127) / on at velocity 0 on channel 1 for the same notes. The eight strips are the eight
+/* Akai MIDImix on channel 1: per strip i three knobs (top, middle, bottom) as CC MIX_BASE[i] + 0, 1, 2 and a fader as
+ * + 3; the master fader CC 62; MUTE buttons notes 1 + 3 i, REC ARM notes 3 + 3 i, BANK LEFT 25, BANK RIGHT 26, SOLO
+ * 27. Its LEDs: note on (127) / on at velocity 0 on channel 1 for the same notes. The eight strips are the eight
  * tracks (dabke.h PART_*), RAGA MEOW's map (fm1-organ/LOGIC.md version 2): the fader its LEVEL, the top knob its PITCH
- * (a note sound sliding there, 0.21), the middle its CUTOFF (the filter), the bottom its CHORUS (0.21, the owner's, as
- * COMBO 0.17's: "the chorus instead of the space"; up to 0.20 its SPACE, both sends together; a drum sound has none);
- * SOLO tapped steps the knobs through three layers (0.25, the four firmwares' one MIDImix, fm1-organ/docs/
- * one-feel-plan-1201.md A): SOUND (as above), SENDS (BANK LEFT lit: top its DELAY SEND, middle its REVERB SEND, bottom
- * its CHORUS), EQ (BANK RIGHT lit: top its HIGH, middle its MID, bottom its LOW, next to the fader), back to SOUND; each
- * strip its own track's (0.24's layer, the song's DELAY MIX, TIME and REVERB MIX from any strip, is gone: those stay on
- * the EFFECTS page). SOLO held and a MUTE (the MIDImix sends that MUTE's note + 1 while SOLO is held): that track alone
- * sounds, the same again all back (one at a time, never kept; the silenced tracks' MUTE lit); then SOLO let go steps
- * nothing. MUTE mutes it, REC ARM freezes it or lets it go (as REC) at once; held a second, its track cleared as SEQ held
- * a second clears it (what the press did taken back; only once the MIDImix has been seen to send a button's letting
- * go: until then a REC ARM is a tap). Nothing waits for a release: SOLO steps on its press, a MUTE with it puts the
- * layer back. Nothing on a strip picks its track: it moves its own strip's
- * track whatever the keys play, and what moved is said. BANK LEFT and RIGHT: the sound, before and after, of the track
- * whose strip was touched last (a knob, its fader, MUTE, REC ARM), or of the picked track when it was picked after
- * that: the keys stay on it. The master fader: the whole level, live, never kept. */
+ * (a note sound sliding there, 0.21), the middle its CUTOFF (the filter), the bottom its DRIVE (0.27, the owner,
+ * 12-01: the CHORUS was on two knobs, it stays on SENDS'; 0.21 to 0.26 its CHORUS, up to 0.20 its SPACE, both sends
+ * together); SOLO tapped steps the knobs through four layers (0.27, fm1-organ/docs/midimix-move-1201.md; 0.25 and 0.26
+ * three, the four firmwares' one MIDImix, fm1-organ/docs/one-feel-plan-1201.md A): SOUND (as above, no BANK light),
+ * SENDS (BANK LEFT lit: top its DELAY SEND, middle its REVERB SEND, bottom its CHORUS, a note sound's), MOVE (0.27,
+ * BANK RIGHT lit: top its PAN, middle its CHOP SPEED, bottom its CHOP DEPTH), EQ (both lit; 0.25 and 0.26 BANK RIGHT
+ * alone: top its HIGH, middle its MID, bottom its LOW, next to the fader), back to SOUND; each strip its own track's
+ * (0.24's layer, the song's DELAY MIX, TIME and REVERB MIX from any strip, is gone: those stay on the EFFECTS page).
+ * SOLO held and a MUTE (the MIDImix sends that MUTE's note + 1 while SOLO is held): that track alone sounds, the same
+ * again all back (one at a time, never kept; the silenced tracks' MUTE lit); then SOLO let go steps nothing. MUTE
+ * mutes it, REC ARM freezes it or lets it go (as REC) at once; held a second, its track cleared as SEQ held a second
+ * clears it (what the press did taken back; only once the MIDImix has been seen to send a button's letting go: until
+ * then a REC ARM is a tap). Nothing waits for a release: SOLO steps on its press, a MUTE with it puts the layer back.
+ * Nothing on a strip picks its track: it moves its own strip's track whatever the keys play, and what moved is said.
+ * BANK LEFT and RIGHT: the sound, before and after, of the track whose strip was touched last (a knob, its fader,
+ * MUTE, REC ARM), or of the picked track when it was picked after that: the keys stay on it. The master fader: the
+ * whole level, live, never kept. */
 static const uint8_t MIX_BASE[8] = {16, 20, 24, 28, 46, 50, 54, 58};
 #define MIX_MASTER_CC 62
 static const uint8_t PART_PAR[DAB_NPART] = {P_LEAD, P_DRONE, P_LEFT, P_BASS, P_GKICK, P_GDRUM, P_GCLAP, P_GMETAL};
@@ -281,6 +283,9 @@ enum { K_SECOND = 200, K_QDEPTH, K_CENTS, K_DRUM, K_DLEVEL, K_DTUNE, K_DLEN, K_M
        K_TRSEND, K_TSPACE, K_TBASS, K_TFX, K_TMUTE, K_TSOLO, K_EQLOW, K_EQMID, K_EQHIGH, K_TSOUND, K_BDSEND, K_BRSEND,
        K_BSPACE, K_BFX, K_BMUTE, K_BSOLO, K_NOTE, K_MIXLVL, K_TCHORUS, K_TDRIVE, K_THIGH, K_BDRIVE, K_BLOW, K_BHIGH,
        K_BCHORUS, K_RTYPE, K_RSIZE, K_RDAMP, K_RPRE, K_TMID, K_BMID, K_NONE = 255 };
+enum { K_TPAN = K_SECOND - 3, K_TCSPD, K_TCDEP };   /* (0.27) the picked track's MOVE, the EFFECTS page's MOVE row (the
+                                          * background's while it is picked: its drum tracks', mv_bg): the three ids left
+                                          * between the choices' and the pages' own (every one above is taken) */
 /* (K_MUTE + part: that part plays or is muted; the picked track's own: which it is, its DELAY SEND, its pitch, the drum
  * a tapped step gets, its LENGTH, its filter (its CUTOFF), its LEVEL, its REVERB SEND, its SPACE (both sends together;
  * on no page since 0.23, as RAGA MEOW's), its LOW (up to 0.22 its BASS), the MIXER's FX, MUTE and SOLO, its sound;
@@ -307,28 +312,32 @@ enum { PG_HOME, PG_SEL, PG_FX, PG_ENV, PG_LFO, PG_GLO, PG_EDIT, NPG };
 static const char *const PAGE_TITLE[NPG] = {"HOME", "MAQAM", "EFFECTS", "SOUND", "ORNAMENTS", "RHYTHM", "EDIT"};
 /* (0.25: the EFFECTS page's TONE row LOW, MID, HIGH, CUTOFF, each track's MID new beside its LOW and HIGH, as the
  * MIDImix's EQ layer has them; up to 0.24 LOW, HIGH, CUTOFF, LEVEL: its LEVEL is the home page's and the MIXER's)
- * Every page has rows of four knobs (RAGA MEOW's way, fm1-organ/LOGIC.md version 2): its button again shows the next
- * row, K1 to K4 turn the row shown. The home page's rows are the picked track's (its strip as the MIDImix has it
- * first: PITCH, CUTOFF, CHORUS, LEVEL). The EFFECTS page, as RAGA MEOW's (0.23; the owner, 11-25: "it should be the same
- * like RAGA MEOW, RAGA MEOW already has it"): the picked track's two first, its SENDS (DELAY SEND, REVERB SEND, CHORUS,
- * DRIVE) and its TONE (LOW, HIGH, CUTOFF, LEVEL), every knob on them its own (the background's when SEL held and the
- * ninth white key picked it); then the song's three, every track's; its last the MASTER EQ. Up to 0.22 the song's came
- * first; up to this the track's had SPACE and PITCH, and no DRIVE or HIGH of its own. The EDIT page: the steps, the
- * scene, its last the MIXER */
+ * (0.27: a third track row after TONE, MOVE: PAN, CHOP SPEED, CHOP DEPTH, as the MIDImix's MOVE layer; the song's rows
+ * one further down) Every page has rows of four knobs (RAGA MEOW's way, fm1-organ/LOGIC.md version 2): its button
+ * again shows the next row, K1 to K4 turn the row shown. The home page's rows are the picked track's (its strip as the
+ * MIDImix had it first up to 0.26: PITCH, CUTOFF, CHORUS, LEVEL; 0.27's MIDImix has its DRIVE at the bottom of its
+ * SOUND layer, this row keeps the CHORUS, not asked to change). The EFFECTS page, as RAGA MEOW's (0.23; the owner,
+ * 11-25: "it should be the same like RAGA MEOW, RAGA MEOW already has it"): the picked track's two first, its SENDS
+ * (DELAY SEND, REVERB SEND, CHORUS, DRIVE) and its TONE (LOW, HIGH, CUTOFF, LEVEL), every knob on them its own (the
+ * background's when SEL held and the ninth white key picked it); then the song's three, every track's; its last the
+ * MASTER EQ. Up to 0.22 the song's came first; up to this the track's had SPACE and PITCH, and no DRIVE or HIGH of its
+ * own. The EDIT page: the steps, the scene, its last the MIXER */
 #define MAXROWS 8
-#define FX_TRK_ROW 0                     /* the EFFECTS page's rows from here: the picked track's SENDS and TONE */
-#define FX_DELAY_ROW 2                   /* then the song's: the delay and the reverb, */
-#define FX_RVB_ROW 3                     /* the reverb's kind, SIZE, DAMP and PRE (0.23, RAGA MEOW's), */
-#define FX_PA_ROW 4                      /* the wedding PA, */
-#define FX_TAPE_ROW 5                    /* the tape */
-#define FX_EQ_ROW 6                      /* its last: the MASTER EQ */
+#define FX_TRK_ROW 0                     /* the EFFECTS page's rows from here: the picked track's SENDS, TONE and MOVE */
+#define FX_TRK_N 3                       /* (0.27: MOVE the third, PAN, CHOP SPEED, CHOP DEPTH; up to 0.26 two) */
+#define FX_MOVE_ROW 2
+#define FX_DELAY_ROW 3                   /* then the song's: the delay and the reverb, */
+#define FX_RVB_ROW 4                     /* the reverb's kind, SIZE, DAMP and PRE (0.23, RAGA MEOW's), */
+#define FX_PA_ROW 5                      /* the wedding PA, */
+#define FX_TAPE_ROW 6                    /* the tape */
+#define FX_EQ_ROW 7                      /* its last: the MASTER EQ */
 #define MIX_ROW 2                        /* the EDIT page's last: the MIXER */
-static const uint8_t PAGE_ROWS[NPG] = {3, 2, 7, 6, 4, 8, 3};
+static const uint8_t PAGE_ROWS[NPG] = {3, 2, 8, 6, 4, 8, 3};
 static const uint8_t ROWS[NPG][MAXROWS][4] = {
     [PG_HOME] = {{K_TPITCH, K_TFILT, K_TCHORUS, K_TVOL}, {K_TSEND, K_TRSEND, K_TBASS, K_TSOUND},
                  {P_ORNAMOUNT, P_VIBDEPTH, P_GLIDE, CH(C_ORN)}},
     [PG_SEL] = {{CH(C_MAQAM), CH(C_ROOT), K_QDEPTH, CH(C_PSTEPS)}, {K_NOTE, K_CENTS, CH(C_TOUCH), CH(C_USB)}},
-    [PG_FX] = {{K_TSEND, K_TRSEND, K_TCHORUS, K_TDRIVE}, {K_TBASS, K_TMID, K_THIGH, K_TFILT},
+    [PG_FX] = {{K_TSEND, K_TRSEND, K_TCHORUS, K_TDRIVE}, {K_TBASS, K_TMID, K_THIGH, K_TFILT}, {K_TPAN, K_TCSPD, K_TCDEP, K_NONE},
                {P_ECHOTIME, P_ECHOFB, P_ECHO, P_REVERB}, {K_RTYPE, K_RSIZE, K_RDAMP, K_RPRE}, {P_DRIVE, P_CHORUS, P_PA, P_BRIGHT}, {P_WOW, P_AGE, P_HISS, CH(C_DSYNC)},
                {K_EQLOW, K_EQMID, K_EQHIGH, K_NONE}},
     [PG_ENV] = {{CH(C_MODEL), CH(C_PLAY), P_TONE, P_BUZZ}, {P_DETUNE, P_BREATH, P_BODY, CH(C_DOUBLE)},
@@ -345,7 +354,7 @@ static const uint8_t ROWS[NPG][MAXROWS][4] = {
 static const char *const ROW_NAME[NPG][MAXROWS] = {
     [PG_HOME] = {"TRACK", "MIX", "PLAYING"},
     [PG_SEL] = {"MAQAM", "TUNING"},
-    [PG_FX] = {"SENDS", "TONE", "ALL TRACKS DELAY AND REVERB", "ALL TRACKS REVERB", "ALL TRACKS WEDDING PA", "ALL TRACKS TAPE",
+    [PG_FX] = {"SENDS", "TONE", "MOVE", "ALL TRACKS DELAY AND REVERB", "ALL TRACKS REVERB", "ALL TRACKS WEDDING PA", "ALL TRACKS TAPE",
                "MASTER EQ"},
     [PG_ENV] = {"INSTRUMENT", "PIPES", "SHAPE", "TUNE AND TOUCH", "ARP", "ARP RHYTHM"},
     [PG_LFO] = {"VIBRATO", "ORNAMENTS", "DRONE", "SETTINGS"},
@@ -353,8 +362,9 @@ static const char *const ROW_NAME[NPG][MAXROWS] = {
     [PG_EDIT] = {"STEPS", "SCENE", "MIXER"},
 };
 #define STRIP_ROW (ROWS[PG_HOME][ui.row[PG_HOME] % 3])   /* K1 to K4 on the home page and in the step view: the home
-                                          * page's row shown (its first: the picked track's strip, as the MIDImix has
-                                          * it: top knob, middle, bottom, fader) */
+                                          * page's row shown (its first: the picked track's strip, as the MIDImix had
+                                          * it up to 0.26: top knob, middle, bottom, fader; 0.27's bottom knob is the
+                                          * DRIVE, this row's K3 still the CHORUS) */
 
 /* ------------------------------------------------------------ ready sounds --- */
 /* each instrument's own knobs when it is chosen: tone, buzz, pipes apart (cents), breath, body, attack (5 ms steps),
@@ -565,6 +575,7 @@ _Static_assert(P_RSEND_LAST < SET_NPAR && P_ARPGATE < SET_NPAR && P_LOWEQ_LAST <
                "every knob has its place");
 _Static_assert(P_COUNT <= K_CH, "the engine's knobs and choices: below the pages' own ids");
 _Static_assert(K_CH + NCH <= K_SECOND, "the choices' ids: below the pages' own");
+_Static_assert(K_CH + NCH <= K_TPAN, "(0.27) the choices' ids: below MOVE's");
 _Static_assert(sizeof(kept_t) <= PLAT_STORE_MAX, "the kept sounds: one store object");
 _Static_assert(sizeof(settings6_t) == 3272u, "DKB6 as 0.8 kept it");
 _Static_assert(sizeof(kept1_t) == 592u, "DKK1 as 0.8 kept it");
@@ -604,18 +615,38 @@ static int lead_trk(void)                /* the lead sound KEEP THE SOUND keeps 
     int t = picked();
     return set.tsnd[t][0] == SF_LEAD ? t : PART_LEAD;
 }
+/* (0.27) MOVE (fm1-organ/docs/midimix-move-1201.md, dabke.h): each track's PAN, CHOP SPEED and CHOP DEPTH, kept with
+ * the track as its LOW and HIGH are: after the MY SOUNDs in the sequencer's object (OBJ_SEQ: 1936 bytes up to 0.26, 1972
+ * now; the settings' object is full, 3840 of its 3840) and as a fourth part of every jam (its head's mv_size; a jam from
+ * before has none). Its tag is its version. Not there (a session or a jam from before 0.27), or not readable: every
+ * track's PAN at the centre, CHOP DEPTH 0 (off), CHOP SPEED 1/16, so a song from before sounds as it did. Saved as the
+ * sequencer's part is (sq_changed); 0.26 put back reads the rest of that object as ever and leaves this out */
+#define MV_TAG 0x314D4B44u               /* "DKM1" */
+#define MV_SPD0 3                        /* (CHOP SPEED as it starts: 1/16) */
+typedef struct {
+    uint32_t tag;
+    int8_t pan[DAB_NTRK];                /* PAN: -50 (left) .. 0 (the centre) .. 50 (right) */
+    uint8_t spd[DAB_NTRK];               /* CHOP SPEED: 0 1/4, 1 1/8, 2 1/8T, 3 1/16, 4 1/16T, 5 1/32 */
+    uint8_t dep[DAB_NTRK];               /* CHOP DEPTH: 0 (off) .. 100 (silent between the pulses) */
+    uint8_t rsv[8];                      /* (room for more) */
+} mv_t;
 /* (0.25) the sequencer's part with the kept sounds after it: one object (OBJ_SEQ), so the pool (app.h) has a sector for
  * each jam. The kept sounds no longer change (SAVE keeps the jam now, as COMBO 0.25's KEEP THE JAM: the MY SOUNDs kept
  * before stay, on every track's list) */
 typedef struct {
     seq_t s;
     kept_t k;
+    mv_t m;                              /* (0.27) */
 } seqk_t;
 static seqk_t sqk PLAT_POOL;
 #define sq (sqk.s)
 #define kept (sqk.k)
+#define mvs (sqk.m)
 #define STORE_SEQ_SIZE ((int)sizeof(seq_t))
-_Static_assert(sizeof(seqk_t) == sizeof(seq_t) + sizeof(kept_t), "the kept sounds right after the sequencer's part");
+_Static_assert(__builtin_offsetof(seqk_t, k) == sizeof(seq_t), "the kept sounds right after the sequencer's part");
+_Static_assert(__builtin_offsetof(seqk_t, m) == sizeof(seq_t) + sizeof(kept_t), "(0.27) MOVE right after the kept sounds");
+_Static_assert(sizeof(mv_t) == 36u && sizeof(seqk_t) == 1972u && sizeof(seqk_t) <= PLAT_STORE_MAX,
+               "(0.27) the sequencer's object: 0.26's 1936 bytes, then MOVE's 36");
 _Static_assert(sizeof(seq_t) == 1216u, "the sequencer's part as 0.9 to 0.24 kept it");
 #include "store_move.h"
 uint8_t jam_buf[PLAT_STORE_MAX] __attribute__((aligned(4)));   /* (0.25) a jam packed (KEEP THE JAM), the store's move,
@@ -648,8 +679,9 @@ static struct {
     uint8_t seq_trk, seq_was, seq_say;   /* SEQ: its track, its loop then, its tap to be said when let go */
     uint8_t seq_ran;                     /* (its press started the rhythm) */
     uint8_t loop_seen[DAB_NTRK];         /* each track's loop as last said */
-    uint8_t mix_layer;                   /* the MIDImix's knobs' layer (SOLO tapped): 0 SOUND, 1 SENDS (BANK LEFT lit), 2 EQ
-                                          * (BANK RIGHT lit); never kept (0.25; up to 0.24 one other layer, EFFECTS) */
+    uint8_t mix_layer;                   /* the MIDImix's knobs' layer (SOLO tapped): 0 SOUND, 1 SENDS (BANK LEFT lit), 2
+                                          * MOVE (BANK RIGHT lit, 0.27), 3 EQ (both lit); never kept (0.25 and 0.26: 2 EQ
+                                          * with BANK RIGHT; up to 0.24 one other layer, EFFECTS) */
     uint8_t solo_was, solo_fresh;        /* the knobs' layer before SOLO's last press; that press not yet followed by a
                                           * MUTE (whose SOLO puts the layer back where it was) */
     uint8_t mix_rel;                     /* a MIDImix button's letting go seen since power-on (note off, or on at velocity
@@ -1189,6 +1221,21 @@ static void sound_label(int f, int x, char *b)   /* its own name, its family in 
     text_cat(b, FAM_LIST[f][x]);
 }
 static void tsnd_send(int t) { dabke_track_sound(t, set.tsnd[t][0], set.tsnd[t][1]); }
+static void move_send(int t)             /* (0.27) track t's MOVE to the engine (dabke.h) */
+{
+    t &= 7;
+    dabke_move(t, (float)mvs.pan[t] * 0.02f, mvs.spd[t], (float)mvs.dep[t] * 0.01f);
+}
+static void move_send_all(void)          /* (0.27) every track's, in one message */
+{
+    float p[DAB_NTRK], d[DAB_NTRK];
+    int t;
+    for (t = 0; t < DAB_NTRK; t++) {
+        p[t] = (float)mvs.pan[t] * 0.02f;
+        d[t] = (float)mvs.dep[t] * 0.01f;
+    }
+    dabke_moves(p, mvs.spd, d);
+}
 static void chorus_send(int t) { dabke_chorus(t & 7, (float)set.x.chor[t & 7] * 0.01f); }   /* (its CHORUS: a drum sound's
                                           * and one whose effects are out, the engine leaves out) */
 static void ts_send(int t);
@@ -1969,10 +2016,37 @@ static int save_settings(void)           /* the settings, and the sequencer's pa
 }
 static int seq_got;                      /* (the sequencer's object's length as loaded: the kept sounds after its part) */
 static void seq_sane(void);
+static void mv_defaults(void)            /* (0.27) MOVE at its start: every track's PAN at the centre, no CHOP (DEPTH 0), its
+                                          * SPEED 1/16 */
+{
+    int t;
+    memset(&mvs, 0, sizeof mvs);
+    mvs.tag = MV_TAG;
+    for (t = 0; t < DAB_NTRK; t++)
+        mvs.spd[t] = MV_SPD0;
+}
+static void mv_sane(void)                /* (0.27) MOVE as loaded (or a jam's): another tag, at its start; a value out of its
+                                          * range, at its start */
+{
+    int t;
+    if (mvs.tag != MV_TAG) {
+        mv_defaults();
+        return;
+    }
+    for (t = 0; t < DAB_NTRK; t++) {
+        if (mvs.pan[t] < -50 || mvs.pan[t] > 50)
+            mvs.pan[t] = 0;
+        if (mvs.spd[t] >= DAB_CHOPS)
+            mvs.spd[t] = MV_SPD0;
+        if (mvs.dep[t] > 100u)
+            mvs.dep[t] = 0;
+    }
+}
 static void seq_load(void)               /* the sequencer's part from the flash; none there (a 0.9 flash): nothing yet, each
                                           * track a bar long. A lock that makes no sense is dropped, the rest kept. (0.25)
                                           * The kept sounds after it (moved there from OBJ_KEPT, store_move); not there
-                                          * yet: from OBJ_KEPT, as up to 0.24 */
+                                          * yet: from OBJ_KEPT, as up to 0.24. (0.27) MOVE after them: not there (an
+                                          * object from before), at its start */
 {
     int got = plat_store_load(OBJ_SEQ, &sqk, sizeof sqk);
     seq_got = got;
@@ -1981,6 +2055,9 @@ static void seq_load(void)               /* the sequencer's part from the flash;
         sq.magic = SEQ_MAGIC;
         sq.size = (uint16_t)sizeof sq;
     }
+    if (got < (int)sizeof sqk)           /* (0.27: no MOVE in it) */
+        mv_defaults();
+    mv_sane();
     seq_sane();
 }
 static void seq_sane(void)               /* (the sequencer's part as loaded, or a jam's: what makes no sense dropped) */
@@ -2044,6 +2121,7 @@ static void push_all(void)
         dabke_loop_set(i, &set.pool[loop_from(i)], set.lp[i].n, set.lp[i].len, set.lp[i].bars, set.lp[i].take,
                        set.lp[i].takes, sq.played[i]);
     dabke_steps_set(&set.tp[0][0][0], &sq.tp2[0][0][0], set.dedit, sq.dn, sq.two);
+    move_send_all();                         /* (0.27: every track's MOVE, one message: the queue is nearly full by now) */
     ui.lk_feed = 0;                          /* (the locks: a few a frame, once the audio side runs: app_frame) */
 }
 
@@ -2109,9 +2187,9 @@ void app_init(void)
         push_all();
     }
     jam_scan();                              /* (0.25) which of KEEP THE JAM's places (and L) hold a jam */
-    if (!kept_take(seq_got - STORE_SEQ_SIZE))   /* (0.25: the kept sounds after the sequencer's part; before the move
-                                              * into the pool, their own object, as up to 0.24) */
-        kept_take(-1);
+    if (!kept_take(seq_got - STORE_SEQ_SIZE > (int)sizeof kept ? (int)sizeof kept : seq_got - STORE_SEQ_SIZE))
+        kept_take(-1);                   /* (0.25: the kept sounds after the sequencer's part, MOVE after them since 0.27;
+                                          * before the move into the pool, their own object, as up to 0.24) */
     set.ch[C_HOLD] = 0;                      /* (nothing held at the start) */
     set.loop_on = 1;
     ui.rec_was = -1;                         /* (no track recording) */
@@ -2164,6 +2242,7 @@ static void ram_forget(void)             /* what a power-off forgets (the simula
     memset(&set, 0, sizeof set);
     memset(&kept, 0, sizeof kept);
     memset(&sq, 0, sizeof sq);
+    memset(&mvs, 0, sizeof mvs);
     memset(&ui, 0, sizeof ui);
     memset((void *)midi_held, 0, sizeof midi_held);
     set_dirty = sq_dirty = 0;
@@ -3047,7 +3126,10 @@ static void value_words(int id, int32_t v, char *b)   /* a knob's value in words
             int_text((v < 0 ? -v : v) * 2, t);
             text_cat(b, t);
         }
-    } else
+    } else if (id >= P_TDRIVE && id <= P_TDRIVE_LAST && !v)   /* (0.27: a track's DRIVE at the left, as the MIDImix's
+                                              * SOUND layer says it: "TRACK 3: DRIVE OFF") */
+        text_cat(b, "OFF");
+    else
         par_text_at(id, v, b);
 }
 static const char *strip_word(int id)        /* a strip's control, by name */
@@ -3060,6 +3142,7 @@ static const char *strip_word(int id)        /* a strip's control, by name */
 }
 static void space_say(int t);
 static void chorus_words(int t, char *b);
+static void mv_words(int t, int what, char *b);
 static void strip_say_at(int t, int id, int32_t val)   /* a track's control just moved: "TRACK 3: CUTOFF DARK 30" */
 {
     char b[48] = ": ", v[32];
@@ -3070,6 +3153,11 @@ static void strip_say_at(int t, int id, int32_t val)   /* a track's control just
     }
     if (id == K_TSPACE) {
         space_say(t);
+        return;
+    }
+    if (id >= K_TPAN && id <= K_TCDEP) {     /* (0.27) its MOVE: "TRACK 3: PAN LEFT 40" */
+        mv_words(t, id - K_TPAN, b);
+        say(b);
         return;
     }
     if (id == K_TCHORUS) {                   /* (its CHORUS, the bottom knob; a drum sound's, swept: said once, while it
@@ -3134,6 +3222,106 @@ static void chorus_set(int t, int32_t v) /* track t's CHORUS to v */
     set.x.chor[t] = (uint8_t)v;
     chorus_send(t);
     changed();
+}
+/* (0.27) MOVE (fm1-organ/docs/midimix-move-1201.md; mvs, dabke.h): each track's PAN, CHOP SPEED and CHOP DEPTH, on any
+ * sound (a drum sound's track pans and chops its drums, the rhythm's own on it too, as its level, sends and EQ do). The
+ * MIDImix's third layer (BANK RIGHT lit) and the EFFECTS page's MOVE row, after TONE; the background's there (picked:
+ * SEL held and the ninth white key) its drum tracks', each moved by as much, their middle shown, as its sends. None can
+ * be locked to a step (said, nothing changes, as the CHORUS); a recording track's move as when nothing records */
+enum { MV_PAN, MV_SPEED, MV_DEPTH };
+static const char *const N_CHOPS[DAB_CHOPS] = {"1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"};
+static const uint8_t CHOP_PULSES[DAB_CHOPS] = {1, 2, 3, 4, 6, 8};   /* (a beat's pulses: dabke.c CHOP_RATE) */
+static const char *const MV_WORD[3] = {"PAN", "CHOP SPEED", "CHOP DEPTH"};
+static int mv_get(int t, int what) { t &= 7; return what == MV_PAN ? mvs.pan[t] : what == MV_SPEED ? mvs.spd[t] : mvs.dep[t]; }
+static int mv_clamp(int what, int v) { return what == MV_PAN ? clamp(v, -50, 50) : what == MV_SPEED ? clamp(v, 0, DAB_CHOPS - 1) : clamp(v, 0, 100); }
+static void mv_set(int t, int what, int v)   /* track t's PAN (-50..50), CHOP SPEED (0..5) or CHOP DEPTH (0..100) to v */
+{
+    t &= 7;
+    v = mv_clamp(what, v);
+    if (mv_get(t, what) == v)
+        return;
+    if (what == MV_PAN)
+        mvs.pan[t] = (int8_t)v;
+    else if (what == MV_SPEED)
+        mvs.spd[t] = (uint8_t)v;
+    else
+        mvs.dep[t] = (uint8_t)v;
+    move_send(t);
+    sq_changed();                            /* (kept with the sequencer's part) */
+}
+static int mv_from_cc(int what, int d2)  /* a MIDImix knob (0..127) as PAN (its middle, 63 and 64, the centre), CHOP SPEED
+                                          * (six steps, 1/4 at the left), CHOP DEPTH (OFF at the left) */
+{
+    return what == MV_PAN ? (d2 * 100 + 63) / 127 - 50 : what == MV_SPEED ? d2 * DAB_CHOPS / 128 : (d2 * 100 + 63) / 127;
+}
+static void mv_value_words(int what, int v, char *b)   /* "LEFT 40", "CENTRE", "RIGHT 100"; "1/16"; "OFF", "60" */
+{
+    char n[8];
+    b[0] = 0;
+    if (what == MV_PAN) {
+        if (!v) {
+            text_cat(b, "CENTRE");
+            return;
+        }
+        text_cat(b, v < 0 ? "LEFT " : "RIGHT ");
+        int_text((v < 0 ? -v : v) * 2, n);
+        text_cat(b, n);
+    } else if (what == MV_SPEED)
+        text_cat(b, N_CHOPS[(v < 0 ? 0 : v) % DAB_CHOPS]);
+    else if (!v)
+        text_cat(b, "OFF");
+    else {
+        int_text(v, n);
+        text_cat(b, n);
+    }
+}
+static void mv_words(int t, int what, char *b)   /* "TRACK 3: PAN LEFT 40", "TRACK 5: CHOP SPEED 1/8T" (b: 48) */
+{
+    char v[16];
+    trk_name(t, b);
+    text_cat(b, ": ");
+    text_cat(b, MV_WORD[what]);
+    text_cat(b, " ");
+    mv_value_words(what, mv_get(t, what), v);
+    text_cat(b, v);
+}
+static int mv_bg(void) { return ui.fx_bg; }   /* the MOVE row's knobs are the background's (its drum tracks') */
+static int mv_bg_value(int what)         /* the background's: its drum tracks', their middle (none: 0, knob_na says so) */
+{
+    int t, n = 0, sum = 0;
+    for (t = 0; t < DAB_NTRK; t++)
+        if (trk_drum(t)) {
+            n++;
+            sum += mv_get(t, what);
+        }
+    return !n ? (what == MV_SPEED ? MV_SPD0 : 0) : sum >= 0 ? (sum + n / 2) / n : -((-sum + n / 2) / n);
+}
+static void mv_turn(int what, int n)     /* the EFFECTS page's MOVE knob turned n clicks: the picked track's (PAN and DEPTH
+                                          * two a click, SPEED one), or the background's: each drum track's by as much */
+{
+    int d = what == MV_SPEED ? n : n * 2, t;
+    char b[48];
+    if (mv_bg()) {
+        char a[32] = "BACKGROUND ";
+        int any = 0;
+        for (t = 0; t < DAB_NTRK; t++)
+            if (trk_drum(t)) {
+                any = 1;
+                mv_set(t, what, mv_get(t, what) + d);
+            }
+        if (!any) {
+            say("NO TRACK HAS A DRUM SOUND");
+            return;
+        }
+        text_cat(a, MV_WORD[what]);
+        mv_value_words(what, mv_bg_value(what), b);
+        app_say(a, b);
+        return;
+    }
+    t = picked();
+    mv_set(t, what, mv_get(t, what) + d);
+    mv_words(t, what, b);
+    say(b);
 }
 /* The background's knobs on the EFFECTS page (SEL held and the ninth white key): its drum tracks' own, all of them
  * together. Its sends, its DRIVE, LOW and HIGH (0.23) show their middle and move each of them by as much; its CHORUS is
@@ -3362,6 +3550,17 @@ static const char *knob_na(int id)       /* a knob that does nothing where it is
     case P_ECHOTIME: return set.ch[C_DSYNC] ? "DELAY SYNC SETS THE TIME" : 0;
     case K_TCHORUS: return trk_drum(picked()) ? "ONLY ON A NOTE SOUND" : 0;
     case K_BCHORUS: return "ONLY ON A NOTE SOUND";   /* (the background's: drum sounds, none has a chorus) */
+    case K_TPAN:                             /* (0.27) MOVE: any sound's; the background's, none with a drum sound: said */
+    case K_TCSPD:
+    case K_TCDEP: {
+        int t;
+        if (!mv_bg())
+            return 0;
+        for (t = 0; t < DAB_NTRK; t++)
+            if (trk_drum(t))
+                return 0;
+        return "NO TRACK HAS A DRUM SOUND";
+    }
     case K_BDSEND:
     case K_BRSEND:
     case K_BDRIVE:
@@ -3503,6 +3702,11 @@ static void knob_step(int id, int n)
         space_say(t);
         return;
     }
+    case K_TPAN:                             /* (0.27) the picked track's MOVE (the background's: each drum track's) */
+    case K_TCSPD:
+    case K_TCDEP:
+        mv_turn(id - K_TPAN, n);
+        return;
     case K_BDSEND:                           /* the background's sends: every drum track's, each moved by as much */
     case K_BRSEND:
     case K_BSPACE: {
@@ -3696,7 +3900,10 @@ typedef struct {                         /* a jam's head, before its bytes packe
     uint16_t set_size, seq_size, jx_size, packed;   /* its parts as kept (a later version's may be longer) */
     int16_t tempo;                       /* (the page's label, read without unpacking) */
     char rhy[24];
-    uint8_t rsv[2];
+    uint16_t mv_size;                    /* (0.27) its fourth part, MOVE (mv_t), after the extras: 0 in a jam from before
+                                          * (these two bytes were 0 there): it loads with every track's PAN at the centre and
+                                          * no CHOP. (0.26 refuses a jam with it: the place stays in use, never written
+                                          * over without asking) */
 } jhead_t;
 _Static_assert(sizeof(jhead_t) == 40u, "a jam's head");
 static jx_t jx;
@@ -3705,15 +3912,19 @@ static char jam_rhy[KEEP_N][24];
 static int16_t jam_tempo[KEEP_N];
 static uint8_t jam_stats[2];             /* (the simulator's checks: a jam that did not fit, a load that did not read) */
 static int keep_obj(int p) { return p == KEEP_L ? OBJ_LAST : OBJ_JAM0 + p; }
-static int jam_total(void) { return (int)(sizeof set + sizeof sq + sizeof jx); }
-static uint8_t *jam_at(int pos)          /* the jam's byte at pos: the settings, the sequencer's part, the extras in a row */
+static int jam_total(void) { return (int)(sizeof set + sizeof sq + sizeof jx + sizeof mvs); }
+static uint8_t *jam_at(int pos)          /* the jam's byte at pos: the settings, the sequencer's part, the extras, MOVE
+                                          * (0.27) in a row */
 {
     if (pos < (int)sizeof set)
         return (uint8_t *)&set + pos;
     pos -= (int)sizeof set;
     if (pos < (int)sizeof sq)
         return (uint8_t *)&sq + pos;
-    return (uint8_t *)&jx + (pos - (int)sizeof sq);
+    pos -= (int)sizeof sq;
+    if (pos < (int)sizeof jx)
+        return (uint8_t *)&jx + pos;
+    return (uint8_t *)&mvs + (pos - (int)sizeof jx);
 }
 static int jam_pack(uint8_t *out)        /* the jam as it is now (set, sq, jx) into out: a head, then runs of zeros (one
                                           * byte, 0x80 + n - 1) and of other bytes (0x00 + n - 1, then the bytes), n up
@@ -3750,17 +3961,24 @@ static int jam_pack(uint8_t *out)        /* the jam as it is now (set, sq, jx) i
     h->tempo = set.par[P_TEMPO];
     memcpy(h->rhy, set.rhy[0], sizeof h->rhy);
     h->rhy[23] = 0;
-    h->rsv[0] = h->rsv[1] = 0;
+    h->mv_size = (uint16_t)sizeof mvs;
     return o;
 }
-static int jam_unpack(const uint8_t *in, int n, int write)   /* a jam of n bytes: 1 if it unpacks to exactly its three
-                                          * parts (write 0: only checked; 1: into set, sq and jx) */
+static void mv_defaults(void);
+static int jam_unpack(const uint8_t *in, int n, int write)   /* a jam of n bytes: 1 if it unpacks to exactly its parts
+                                          * (write 0: only checked; 1: into set, sq, jx and MOVE; a jam from before 0.27,
+                                          * with no MOVE part: MOVE at its start) */
 {
     const jhead_t *h = (const jhead_t *)in;
     int total = jam_total(), pos = 0, i = (int)sizeof *h, k;
     if (n < (int)sizeof *h || h->magic != JAM_MAGIC || h->set_size != sizeof set || h->seq_size != sizeof sq ||
-        h->jx_size != sizeof jx || (int)h->packed != n - (int)sizeof *h)
+        h->jx_size != sizeof jx || (h->mv_size != sizeof mvs && h->mv_size != 0) || (int)h->packed != n - (int)sizeof *h)
         return 0;
+    if (!h->mv_size) {                   /* (0.27: from before, no MOVE part) */
+        total -= (int)sizeof mvs;
+        if (write)
+            mv_defaults();
+    }
     while (i < n) {
         int c = in[i++];
         if (c >= 0x80) {
@@ -3887,8 +4105,10 @@ static void jam_apply(int ok, int was)   /* a jam just read into set, sq and jx 
         sq.magic = SEQ_MAGIC;
         sq.size = (uint16_t)sizeof sq;
         memset(&jx, 0, sizeof jx);
+        mv_defaults();                       /* (0.27: MOVE at its start) */
         ok = 0;
     }
+    mv_sane();
     dev_give();
     set.rhy[0][23] = set.rhy[1][23] = 0;
     seq_sane();
@@ -4368,7 +4588,7 @@ static void set_row(int pg, int r)
 static const char *row_title(int pg, int r, char *b)   /* a row's name; the EFFECTS page's track rows and the MIXER: whose
                                           * ("TRACK 3 SENDS", "BACKGROUND MIXER"). b: 40 at least */
 {
-    int own = (pg == PG_FX && r >= FX_TRK_ROW && r < FX_TRK_ROW + 2) || (pg == PG_EDIT && r == MIX_ROW);
+    int own = (pg == PG_FX && r >= FX_TRK_ROW && r < FX_TRK_ROW + FX_TRK_N) || (pg == PG_EDIT && r == MIX_ROW);
     if (own) {
         b[0] = 0;
         if (ui.fx_bg)
@@ -4393,7 +4613,7 @@ static int row_id(int pg, int r, int k)  /* a row's knob K (0..3): on the EFFECT
                                           * background picked for them (SEL held and the ninth white key), its own */
 {
     int id = ROWS[pg][r % MAXROWS][k & 3];
-    if (!ui.fx_bg || !((pg == PG_FX && r >= FX_TRK_ROW && r < FX_TRK_ROW + 2) || (pg == PG_EDIT && r == MIX_ROW)))
+    if (!ui.fx_bg || !((pg == PG_FX && r >= FX_TRK_ROW && r < FX_TRK_ROW + FX_TRK_N) || (pg == PG_EDIT && r == MIX_ROW)))
         return id;
     switch (id) {                        /* (0.23, the same shape as a track's, RAGA MEOW's: its SENDS, its drum tracks'
                                           * sends, CHORUS none, their DRIVE; its TONE, their LOW and HIGH, the kit's tone
@@ -4451,7 +4671,13 @@ static void fx_hold(uint32_t btn)        /* FX on the EFFECTS page: let go, its 
             int id = row_id(PG_FX, r, k), pid = strip_id(id);
             if (id == K_NONE || id == K_TSPACE || id == K_BSPACE || id == K_BCHORUS)
                 continue;
-            if (id >= K_EQLOW && id <= K_EQHIGH) {
+            if (id >= K_TPAN && id <= K_TCDEP) {   /* (0.27) MOVE at its start: PAN centre, CHOP SPEED 1/16, DEPTH 0 (the
+                                              * background's: every drum track's) */
+                int w = id - K_TPAN, v = w == MV_SPEED ? MV_SPD0 : 0;
+                for (t = 0; t < DAB_NTRK; t++)
+                    if (mv_bg() ? trk_drum(t) : t == picked())
+                        mv_set(t, w, v);
+            } else if (id >= K_EQLOW && id <= K_EQHIGH) {
                 set.x.eq[id - K_EQLOW] = 0;
                 eq_send();
                 changed();
@@ -4756,15 +4982,16 @@ static void part_mute(int k, int on)
     app_say(t, on ? "MUTE ON" : "MUTE OFF");
 }
 
-/* the MIDImix: what the main loop takes from the ring. RAGA MEOW's map (fm1-organ/LOGIC.md version 2): strip i is track
- * i. Fader: its LEVEL. The knobs by their layer, SOLO tapped stepping them (0.25, one-feel-plan-1201.md A): SOUND, top
- * its PITCH, middle its CUTOFF, bottom its CHORUS (0.21; up to 0.20 its SPACE); SENDS, its DELAY SEND, REVERB SEND,
- * CHORUS; EQ, its HIGH, MID, LOW; up to 0.24 the one other layer was EFFECTS, the song's DELAY MIX, TIME and REVERB MIX
+/* the MIDImix: what the main loop takes from the ring. RAGA MEOW's map (fm1-organ/LOGIC.md version 2): strip i is
+ * track i. Fader: its LEVEL. The knobs by their layer, SOLO tapped stepping them (0.25, one-feel-plan-1201.md A; 0.27
+ * four, midimix-move-1201.md): SOUND, top its PITCH, middle its CUTOFF, bottom its DRIVE (0.27; 0.21 to 0.26 its
+ * CHORUS, up to 0.20 its SPACE); SENDS, its DELAY SEND, REVERB SEND, CHORUS; MOVE (0.27), its PAN, CHOP SPEED, CHOP
+ * DEPTH; EQ, its HIGH, MID, LOW; up to 0.24 the one other layer was EFFECTS, the song's DELAY MIX, TIME and REVERB MIX
  * from any strip. SOLO held and a MUTE: that track's SOLO. MUTE: its MUTE. REC ARM: freezes it or lets it go; held a
  * second, its track cleared. None picks its track. BANK LEFT and RIGHT: the sound of the track whose strip was touched
  * last (or the picked one, picked after it) before and after. The master fader: the whole level, live, never kept. In
- * step mode with a step held, a strip's knob or fader is locked on it (its CHORUS cannot be: said; its sends, HIGH, MID
- * and LOW as the EFFECTS page's knobs lock them) */
+ * step mode with a step held, a strip's knob or fader is locked on it (its CHORUS and its MOVE cannot be: said; its
+ * DRIVE, sends, HIGH, MID and LOW as the EFFECTS page's knobs lock them) */
 static void mix_master(int v)            /* the MIDImix's master fader, 0..100: the whole level (live; 100 again at power-on
                                           * and when the controller goes) */
 {
@@ -4816,11 +5043,13 @@ static void mix_solo(int t)              /* SOLO held and strip t's MUTE: that t
     solo_send();
     ui.ver++;
 }
-static void layer_step(void)             /* SOLO pressed: the knobs' next layer, said as their names */
+static void layer_step(void)             /* SOLO pressed: the knobs' next layer, said as their names (0.27: four, MOVE the
+                                          * third; SOUND's bottom knob DRIVE) */
 {
-    static const char *const A[3] = {"KNOBS: SOUND", "KNOBS: SENDS", "KNOBS: EQ"};
-    static const char *const B[3] = {"PITCH, CUTOFF, CHORUS", "DELAY, REVERB, CHORUS", "HIGH, MID, LOW"};
-    ui.mix_layer = (uint8_t)((ui.mix_layer + 1u) % 3u);
+    static const char *const A[4] = {"KNOBS: SOUND", "KNOBS: SENDS", "KNOBS: MOVE", "KNOBS: EQ"};
+    static const char *const B[4] = {"PITCH, CUTOFF, DRIVE", "DELAY, REVERB, CHORUS", "PAN, CHOP SPEED, CHOP DEPTH",
+                                     "HIGH, MID, LOW"};
+    ui.mix_layer = (uint8_t)((ui.mix_layer + 1u) % 4u);
     ui.ver++;
     app_say(A[ui.mix_layer], B[ui.mix_layer]);
 }
@@ -4905,15 +5134,30 @@ static void mix_take(uint32_t pkt)
                 continue;
             if (k == 3)
                 id = PART_PAR[t];
-            else if (ui.mix_layer == 2)      /* EQ: its HIGH, its MID, its LOW (next to the fader: his note) */
+            else if (ui.mix_layer == 3)      /* EQ (0.27: the fourth layer, both BANK lights; up to 0.26 the third): its
+                                              * HIGH, its MID, its LOW (next to the fader: his note) */
                 id = k == 0 ? P_HIGHEQ + t : k == 1 ? P_MIDEQ + t : P_LOWEQ + t;
-            else if (k == 0)                 /* SOUND: its PITCH; SENDS: its DELAY SEND */
+            else if (ui.mix_layer == 2) {    /* (0.27) MOVE (BANK RIGHT lit): its PAN, CHOP SPEED, CHOP DEPTH, any sound. A
+                                              * step held cannot lock them: said, nothing changes (the hold is no tap) */
+                if (step_held()) {
+                    lock_refuse(MV_WORD[k]);
+                    return;
+                }
+                mv_set(t, k, mv_from_cc(k, (int)d2));
+                cc_moved((int)d1, t, K_TPAN + k, mv_get(t, k));
+                return;
+            } else if (k == 0)               /* SOUND: its PITCH; SENDS: its DELAY SEND */
                 id = ui.mix_layer ? P_SEND + t : P_PITCH + t;
             else if (k == 1)                 /* SOUND: its CUTOFF; SENDS: its REVERB SEND */
                 id = ui.mix_layer ? P_RSEND + t : P_FILTER + t;
-            else {                           /* the bottom knob, SOUND and SENDS: its CHORUS (0.21; up to 0.20 its SPACE,
-                                              * both sends together, now the EFFECTS page's). A drum sound has none, a step
-                                              * held cannot lock it: said, nothing changes (the hold is no tap) */
+            else if (!ui.mix_layer)          /* (0.27) SOUND's bottom knob: its DRIVE (the owner, 12-01: the CHORUS was on
+                                              * two knobs, it stays on SENDS'; 0.21 to 0.26 its CHORUS here), as the EFFECTS
+                                              * page's DRIVE: OFF at the left, any sound (a drum sound's drums driven too),
+                                              * a step held locks it there */
+                id = P_TDRIVE + t;
+            else {                           /* the bottom knob, SENDS: its CHORUS (0.21; up to 0.20 its SPACE, both sends
+                                              * together, now the EFFECTS page's). A drum sound has none, a step held cannot
+                                              * lock it: said, nothing changes (the hold is no tap) */
                 if (step_held())
                     ui.wused |= (uint16_t)(1u << ui.skey);
                 if (!trk_drum(t) && step_held()) {
@@ -4957,7 +5201,8 @@ static void mix_take(uint32_t pkt)
         return;
     }
     if (d1 == MIX_SOLO) {                    /* SOLO pressed: the knobs' next layer at once (BANK LEFT lit on SENDS, RIGHT on
-                                              * EQ); a MUTE with it is that track's SOLO, and puts the layer back */
+                                              * MOVE, both on EQ: 0.27); a MUTE with it is that track's SOLO, and puts the
+                                              * layer back */
         ui.solo_was = ui.mix_layer;
         ui.solo_fresh = 1;
         layer_step();
@@ -4994,8 +5239,9 @@ static void mix_take(uint32_t pkt)
 
 /* the MIDImix's lights say what their labels say, steadily: none blinks. MUTE: lit while its track is muted (or a SOLO
  * silences it). REC ARM: lit while its track holds anything (frozen). BANK LEFT: lit on the SENDS layer, BANK RIGHT on
- * the EQ layer (the MIDImix lights SOLO only itself, while it is held). Every light again at once when a MIDImix first speaks or comes
- * back, after any change and every 2 s: a few a frame, only while the way out has room. */
+ * the MOVE layer, both on the EQ layer (0.27; 0.25 and 0.26 RIGHT on EQ) (the MIDImix lights SOLO only itself, while
+ * it is held). Every light again at once when a MIDImix first speaks or comes back, after any change and every 2 s: a
+ * few a frame, only while the way out has room. */
 static uint32_t mix_led_bits(void)
 {
     const dabke_status_t *s = dabke_status();
@@ -5005,10 +5251,10 @@ static uint32_t mix_led_bits(void)
         if (solo_silent(t))
             b |= 1u << t;
     b |= (uint32_t)s->frozen << 8;       /* REC ARM: lit while its track is frozen */
-    if (ui.mix_layer == 1)               /* BANK LEFT: the SENDS layer; RIGHT: the EQ layer (0.25; up to 0.24 both, the
-                                          * EFFECTS layer) */
+    if (ui.mix_layer == 1 || ui.mix_layer == 3)   /* BANK LEFT: the SENDS layer; RIGHT: MOVE (0.27); both: EQ (0.27; 0.25
+                                          * and 0.26 EQ RIGHT alone, up to 0.24 both the EFFECTS layer) */
         b |= 1u << 16;
-    else if (ui.mix_layer == 2)
+    if (ui.mix_layer == 2 || ui.mix_layer == 3)
         b |= 1u << 17;
     return b;
 }
@@ -6062,6 +6308,12 @@ static float knob_fill(int id)           /* how full a knob's glass is, 0..1: wh
     switch (id) {
     case K_TSPACE: return (float)space_of(t) * 0.01f;
     case K_TCHORUS: return (float)set.x.chor[t] * 0.01f;
+    case K_TPAN:                             /* (0.27) MOVE: PAN from the left, SPEED among its six, DEPTH */
+    case K_TCSPD:
+    case K_TCDEP: {
+        int w = id - K_TPAN, v = mv_bg() ? mv_bg_value(w) : mv_get(t, w);
+        return w == MV_PAN ? (float)(v + 50) * 0.01f : w == MV_SPEED ? (float)v / (float)(DAB_CHOPS - 1) : (float)v * 0.01f;
+    }
     case K_BDSEND:
     case K_BRSEND:
     case K_BSPACE: return (float)bg_send(id) * 0.01f;
@@ -6758,6 +7010,29 @@ static void icon(int id, float x, float y, float w, float h, float t)
     case K_TDRUM:                            /* the drum a tap adds: its track's sound's sign */
         track_icon(set.tsnd[picked()][0], ri(x + w / 2.0f) - 5, ri(y + mid) - 5, K_AMB);
         return;
+    case K_TPAN: {                           /* (0.27) PAN: a line from left to right, the track a dot on it */
+        int pv = mv_bg() ? mv_bg_value(MV_PAN) : mv_get(picked(), MV_PAN);
+        iline(5.0f, mid, w - 5.0f, mid, K_DIM, 1);
+        iline(w / 2.0f, mid - 5.0f, w / 2.0f, mid + 5.0f, K_GR, 1);
+        idot(5.0f + (float)(pv + 50) * 0.01f * (w - 10.0f), mid, 4.0f, pv ? K_AMB : K_WH);
+        return;
+    }
+    case K_TCSPD:                            /* (0.27) CHOP: a beat's pulses (SPEED), each down by DEPTH on its second half */
+    case K_TCDEP: {
+        int sp = mv_bg() ? mv_bg_value(MV_SPEED) : mv_get(picked(), MV_SPEED);
+        int dp = mv_bg() ? mv_bg_value(MV_DEPTH) : mv_get(picked(), MV_DEPTH), np = (int)CHOP_PULSES[sp % DAB_CHOPS];
+        float pw = (w - 8.0f) / (float)np, top = 8.0f, lo = top + (h - 16.0f) * (float)dp * 0.01f;
+        pl_start(dp ? K_AMB : K_WH, 1);
+        for (k = 0; k < np; k++) {
+            float x0 = 4.0f + (float)k * pw;
+            ito(x0, top);
+            ito(x0 + pw * 0.5f, top);
+            ito(x0 + pw * 0.5f, lo);
+            ito(x0 + pw, lo);
+            ito(x0 + pw, top);
+        }
+        return;
+    }
     case K_FADE: {                           /* the scene fader: its cap, its top (the last 3 %) marked */
         float fy = 4.0f + (1.0f - (float)ui.master / 127.0f) * (h - 8.0f);
         irect(w / 2.0f - 1.0f, 4.0f, 2.0f, h - 8.0f, K_DIM);
@@ -7091,7 +7366,8 @@ static void knob_value(int id, char *b, const char **label)   /* a knob's name a
     b[0] = 0;
     kv_locked = 0;
     if (knob_na(id)) {
-        *label = id == K_TCHORUS ? "CHORUS" : (id >= K_BDSEND && id <= K_BSPACE) || (id >= K_BDRIVE && id <= K_BCHORUS) ||
+        *label = id >= K_TPAN && id <= K_TCDEP ? MV_WORD[id - K_TPAN] : id == K_TCHORUS ? "CHORUS"
+                 : (id >= K_BDSEND && id <= K_BSPACE) || (id >= K_BDRIVE && id <= K_BCHORUS) ||
                  id == K_BMID ? bg_word(id) : id >= K_CH && id < K_CH + NCH ? CHOICE[id - K_CH].label : PAR[id].word;
         text_cat(b, "--");
         return;
@@ -7137,6 +7413,13 @@ static void knob_value(int id, char *b, const char **label)   /* a knob's name a
     case K_TCHORUS:                          /* the picked track's CHORUS (a drum sound's: "--", above) */
         *label = "CHORUS";
         int_text(set.x.chor[picked()], b);
+        return;
+    case K_TPAN:                             /* (0.27) the picked track's MOVE: "LEFT 40", "1/16", "OFF"; the background's,
+                                              * its drum tracks' middle */
+    case K_TCSPD:
+    case K_TCDEP:
+        *label = MV_WORD[id - K_TPAN];
+        mv_value_words(id - K_TPAN, mv_bg() ? mv_bg_value(id - K_TPAN) : mv_get(picked(), id - K_TPAN), b);
         return;
     case K_TFX:                              /* the MIXER: its effects in or out ("-": none set) */
         *label = "FX";
@@ -7572,12 +7855,58 @@ static void fx_track(void)               /* the picked track, by name: its LEVEL
     text_cat(b, n);
     TX(b, 120, 174, 0, K_INK, 1, 216);
 }
+static void fx_move(void)                /* (0.27) the MOVE row: the picked track, by name; where it stands, left to right
+                                          * (PAN, a disc on the stage); its CHOP, two beats of its pulses, each down by
+                                          * DEPTH on its second half (flat: none), a dot going along at the tempo */
+{
+    int t = picked(), pv = mv_get(t, MV_PAN), sp = mv_get(t, MV_SPEED), dp = mv_get(t, MV_DEPTH), i, np;
+    float px = 40.0f + (float)(pv + 50) * 1.6f, top = 132.0f, lo = 132.0f + 22.0f * (float)dp * 0.01f, x0, pw, beat;
+    char b[64], n[32];
+    trk_name(t, b);
+    text_cat(b, " ");
+    track_sound(t, n);
+    text_cat(b, n);
+    TXF(b, 120, 76, 3, K_INK, 1, 214);
+    a_seg(40.0f, 106.0f, 200.0f, 106.0f, 2.0f, mixc(K_INK, K_PAPER, 0.6f));   /* the stage, left to right */
+    a_seg(120.0f, 100.0f, 120.0f, 112.0f, 1.0f, mixc(K_INK, K_PAPER, 0.6f));
+    TX("L", 30, 110, 0, mixc(K_INK, K_PAPER, 0.35f), 1, 0);
+    TX("R", 210, 110, 0, mixc(K_INK, K_PAPER, 0.35f), 1, 0);
+    a_ell(px, 106.0f, 7.0f, 7.0f, pv ? K_RED : K_INK);
+    np = 2 * (int)CHOP_PULSES[sp % DAB_CHOPS];   /* (two beats) */
+    pw = 160.0f / (float)np;
+    for (i = 0; i < np; i++) {               /* its pulses: up, then down by DEPTH */
+        x0 = 40.0f + (float)i * pw;
+        a_seg(x0, top, x0 + pw * 0.5f, top, 2.0f, dp ? K_RED : K_INK);
+        if (dp) {
+            a_seg(x0 + pw * 0.5f, top, x0 + pw * 0.5f, lo, 1.0f, K_RED);
+            a_seg(x0 + pw * 0.5f, lo, x0 + pw, lo, 2.0f, K_RED);
+            a_seg(x0 + pw, lo, x0 + pw, top, 1.0f, K_RED);
+        } else
+            a_seg(x0 + pw * 0.5f, top, x0 + pw, top, 2.0f, K_INK);
+    }
+    beat = t_now * (float)set.par[P_TEMPO] / 60.0f * 0.5f;   /* (the dot: two beats at the tempo) */
+    beat -= fm_floorf(beat);
+    a_ell(40.0f + beat * 160.0f, top - 6.0f, 2.5f, 2.5f, K_INK);
+    b[0] = 0;                                /* its three, in words */
+    text_cat(b, "PAN ");
+    mv_value_words(MV_PAN, pv, n);
+    text_cat(b, n);
+    text_cat(b, "  CHOP ");
+    mv_value_words(MV_SPEED, sp, n);
+    text_cat(b, n);
+    text_cat(b, "  DEPTH ");
+    mv_value_words(MV_DEPTH, dp, n);
+    text_cat(b, n);
+    TX(b, 120, 174, 0, K_INK, 1, 216);
+}
 static void pic_fx(void)
 {
     int r = ui.row[PG_FX];
     if (ui.seq && set.track)
         pic_knobs(PG_FX);
-    else if (r >= FX_TRK_ROW && r < FX_TRK_ROW + 2 && !ui.fx_bg)
+    else if (r == FX_MOVE_ROW && !ui.fx_bg)  /* (0.27) */
+        fx_move();
+    else if (r >= FX_TRK_ROW && r < FX_TRK_ROW + FX_TRK_N && !ui.fx_bg)
         fx_track();
     else if (r == FX_TAPE_ROW)
         fx_tape();
@@ -7941,8 +8270,12 @@ static void speak(void)                  /* a screen reader that starts listenin
             text_cat(t, b);
             text_cat(t, ".");
         } else if (!arp_panel_up()) {
+            int last = 3;
             text_cat(t, row_title(pg, ui.row[pg], rn));
             text_cat(t, ": ");
+            while (last > 0 && kctl(last) == K_NONE)   /* (0.27: a row whose last knob is none, MOVE's and the MASTER
+                                              * EQ's, ends on its last word too) */
+                last--;
             for (k = 0; k < 4; k++) {
                 const char *label = "";
                 int id = kctl(k);
@@ -7952,7 +8285,7 @@ static void speak(void)                  /* a screen reader that starts listenin
                 text_cat(t, label);
                 text_cat(t, " ");
                 text_cat(t, b);
-                text_cat(t, k < 3 ? ", " : ".");
+                text_cat(t, k < last ? ", " : ".");
             }
         }
         ann_say(t, 0, ANN_NOW);
@@ -8192,8 +8525,10 @@ static uint32_t host_hash_of(int part)   /* part 0: all of it; 1 the settings, 2
 #define HB(ptr, n) for (p = (const uint8_t *)(ptr), i = 0; i < (uint32_t)(n); i++) h = (h ^ p[i]) * 16777619u
     if (part == 0 || part == 1)
         HB(&set, sizeof set);
-    if (part == 0 || part == 2)
+    if (part == 0 || part == 2) {
         HB(&sq, sizeof sq);
+        HB(&mvs, sizeof mvs);            /* (0.27: MOVE, in the sequencer's object) */
+    }
     if (part == 1 || part == 2)
         return h;
     for (t = 0; t < DAB_NTRK; t++) {
@@ -8232,6 +8567,11 @@ static uint32_t host_state_hash(void)
     for (t = 0; t < DAB_NTRK; t++) {
         v = dabke_host_tpar(t, DAB_PLAIN);
         HB(&v, sizeof v);
+        for (k = 1; k < 5u; k += k == 1u ? 2u : 1u) {   /* (0.27: its MOVE as the engine has it set: PAN, DEPTH, SPEED;
+                                              * not as it sounds, which moves with the chop) */
+            v = dabke_host_move(t, (int)k);
+            HB(&v, sizeof v);
+        }
     }
     for (k = 0; k < DAB_NLOCK; k++) {
         uint32_t l = dabke_host_lock((int)k);
@@ -8646,6 +8986,63 @@ int app_expect(const char *what, int *got)
             ss += b * b;
         }
         *got = sm > 1.0f ? (int)(fm_sqrtf(ss / sm) * 1000.0f + 0.5f) : -1;
+    } else if (!strcmp(what, "lr_db10")) {   /* (0.27) the output's last 8192 samples: its left over its right, tenths of a
+                                              * dB (999: the right silent, -999: the left; 0: as loud) */
+        uint32_t w = host_out_w, i;
+        float l2 = 0.0f, r2 = 0.0f;
+        for (i = 0; i < 8192u; i++) {
+            float a = host_out[(w - 8192u + i) & 8191u], b = host_side[(w - 8192u + i) & 8191u];
+            l2 += (a + b) * (a + b);
+            r2 += (a - b) * (a - b);
+        }
+        *got = r2 <= l2 * 1e-6f ? (l2 > 1.0f ? 999 : 0) : l2 <= r2 * 1e-6f ? -999
+               : (int)(30.103f * fm_log2f(l2 / r2) + (l2 > r2 ? 0.5f : -0.5f));
+    } else if (!strcmp(what, "chop_db10")) { /* (0.27) the output's last 8192 samples in 16 windows of 512 (11.6 ms): the
+                                              * loudest over the quietest, tenths of a dB (999: one silent) */
+        uint32_t w = host_out_w, i, k;
+        float mx = 0.0f, mn = 1e30f;
+        for (k = 0; k < 16u; k++) {
+            float e = 0.0f;
+            for (i = 0; i < 512u; i++) {
+                float a = host_out[(w - 8192u + k * 512u + i) & 8191u];
+                e += a * a;
+            }
+            mx = e > mx ? e : mx;
+            mn = e < mn ? e : mn;
+        }
+        *got = mn <= mx * 1e-10f ? 999 : (int)(30.103f * fm_log2f(mx / mn) + 0.5f);
+    } else if (!strncmp(what, "mvpan", 5))   /* (0.27) mvpanT, mvspdT, mvdepT: track T's PAN (-50..50), CHOP SPEED (0 1/4 ..
+                                              * 5 1/32), CHOP DEPTH (0..100), as set; epanT, epsetT, echopT, edepT, espdT:
+                                              * the engine's PAN as it sounds and as set, its CHOP's gain now, its DEPTH (x
+                                              * 1000), its SPEED; chop_pos: the chop's place in its beat (of 4096); mv_on:
+                                              * MOVE at work in the engine; mv_tag: the record's MOVE block's version (its
+                                              * tag DKMn: n); jam_mvP: place P's jam's MOVE part, bytes (0: from before 0.27;
+                                              * -1 none) */
+        *got = mvs.pan[atoi(what + 5) & 7];
+    else if (!strncmp(what, "mvspd", 5))
+        *got = mvs.spd[atoi(what + 5) & 7];
+    else if (!strncmp(what, "mvdep", 5))
+        *got = mvs.dep[atoi(what + 5) & 7];
+    else if (!strncmp(what, "epan", 4))
+        *got = dabke_host_move(atoi(what + 4) & 7, 0);
+    else if (!strncmp(what, "epset", 5))
+        *got = dabke_host_move(atoi(what + 5) & 7, 1);
+    else if (!strncmp(what, "echop", 5))
+        *got = dabke_host_move(atoi(what + 5) & 7, 2);
+    else if (!strncmp(what, "edep", 4))
+        *got = dabke_host_move(atoi(what + 4) & 7, 3);
+    else if (!strncmp(what, "espd", 4))
+        *got = dabke_host_move(atoi(what + 4) & 7, 4);
+    else if (!strcmp(what, "chop_pos"))
+        *got = dabke_host_move(0, 5);
+    else if (!strcmp(what, "mv_on"))
+        *got = dabke_host_move(0, 6);
+    else if (!strcmp(what, "mv_tag"))
+        *got = (int)(mvs.tag >> 24) - '0';
+    else if (!strncmp(what, "jam_mv", 6)) {
+        jhead_t h;
+        *got = plat_store_head((uint32_t)keep_obj(atoi(what + 6) % (KEEP_L + 1)), &h, sizeof h) == (int)sizeof h &&
+               h.magic == JAM_MAGIC ? h.mv_size : -1;
     } else if (!strncmp(what, "tchorus", 7)) /* tchorusT: track T's CHORUS, as set (0..100) */
         *got = set.x.chor[atoi(what + 7) & 7];
     else if (!strncmp(what, "tdrv", 4))      /* tdrvT, thighT: track T's DRIVE (0..1000), its HIGH's gain less 1 (x 1000),

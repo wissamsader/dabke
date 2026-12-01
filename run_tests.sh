@@ -32,8 +32,9 @@ else
     fail=1
 fi
 # (0.25) the notes on two cores, the second core never trusted when it should not be (app/tests/cores_check.c), and the
-# shed order (app/tests/shed_check.c): dabke.c included whole in each
-for c in cores_check shed_check; do
+# shed order (app/tests/shed_check.c); (0.27) MOVE, each track's PAN and CHOP (app/tests/move_check.c): dabke.c included
+# whole in each
+for c in cores_check shed_check move_check; do
     if cc -O1 -std=c99 -w -DPLAT_HOST -I app -I "$BASE/include" -o "$OUT/$c" "app/tests/$c.c" -lm &&
        "$OUT/$c" > "$OUT/$c.log" 2>&1; then
         echo "ok    $c  ($(grep -c ' ok$' "$OUT/$c.log") checks)"

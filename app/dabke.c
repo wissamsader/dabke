@@ -479,9 +479,10 @@ static struct { uint32_t ph1, ph2; float s1, s2, s3, s4; } DR;
 /* effects */
 static bq_t fBass, fBrL, fBrR, fBassT[DAB_NTRK];   /* (the bass sound's tone: one setting, a filter a track) */
 static float dlpT[DAB_NTRK];            /* the kit's tone, a track's drums */
-static float gm[7][BS];                 /* the mix's places: through the chorus, the left hand's, after; the delay's send;
+static float gm[9][BS];                 /* the mix's places: through the chorus, the left hand's, after; the delay's send;
                                          * the reverb's send; into the tracks' own CHORUS (the lead's, the drone's and
-                                         * the left hand's; a bass sound's) */
+                                         * the left hand's; a bass sound's); (0.27) the PAN's side lines, before the pedals
+                                         * and after the effects (used only while a PAN is at work: dabke_out.h) */
 static bq_t eqf[6];                     /* the MASTER EQ: LOW, MID, HIGH on the left, then on the right */
 static float eqDb[3], eqT[3];           /* its three gains as they sound now (gliding) and as set, dB; all 0: out */
 static uint8_t eqSet, eqOn;              /* (eqOn: the bands not flat, a bit each: only those run) */
@@ -503,6 +504,21 @@ static uint32_t choW;
 static float choPh;
 static int32_t choTailP, choTailB;      /* (each runs on until what went into it has come out: 1024 samples) */
 static uint8_t choStaleP = 1, choStaleB = 1;
+/* (0.27) MOVE (dabke.h): each track's PAN and CHOP, as set and as they sound (move_block, post_chain) */
+static float mvPan[DAB_NTRK], mvDep[DAB_NTRK];   /* PAN -1..1, CHOP DEPTH 0..1, as set */
+static uint8_t mvSpd[DAB_NTRK] = {3, 3, 3, 3, 3, 3, 3, 3};   /* CHOP SPEED (1/16 as it starts) */
+static float panS[DAB_NTRK];            /* its PAN as it sounds (gliding to mvPan) */
+static float panMm[DAB_NTRK] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f}, panSs[DAB_NTRK];   /* its sound's middle
+                                         * and side gains as the last block mixed them (1, 0: the centre, as ever) */
+static float panMt[DAB_NTRK], panSt[DAB_NTRK];   /* (and this block's) */
+static float chopG[DAB_NTRK] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};   /* its CHOP's gain now */
+static uint32_t chopT, chopBar;         /* the chop's clock (BEAT a beat): from the rhythm's bar's start while it runs (its
+                                         * step 0's time, chopBar), else its own at the tempo, on from where it was */
+static float chopAcc;
+static float balE0, balP0, balB0;       /* the balance of the shared spread sounds (the ensemble, the tracks' two CHORUS
+                                         * lines), as the last block had it: (left - right) / 2 over their middle */
+static uint8_t mvOn;                    /* anything of MOVE not at rest (a PAN, a DEPTH, a glide, a chop's gain): else
+                                         * nothing of it runs */
 
 /* drums */
 static struct {
@@ -731,7 +747,7 @@ static uint32_t scopeW, scopeDiv;
 enum { M_KEY, M_PAR, M_NTUNE, M_RHY, M_RUN, M_SYNC, M_ACC, M_STYLE, M_FILL, M_FADE, M_DRUM, M_OWN,
        M_TRKREC, M_UNDO, M_CLEARALL, M_LOOPSET, M_STEP, M_DHIT, M_STEPSSET, M_HOLD, M_TSND, M_PANIC,
        M_NADD, M_NDEL, M_TLEN, M_LOCK, M_LKCLEAR, M_MUTE, M_TPAR, M_HOLDOFF, M_HOLDMV, M_FREEZE, M_LOOPOFF, M_TCLEAR,
-       M_FXOFF, M_MEQ, M_MASTER, M_CHO, M_RVB, M_ARP };
+       M_FXOFF, M_MEQ, M_MASTER, M_CHO, M_RVB, M_ARP, M_MOVE };
 typedef struct { uint8_t t; int16_t a, b; float f, g, h; } msg_t;
 #define QN 512u
 static msg_t q[QN];
@@ -742,6 +758,8 @@ static uint16_t sh_n[DAB_NTRK], sh_len[DAB_NTRK], sh_flen[DAB_NTRK];
 static uint8_t sh_bars[DAB_NTRK], sh_takes[DAB_NTRK][DAB_TAKES], sh_ntakes[DAB_NTRK];
 static uint8_t sh_pat[DAB_NTRK][DAB_TLANE][DAB_TPAT], sh_edit, sh_dn[DAB_NTRK], sh_two;
 static uint8_t sh_own[DAB_NDRUM * DAB_RMAX];
+static float sh_mvp[DAB_NTRK], sh_mvd[DAB_NTRK];   /* (0.27) every track's PAN and CHOP DEPTH, SPEED on their way */
+static uint8_t sh_mvs[DAB_NTRK];
 
 #ifdef DAB_TRACE
 void dab_trace(int drum, float amp, uint32_t clock);   /* the test harness's: each drum hit, when */
@@ -1680,6 +1698,7 @@ static void fire(int a)
     if (a == 0) grid_clock(s);      /* (each track's step now and its locks, before this step's hits) */
     if (a == 0) {
         if (step == 0) {
+            chopBar = t0;               /* (0.27: the chop's pulses count from the bar's start) */
             trk_bar(t0);
             int nb = (int)par[P_AUTOFILL], v = (int)par[P_VARIATION];
             if (fill == 2) {        /* out of a fill: the downbeat lands hard */
@@ -3399,8 +3418,11 @@ static inline void reverb(float x, float *ol, float *or_)
     if (RV.er[0] > 0.0f || RV.er[1] > 0.0f)
         reverb_walls(w, ol, or_);
 }
-static inline void reverb_half(float x, float *ol, float *or_)   /* each sample in, each out; the reverb on every second,
-                                         * fed the pair's mean, its outputs and the point between them given in turn */
+static inline __attribute__((always_inline)) void reverb_half(float x, float *ol, float *or_)   /* each sample in, each
+                                         * out; the reverb on every second, fed the pair's mean, its outputs and the point
+                                         * between them given in turn. (0.27: forced inline, as the compiler put it in the
+                                         * mix out up to 0.26; with the mix out in two copies, dabke_out.h, it would call it
+                                         * from both, a call a sample) */
 {
     if (!RH.ph) {
         RH.x = x;
@@ -3422,7 +3444,7 @@ static uint32_t shed_wait, took;
 static void take(const msg_t *m)
 {
     int i, k;
-    if (dirty && m->t != M_PAR && m->t != M_TPAR && m->t != M_NTUNE && m->t != M_DRUM) { dirty = 0; derive(); }
+    if (dirty && m->t != M_PAR && m->t != M_TPAR && m->t != M_NTUNE && m->t != M_DRUM && m->t != M_MOVE) { dirty = 0; derive(); }
     switch (m->t) {
     case M_KEY: if (m->b) key_on(m->a >> 8 & 15, m->a & 255, m->b, m->a >> 12 & 1); else key_off(m->a >> 8 & 15, m->a & 255); break;
     case M_PAR:
@@ -3565,6 +3587,19 @@ static void take(const msg_t *m)
     case M_RVB: rvT[0] = (float)(m->a % DAB_NRVB); rvT[1] = m->f; rvT[2] = m->g; rvT[3] = (float)m->b * 0.001f; break;
     case M_MASTER: mgT = clampf(m->f, 0.0f, 1.0f); break;
     case M_ARP: arp_set(m->a & 7, m->b, m->f); break;   /* (0.25) a track's arpeggio */
+    case M_MOVE:                        /* (0.27) a track's PAN, CHOP SPEED and DEPTH (a < 0: every track's, sh_mv*); it
+                                         * glides there (move_block) */
+        for (i = 0; i < DAB_NTRK; i++)
+            if (m->a < 0 || m->a == i) {
+                float p = m->a < 0 ? sh_mvp[i] : m->f, d = m->a < 0 ? sh_mvd[i] : m->g;
+                int s = m->a < 0 ? sh_mvs[i] : m->b;
+                mvPan[i] = p == p ? clampf(p, -1.0f, 1.0f) : 0.0f;
+                mvDep[i] = d == d ? clampf(d, 0.0f, 1.0f) : 0.0f;
+                mvSpd[i] = (uint8_t)(s < 0 ? 0 : s >= DAB_CHOPS ? DAB_CHOPS - 1 : s);
+                if (mvPan[i] != 0.0f || mvDep[i] != 0.0f)
+                    mvOn = 1;
+            }
+        break;
     case M_HOLDMV:
         hold_move(m->a >> 8 & 15, m->a & 255, m->b, 0);
         if (m->f != 0.0f) st.hold_ver++;   /* (the last of them: the panel's lights may look again) */
@@ -4002,6 +4037,95 @@ static void ins_quiet(ins_t *f, float ht, float dt)   /* (a silent block of its 
     if (dt == 0.0f)
         ins_rest(f);
 }
+/* (0.27) MOVE (dabke.h), each block while any of it is at work (mvOn; else none of this runs): the chop's clock, each
+ * track's CHOP gain and its PAN's two gains for this block. The chop: DEPTH down on the second half of each pulse,
+ * SPEED pulses a beat, counted from the rhythm's bar (stopped: its own clock at the tempo, on from where it was); each
+ * edge a line of 4 blocks at most (CHOP_RAMP a block: some 3 ms, no click), started CHOP_LA blocks early so that a
+ * pulse is up as its beat comes (the mix then eases a volume's move over a block or two, as it does a fader's); looking
+ * that far ahead past the bar's end, the next bar's start (a bar of 7/8 ends on half a pulse, up into the next bar's
+ * first). The gain is folded into the track's volume, so its sends and its own CHORUS dip with it, and the MIXER's bar
+ * shows it. The PAN glides (some 3 ms) and gives two gains: the middle cos(p pi / 4) and the side -sin(p pi / 4) (left
+ * = middle + side, right = middle - side: the two sides' power 2, as at the centre, wherever it is; at the centre
+ * exactly 1 and 0). Returns MV_PANS while a PAN is at work (the mix's side lines and the spread sounds' balances:
+ * post_chain), MV_CHOPS while a chop is */
+#define CHOP_RAMP 0.25f                 /* (a chop's gain: at most this far in a block of BS samples) */
+#define CHOP_LA 5.0f                    /* (its pulses this many blocks early) */
+#define MV_PANS 1
+#define MV_CHOPS 2
+#define MV_U_CHOP 3                     /* (its cost in units, base_units: a sounding track chopped (its volume along a line
+                                         * through its edges), one panned (its side line), the mix out with a PAN (its side
+                                         * lines and balances): measured on the host, a busy jam, six tracks sounding, all
+                                         * chopped +18 units (+5 %), all panned +17 (+5 %), both +28 (+8.5 %); none: 0) */
+#define MV_U_PAN 1
+#define MV_U_OUT 8
+static const uint8_t CHOP_RATE[DAB_CHOPS] = {1, 2, 3, 4, 6, 8};   /* (pulses a beat: 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32) */
+static int move_block(int n)
+{
+    int k, out = 0, rest = 1;
+    for (k = 0; k < DAB_NTRK; k++)
+        if (mvDep[k] > 0.0f || chopG[k] != 1.0f)
+            out = MV_CHOPS;
+    if (out) {
+        uint32_t la;
+        float step = CHOP_RAMP * (float)n * (1.0f / (float)BS);
+        if (running)                    /* (the rhythm's clock: its bar's start on) */
+            chopT = beatFix - chopBar;
+        else {                          /* (its own: at the tempo, on from where it is) */
+            uint32_t whole;
+            chopAcc += par[P_TEMPO] / 60.0f / SR * (float)n * (float)BEAT;
+            whole = (uint32_t)chopAcc;
+            chopT += whole;
+            chopAcc -= (float)whole;
+        }
+        la = chopT + (uint32_t)(par[P_TEMPO] / 60.0f / SR * (float)BS * (float)BEAT * CHOP_LA);
+        if (running) {                  /* (looking ahead past the bar's end: the next bar's start, a pulse's start; a bar
+                                         * not whole beats long, 7/8, ends on half a pulse) */
+            uint32_t bl = (uint32_t)glen[0] * BEAT / (uint32_t)(gdiv[0] ? gdiv[0] : 4);
+            if (bl && la >= bl)
+                la -= bl;
+        }
+        for (k = 0; k < DAB_NTRK; k++) {
+            float to = 1.0f, g = chopG[k];
+            if (mvDep[k] > 0.0f && ((la * CHOP_RATE[mvSpd[k] % DAB_CHOPS]) & (BEAT - 1u)) >= BEAT / 2u)
+                to = 1.0f - mvDep[k];  /* (a pulse's second half: down by DEPTH) */
+            g = g < to ? (to - g > step ? g + step : to) : (g - to > step ? g - step : to);
+            chopG[k] = g;
+            if (g != 1.0f || mvDep[k] > 0.0f)
+                rest = 0;
+        }
+    }
+    for (k = 0; k < DAB_NTRK; k++) {
+        float p = panS[k], to = mvPan[k];
+        if (p != to) {
+            p += (to - p) * 0.25f;
+            if (p - to < 0.0005f && to - p < 0.0005f)
+                p = to;
+            panS[k] = p;
+        }
+        if (p == 0.0f) {
+            panMt[k] = 1.0f;
+            panSt[k] = 0.0f;
+        } else {
+            float a = p * 0.785398163f;
+            panMt[k] = fm_cosf(a);
+            panSt[k] = -fm_sinf(a);
+        }
+        if (p != 0.0f || to != 0.0f || panMm[k] != 1.0f || panSs[k] != 0.0f)
+            out |= MV_PANS;
+    }
+    if (balE0 != 0.0f || balP0 != 0.0f || balB0 != 0.0f)
+        out |= MV_PANS;
+    if (out & MV_PANS)
+        rest = 0;
+    mvOn = (uint8_t)!rest;
+    return out;
+}
+static float bal_glide(float b, float to)   /* (0.27) a spread sound's balance a block: a quarter of the way, landing */
+{
+    to = clampf(to, -1.0f, 1.0f);
+    b += (to - b) * 0.25f;
+    return b - to < 0.0005f && to - b < 0.0005f ? to : b;
+}
 static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busOn)
 {
     float vol[DAB_NTRK], snd[DAB_NTRK], rsnd[DAB_NTRK], cho[DAB_NTRK], sq_sum = 0.0f, dq_sum = 0.0f, lsum = 0.0f, lvl, mg, dmg;
@@ -4012,6 +4136,9 @@ static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busO
     int brightOn = par[P_BRIGHT] < 0.999f, driveOn = par[P_DRIVE] > 0.001f, chorusOn = par[P_CHORUS] > 0.001f && !lite, ensOn;
     int wowOn = par[P_WOW] > 0.001f, ageOn = par[P_AGE] > 0.001f, paOn = pa > 0.001f;
     int echoOn = par[P_ECHO] > 0.001f, revOn = par[P_REVERB] > 0.001f, i, k;
+    int mv = mvOn ? move_block(n) : 0;   /* (0.27: MOVE at work this block, MV_PANS, MV_CHOPS; 0: none of it) */
+    float wE = 0.0f, wES = 0.0f, wP = 0.0f, wPS = 0.0f, wB = 0.0f, wBS = 0.0f;   /* (its spread sounds' weights: below) */
+    float bE = 0.0f, dbE = 0.0f, bP = 0.0f, dbP = 0.0f, bB = 0.0f, dbB = 0.0f;   /* (and their balances: dabke_out.h) */
     if (lowAny) ensLive = 2048;
     else if (ensLive > 0) ensLive -= n;
     for (k = 0; k < DAB_NTRK; k++) {     /* the mixer: which tracks' filters run this block */
@@ -4043,6 +4170,8 @@ static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busO
         int f = tfam[k];
         vol[k] = muteM >> k & 1u ? 0.0f : par[PART_VOL[k]] * (f == SF_BASS ? fadeG : f == SF_DRONE && k == PART_DRONE ? droneLvl
                                                               : SF_DRUM(f) ? gd : 1.0f);
+        if ((mv & MV_CHOPS) && chopG[k] != 1.0f)   /* (0.27: its CHOP, in its volume: its sends and CHORUS dip with it) */
+            vol[k] *= chopG[k];
         snd[k] = vol[k] * par[P_SEND + k] * (f == SF_LEFT ? 1.1f : 1.0f);
         rsnd[k] = vol[k] * par[P_RSEND + k] * (f == SF_LEFT ? 1.1f : 1.0f);
         cho[k] = SF_DRUM(f) ? 0.0f : choT[k];   /* (its CHORUS: a note sound's) */
@@ -4053,6 +4182,7 @@ static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busO
             if (ins_on(&INS[k], ins_ht(k), ins_dt(k)) || INS[k].dc != 0.0f) ins_quiet(&INS[k], ins_ht(k), ins_dt(k));
             if (midDb[k] != mid_db(k) || midF[k].z1 != 0.0f) mid_quiet(k);
             volS[k] = vol[k]; sndS[k] = snd[k]; rsndS[k] = rsnd[k]; choS[k] = cho[k];
+            if (mv & MV_PANS) { panMm[k] = panMt[k]; panSs[k] = panSt[k]; }   /* (0.27: its PAN too) */
             st.tlevel[k] *= 0.995f;
             if (st.tlevel[k] < 1e-5f) st.tlevel[k] = 0.0f;
             continue;
@@ -4066,6 +4196,9 @@ static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busO
         act[nact2++] = (uint8_t)k;
     }
     for (i = 0; i < n; i++) gm[0][i] = gm[1][i] = gm[2][i] = gm[3][i] = gm[4][i] = gm[5][i] = gm[6][i] = 0.0f;
+    if (mv & MV_PANS)                    /* (0.27: the pan's side lines, the lead's and the left hand's, the bass's and the
+                                          * drums') */
+        for (i = 0; i < n; i++) gm[7][i] = gm[8][i] = 0.0f;
     for (k = 0; k < nact2; k++) {        /* the tracks into their places in the mix, and the effects' shares */
         int t = act[k];
         const float *x = bus[t];
@@ -4077,7 +4210,49 @@ static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busO
             if (grp[t] == 2) choInB = 1;
             else choInP = 1;
         }
-        if (v0 == v && e0 == e2 && r0 == r2 && c0 == c2) {
+        if ((mv & MV_PANS) && (panMt[t] != 1.0f || panSt[t] != 0.0f || panMm[t] != 1.0f || panSs[t] != 0.0f)) {
+            /* (0.27) its PAN at work: its dry sound into its place by the middle gain and into the side line by the side
+             * gain (the left hand's at half, as its dry sound joins the mix: its ensemble's balance below), its own
+             * CHORUS by the middle (that line's balance below), its sends as ever; each gain along a line through the
+             * block, its volume and shares half the way as below when they moved */
+            float m0 = panMm[t], s0 = panSs[t], m1 = panMt[t], s1 = panSt[t], dm, ds, sk = grp[t] == 1 ? 0.5f : 1.0f;
+            float *sd = gm[grp[t] == 2 ? 8 : 7], v1 = v, e1 = e2, r1 = r2, c1 = c2, dv, de, dr, dc;
+            if (!(busWas >> t & 1u)) { m0 = m1; s0 = s1; }
+            if (v0 == v && e0 == e2 && r0 == r2 && c0 == c2 && m0 == m1 && s0 == s1) {   /* (nothing moving: as the
+                                          * still case below, the side line one more: the PAN's cost a line a sample) */
+                float vd = v * (1.0f - 0.25f * c2), vm = vd * m1, vs = vd * s1 * sk;
+                if (tfam[t] == SF_LEAD)
+                    for (i = 0; i < n; i++) { float q = x[i] * v; o[i] += x[i] * vm; sd[i] += x[i] * vs; lsum += q * q; }
+                else
+                    for (i = 0; i < n; i++) { o[i] += x[i] * vm; sd[i] += x[i] * vs; }
+                if (c2 > 0.0f) {
+                    float vc = v * c2 * m1;
+                    for (i = 0; i < n; i++) cb[i] += x[i] * vc;
+                }
+                if (e2 != 0.0f)
+                    for (i = 0; i < n; i++) e[i] += x[i] * e2;
+                if (r2 != 0.0f)
+                    for (i = 0; i < n; i++) r[i] += x[i] * r2;
+            } else {                     /* (something moving: each along a line) */
+                if (v0 != v || e0 != e2 || r0 != r2 || c0 != c2) {
+                    v1 = v0 + (v - v0) * 0.5f; e1 = e0 + (e2 - e0) * 0.5f; r1 = r0 + (r2 - r0) * 0.5f;
+                    c1 = c0 + (c2 - c0) * 0.5f;
+                    if (v1 - v < 0.002f && v - v1 < 0.002f) v1 = v;
+                    if (e1 - e2 < 0.002f && e2 - e1 < 0.002f) e1 = e2;
+                    if (r1 - r2 < 0.002f && r2 - r1 < 0.002f) r1 = r2;
+                    if (c1 - c2 < 0.002f && c2 - c1 < 0.002f) c1 = c2;
+                }
+                dv = (v1 - v0) / (float)n; de = (e1 - e0) / (float)n; dr = (r1 - r0) / (float)n; dc = (c1 - c0) / (float)n;
+                dm = (m1 - m0) / (float)n; ds = (s1 - s0) / (float)n;
+                for (i = 0; i < n; i++) {
+                    float q = x[i] * v0, d = q * (1.0f - 0.25f * c0);
+                    o[i] += d * m0; sd[i] += d * s0 * sk; cb[i] += q * c0 * m0; e[i] += x[i] * e0; r[i] += x[i] * r0;
+                    if (tfam[t] == SF_LEAD) lsum += q * q;
+                    v0 += dv; e0 += de; r0 += dr; c0 += dc; m0 += dm; s0 += ds;
+                }
+                v = v1; e2 = e1; r2 = r1; c2 = c1;
+            }
+        } else if (v0 == v && e0 == e2 && r0 == r2 && c0 == c2) {
             float vd = c2 > 0.0f ? v * (1.0f - 0.25f * c2) : v;
             if (tfam[t] == SF_LEAD)      /* (the lead's level: for the singer's mouth) */
                 for (i = 0; i < n; i++) { float q = x[i] * v; o[i] += x[i] * vd; lsum += q * q; }
@@ -4109,6 +4284,16 @@ static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busO
             v = v1; e2 = e1; r2 = r1; c2 = c1;
         }
         volS[t] = v; sndS[t] = e2; rsndS[t] = r2; choS[t] = c2;
+        if (mv & MV_PANS) {              /* (0.27: its PAN as mixed; its share of the spread sounds' balances: the left
+                                          * hand's ensemble, the two CHORUS lines, each fed the middles of the tracks in it) */
+            float m = panMt[t], s = panSt[t];
+            if (grp[t] == 1) { wE += v * m; wES += v * s; }
+            if (c2 > 0.0f) {
+                if (grp[t] == 2) { wB += v * c2 * m; wBS += v * c2 * s; }
+                else { wP += v * c2 * m; wPS += v * c2 * s; }
+            }
+            panMm[t] = m; panSs[t] = s;
+        }
         for (i = 0; i < n; i += 4) { float a = x[i] < 0.0f ? -x[i] : x[i]; if (a > pk) pk = a; }   /* (how loud it is now:
                                           * the MIXER's live bar) */
         pk *= v;
@@ -4145,120 +4330,25 @@ static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busO
         reverb_ctl();
     if (!paOn) slapStale = 1;
     else if (slapStale) { for (i = 0; i < SLAP_N; i++) slapBuf[i] = 0; paH = paL = paB = paLp = 0.0f; slapStale = 0; }
+    if (mv & MV_PANS) {                  /* (0.27) the spread sounds' balances this block: each the middle-weighted side
+                                          * over the middle of the tracks in it now (one track: its own PAN exactly; none:
+                                          * as it was while its tail rings, then the centre), gliding (some 3 ms) */
+        bE = balE0; bP = balP0; bB = balB0;
+        balE0 = bal_glide(balE0, wE > 1e-9f ? wES / wE : ensLive > 0 ? balE0 : 0.0f);
+        balP0 = bal_glide(balP0, wP > 1e-9f ? wPS / wP : choTailP > 0 ? balP0 : 0.0f);
+        balB0 = bal_glide(balB0, wB > 1e-9f ? wBS / wB : choTailB > 0 ? balB0 : 0.0f);
+        dbE = (balE0 - bE) / (float)n; dbP = (balP0 - bP) / (float)n; dbB = (balB0 - bB) / (float)n;
+    }
 
-    for (i = 0; i < n; i++) {
-        float pre = gm[0][i], low = gm[1][i], post = gm[2][i], send = gm[3][i], rsend = gm[4][i];
-        float eL, eR, oL, oR, ew = 0.0f, wet = 0.0f, wetR = 0.0f, xL, xR, m, cBL = 0.0f, cBR = 0.0f;
-        /* the left hand's sound through three swept taps: an ensemble */
-        ensBuf[ensW] = low;
-        ensPh += 0.6f / SR; WRAP(ensPh);
-        ensPh2 += 5.3f / SR; WRAP(ensPh2);
-        if (ensOn) {
-            eL = tap(ensBuf, ensW, 1023u, (0.006f + 0.0028f * sin_turn(ensPh) + 0.0003f * sin_turn(ensPh2)) * SR);
-            eR = tap(ensBuf, ensW, 1023u, (0.006f + 0.0028f * sin_turn(fracf(ensPh + 0.5f)) + 0.0003f * sin_turn(fracf(ensPh2 + 0.5f))) * SR);
-        } else eL = eR = low;
-        ensW = (ensW + 1u) & 1023u;
-        oL = pre + low * 0.5f + eL * 0.6f;
-        oR = pre + low * 0.5f + eR * 0.6f;
-        if (choRunP || choRunB) {       /* the tracks' own chorus: two swept taps each, left and right opposite (the lead's,
-                                         * the drone's and the left hand's into the pedals with the rest; a bass sound's
-                                         * beside it, below) */
-            float dl, dr;
-            choPh += 0.5f / SR; WRAP(choPh);
-            dl = (0.014f + 0.0045f * sin_turn(choPh)) * SR;
-            dr = (0.014f + 0.0045f * sin_turn(fracf(choPh + 0.5f))) * SR;
-            if (choRunP) {
-                choBufP[choW] = gm[5][i];
-                oL += tap(choBufP, choW, 1023u, dl) * 0.85f;
-                oR += tap(choBufP, choW, 1023u, dr) * 0.85f;
-            }
-            if (choRunB) {
-                choBufB[choW] = gm[6][i];
-                cBL = tap(choBufB, choW, 1023u, dl) * 0.85f;
-                cBR = tap(choBufB, choW, 1023u, dr) * 0.85f;
-            }
-            choW = (choW + 1u) & 1023u;
-        }
-        chBuf[chW] = (oL + oR) * 0.5f;
-        if (chorusOn) {
-            float c = par[P_CHORUS];
-            chPh += 0.45f / SR; WRAP(chPh);
-            oL = oL * (1.0f - 0.25f * c) + tap(chBuf, chW, 1023u, (0.012f + 0.004f * sin_turn(chPh)) * SR) * c * 0.85f;
-            oR = oR * (1.0f - 0.25f * c) + tap(chBuf, chW, 1023u, (0.012f + 0.004f * sin_turn(fracf(chPh + 0.5f))) * SR) * c * 0.85f;
-        }
-        chW = (chW + 1u) & 1023u;
-        if (driveOn) { oL = clip3(oL * K.dg2) * K.dn2; oR = clip3(oR * K.dg2) * K.dn2; }
-        if (echoOn) {               /* the echo; changing its time bends the pitch of what is in it, as a tape's */
-            float erp, rd;
-            uint32_t eri;
-            echoD += (K.echoTarget - echoD) * 0.0004f;
-            erp = (float)echoW - echoD; if (erp < 0.0f) erp += (float)ECHO_N;
-            if (erp >= (float)ECHO_N) erp = 0.0f;
-            eri = (uint32_t)erp;
-            rd = ((float)echoBuf[eri] + ((float)echoBuf[eri + 1u >= ECHO_N ? 0u : eri + 1u] - (float)echoBuf[eri]) * (erp - (float)eri)) * (1.0f / 16384.0f);
-            echoLp += (rd - echoLp) * 0.35f + DN;
-            echoBuf[echoW] = (int16_t)clampf((send + echoLp * par[P_ECHOFB]) * 16384.0f, -32767.0f, 32767.0f);
-            if (++echoW >= ECHO_N) echoW = 0;
-            ew = rd * par[P_ECHO];
-            oL += ew; oR += ew;
-        }
-        if (revOn) {                /* RAGA MEOW's reverb (0.23): its ROOM, HALL or TEMPLE, its SIZE, DAMP and PRE */
-            float rl, rr, g = par[P_REVERB] * par[P_REVERB] * RV_OUT;   /* (its MIX on a curve: 100 is RAGA MEOW's
-                                         * return, 60 about the old reverb's level, so a song from before keeps its
-                                         * balance) */
-            reverb_half(rsend + ew, &rl, &rr);
-            wet = rl * g;
-            wetR = rr * g;
-        }
-        xL = oL + wet + post + cBL; xR = oR + wetR + post + cBR;
-        if (paOn) {                 /* the wedding's PA: no lows, a horn's honk, pushed into its limit, the hall's slap */
-            float x = (xL + xR) * 0.5f, h, sl;
-            paH += (x - paH) * paHk; x -= paH;
-            paL += paF * paB; h = x - paL - 0.7f * paB; paB += paF * h + DN;
-            {                       /* driven into its limit, then back down: as loud as before, but pushed and honking */
-                float g = 1.0f + 6.0f * pa;
-                x = clip3((x + paB * 1.3f * pa) * g) * (1.15f / g);
-            }
-            paLp += (x - paLp) * paLk + DN;
-            sl = (float)slapBuf[slapW] * (1.0f / 16384.0f);
-            slapBuf[slapW] = (int16_t)clampf(paLp * 16384.0f, -32767.0f, 32767.0f);
-            if (++slapW >= SLAP_N) slapW = 0;
-            x = paLp + sl * 0.3f;
-            xL = xL * (1.0f - pa) + x * pa; xR = xR * (1.0f - pa) + x * pa;
-        }
-        if (wowOn) {                /* the cassette it was copied onto */
-            float dl;
-            wowPh += 0.55f / SR; WRAP(wowPh);
-            wowPh2 += 6.3f / SR; WRAP(wowPh2);
-            wowL[wowW] = xL; wowR[wowW] = xR;
-            dl = (0.006f + par[P_WOW] * (0.0035f * sin_turn(wowPh) + 0.00012f * sin_turn(wowPh2))) * SR;
-            xL = tap(wowL, wowW, 1023u, dl); xR = tap(wowR, wowW, 1023u, dl);
-            wowW = (wowW + 1u) & 1023u;
-        }
-        if (ageOn) {
-            xL = clip3(xL * K.ageG) * K.ageN; xR = clip3(xR * K.ageG) * K.ageN;
-            agL += (xL - agL) * K.ageLp + DN; agR += (xR - agR) * K.ageLp + DN;
-            ahL += (agL - ahL) * K.ageHp; ahR += (agR - ahR) * K.ageHp;
-            xL = agL - ahL; xR = agR - ahR;
-        }
-        { float h = (xL + xR) * 0.5f; dq_sum += h * h; }   /* (the save's silence: the sound without the tape's hiss) */
-        if (hissAmt != 0.0f) { xL += noise() * hissAmt; xR += noise() * hissAmt; }
-        if (brightOn) { xL = bq_run(&fBrL, xL); xR = bq_run(&fBrR, xR); }
-        if (eqOn) {                 /* the MASTER EQ, the last on the whole sound (after every effect, before the limit):
-                                     * a mixer's three, a low shelf at 250 Hz, a wide bell at 1 kHz, a high shelf at
-                                     * 3.5 kHz (RAGA MEOW's); a flat band left out */
-            if (eqOn & 1u) { xL = bq_run(&eqf[0], xL); xR = bq_run(&eqf[3], xR); }
-            if (eqOn & 2u) { xL = bq_run(&eqf[1], xL); xR = bq_run(&eqf[4], xR); }
-            if (eqOn & 4u) { xL = bq_run(&eqf[2], xL); xR = bq_run(&eqf[5], xR); }
-        }
-        xL = clip3(xL * 0.75f); xR = clip3(xR * 0.75f);
-        m = (xL + xR) * 0.5f;
-        sq_sum += m * m;
-        if ((scopeDiv++ & 3u) == 0u) { scopeRing[scopeW] = (int16_t)(m * 32767.0f); scopeW = (scopeW + 1u) % DAB_SCOPE; }
-        mg += dmg;
-        if (mg != 1.0f) { xL *= mg; xR *= mg; }
-        lr[2 * i] = (int32_t)(xL * gain);
-        lr[2 * i + 1] = (int32_t)(xR * gain);
+    if (mv & MV_PANS) {                  /* (0.27) a PAN at work: the mix out with its side lines and the spread sounds'
+                                          * balances (dabke_out.h) */
+#define MV_PAN 1
+#include "dabke_out.h"
+#undef MV_PAN
+    } else {                             /* (as ever) */
+#define MV_PAN 0
+#include "dabke_out.h"
+#undef MV_PAN
     }
     for (k = 0; k < nact2; k++)          /* the buses used, empty again for the next block */
         for (i = 0; i < n; i++) bus[act[k]][i] = 0.0f;
@@ -4544,6 +4634,20 @@ static float cpuR = CPU_R0;
 #ifdef PLAT_HOST
 static int cpuScale = 100;              /* (the tests: the FM-1 as if this % as slow as first assumed; not learned) */
 #endif
+static int move_units(void)             /* (0.27) what MOVE adds to a render, as measured on the host (app/tests/move_check.c
+                                         * prints it): each sounding track its CHOP moves (its volume along a line in each
+                                         * block, as a fader's), each sounding track its PAN moves (its middle and side),
+                                         * and while any PAN is at work the mix out's side lines and balances */
+{
+    int k, u = 0, pan = 0;
+    for (k = 0; k < DAB_NTRK; k++) {
+        if (panS[k] != 0.0f || mvPan[k] != 0.0f)
+            pan = 1;
+        if (partLive[k] > 0)
+            u += (chopG[k] != 1.0f || mvDep[k] > 0.0f ? MV_U_CHOP : 0) + (panS[k] != 0.0f || mvPan[k] != 0.0f ? MV_U_PAN : 0);
+    }
+    return u + (pan ? MV_U_OUT : 0);
+}
 static int base_units(void)             /* what the render costs before its notes */
 {
     int u = 67 + (drumLive > 0 ? 158 : 0) + (droneG > 0.0f ? 20 : 0), k;
@@ -4562,6 +4666,8 @@ static int base_units(void)             /* what the render costs before its note
             u += (INS[k].drv > 0.0f || ins_dt(k) > 0.0f ? 14 : 0) + (INS[k].gh != 0.0f || ins_ht(k) != 0.0f ? 5 : 0) +
                  (midDb[k] != 0.0f || mid_db(k) != 0.0f ? 6 : 0);   /* (its MID, 0.25: a biquad a sample, as a MASTER EQ
                                          * band's on one side) */
+    if (mvOn)                           /* (0.27) MOVE at work (none: nothing) */
+        u += move_units();
     return u;
 }
 static int render_units(void)           /* what the render costs, its notes in (0.25: on two cores, the longer of the two
@@ -4684,11 +4790,37 @@ int dabke_cpu2_quit(void) { return c2Quit; }
 void dabke_cpu2_said(uint32_t *jobs, uint32_t *here, uint32_t *trips) { *jobs = c2Jobs; *here = c2Here; *trips = c2Trips; }
 #ifdef PLAT_HOST
 void dabke_host_c2(int what) { if (what < 0) c2Quit = 0; else c2Inject = (uint8_t)what; }   /* (-1: as after a power-off) */
+int dabke_host_move(int t, int what)    /* (0.27, dabke.h) */
+{
+    float v;
+    t &= 7;
+    switch (what) {
+    case 0: v = panS[t]; break;
+    case 1: v = mvPan[t]; break;
+    case 2: v = chopG[t]; break;
+    case 3: v = mvDep[t]; break;
+    case 4: return mvSpd[t];
+    case 5: return (int)(chopT & (BEAT - 1u));
+    default: return mvOn;
+    }
+    return (int)(v * 1000.0f + (v < 0.0f ? -0.5f : 0.5f));
+}
 #endif
 void dabke_load(int pct) { load_pct = (uint8_t)(pct < 0 ? 0 : pct > 255 ? 255 : pct); }
 
 void dabke_key(int manual, int note, int vel) { post(M_KEY, ((manual & 31) << 8) | (note & 255), vel < 0 ? 0 : vel > 127 ? 127 : vel, 0, 0, 0); }
 void dabke_arp(int track, int what, float v) { post(M_ARP, track & 7, what, v, 0, 0); }
+void dabke_move(int track, float pan, int speed, float depth) { post(M_MOVE, track & 7, speed, pan, depth, 0); }
+void dabke_moves(const float *pan, const uint8_t *speed, const float *depth)
+{
+    int i;
+    for (i = 0; i < DAB_NTRK; i++) {
+        sh_mvp[i] = pan[i];
+        sh_mvs[i] = speed[i];
+        sh_mvd[i] = depth[i];
+    }
+    post(M_MOVE, -1, 0, 0.0f, 0.0f, 0.0f);
+}
 void dabke_press_debug(int32_t o[4])
 {
     o[0] = (int32_t)(par[P_PRESSURE] * 127.0f + 0.5f); o[1] = (int32_t)(pbendS * 100.0f); o[2] = pressTr; o[3] = (int32_t)par[P_PRESS];
@@ -4921,6 +5053,12 @@ void dabke_init(void)
     for (i = 0; i < DAB_NTRK; i++) { st.tfam[i] = tfam[i]; st.tidx[i] = tidx[i]; pitchS[i] = 0.0f; }
     for (i = 0; i < DAB_NTRK; i++) choT[i] = choS[i] = 0.0f;
     for (i = 0; i < DAB_NTRK; i++) { INS[i].gh = INS[i].hi = INS[i].drv = 0.0f; INS[i].dka = -1.0f; ins_rest(&INS[i]); }
+    for (i = 0; i < DAB_NTRK; i++) {    /* (0.27: MOVE at rest, every track's PAN at the centre, no CHOP, its SPEED 1/16) */
+        mvPan[i] = mvDep[i] = panS[i] = panSs[i] = panSt[i] = 0.0f;
+        panMm[i] = panMt[i] = chopG[i] = 1.0f;
+        mvSpd[i] = 3;
+    }
+    chopT = chopBar = 0u; chopAcc = 0.0f; balE0 = balP0 = balB0 = 0.0f; mvOn = 0;
     pgGl = 0; choTailP = choTailB = 0; choStaleP = choStaleB = 1;
     for (i = 0; i < P_COUNT; i++) par[i] = 0.0f;
     par[P_LEAD] = 0.8f; par[P_LEFT] = 0.55f; par[P_BASS] = 0.75f; par[P_DRUMS] = 0.8f; par[P_DRONE] = 0.35f;

@@ -1,5 +1,6 @@
 # Each track's CHORUS (0.21: the MIDImix's bottom knob, the home page's K3; the owner, 11-25, as COMBO 0.17's: "the
-# chorus instead of the space"), heard: a frozen chord on track 1 as one (mono) with CHORUS 0; all the way, wide (its
+# chorus instead of the space"; 0.27: the bottom knob of the MIDImix's SENDS layer, SOLO once, its SOUND layer's is
+# the DRIVE now), heard: a frozen chord on track 1 as one (mono) with CHORUS 0; all the way, wide (its
 # sides against its middle); the MIXER's FX OFF takes it out with the sends, ON brings it back; none again, as one
 # again, as before. A bass line's chorus (beside the pedals) the same. The output is recorded each time (OUTDIR/
 # chorus-*.wav). From the repository's root:
@@ -53,7 +54,11 @@ wav chorus-0.wav
 wait 1000
 wavstop
 
-# ---- the MIDImix's bottom knob 1 all the way: CHORUS 100, wide
+# ---- the MIDImix's SENDS layer (SOLO once, 0.27), its bottom knob 1 all the way: CHORUS 100, wide
+midi 90 1B 7F
+midi 80 1B 00
+wait 30
+expect mix_layer 1
 midi B0 12 7F
 wait 600
 said TRACK 1: CHORUS 100

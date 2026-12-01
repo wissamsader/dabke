@@ -96,20 +96,24 @@ said KNOBS: SENDS DELAY, REVERB, CHORUS
 midi 80 1B 7F
 wait 50
 expect mix_layer 1
-# on the EQ layer, a SOLO with a MUTE: the layer back to EQ (where it was), not SOUND
+# on the MOVE layer (0.27), a SOLO with a MUTE: the layer back to MOVE (where it was), BANK RIGHT lit again
 midi 90 1B 7F
 midi 80 1B 7F
 wait 50
 expect mix_layer 2
+said KNOBS: MOVE PAN, CHOP SPEED, CHOP DEPTH
+expect mixleds 131072
 midi 90 1B 7F
 wait 50
-expect mix_layer 0
+expect mix_layer 3
+expect mixleds 196608
 midi 90 08 7F
 midi 80 08 7F
 midi 80 1B 7F
 wait 100
 expect mix_layer 2
 expect solo 4
+expect mixleds 131323
 midi 90 1B 7F
 midi 90 08 7F
 midi 80 08 7F
@@ -117,10 +121,37 @@ midi 80 1B 7F
 wait 100
 expect solo 0
 expect mix_layer 2
+# on the EQ layer (both BANK lights, 0.27), a SOLO with a MUTE: the layer back to EQ (where it was), not SOUND
+midi 90 1B 7F
+midi 80 1B 7F
+wait 50
+expect mix_layer 3
+said KNOBS: EQ HIGH, MID, LOW
+expect mixleds 196608
+midi 90 1B 7F
+wait 50
+expect mix_layer 0
+expect mixleds 0
+midi 90 08 7F
+midi 80 08 7F
+midi 80 1B 7F
+wait 100
+expect mix_layer 3
+expect solo 4
+expect mixleds 196859
+midi 90 1B 7F
+midi 90 08 7F
+midi 80 08 7F
+midi 80 1B 7F
+wait 100
+expect solo 0
+expect mix_layer 3
+expect mixleds 196608
 midi 90 1B 7F
 midi 80 1B 7F
 wait 50
 expect mix_layer 0
+expect mixleds 0
 # ---- never kept: a SOLO on, a power cycle, none
 midi 90 1B 7F
 midi 90 08 7F

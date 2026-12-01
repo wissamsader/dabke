@@ -85,11 +85,13 @@ expect par64 0
 expect epar64 0
 expect par65 0
 expect par67 0
-# (and the DELAY MIX all the way, the EFFECTS page's ALL TRACKS DELAY AND REVERB, K3: 0.24 turned it from the MIDImix)
+# (and the DELAY MIX all the way, the EFFECTS page's ALL TRACKS DELAY AND REVERB, K3: 0.24 turned it from the MIDImix;
+# its fourth row since 0.27, the track's MOVE before it)
+tap FX
 tap FX
 tap FX
 wait 60
-expect row 2
+expect row 3
 turn K3 50
 wait 300
 expect par19 100

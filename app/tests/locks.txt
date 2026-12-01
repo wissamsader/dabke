@@ -165,16 +165,17 @@ wait 30
 expect par51 0
 expect lock4_4_51 -20
 
-# ---- the knobs of the page on screen: the reverb (the effects page's third row, K4), held step 9. The ornaments page's
-# vibrato speed and depth (K1, K2) are a note sound's: on the kick's track they show "--", and turned with a step held
-# they say why and lock nothing (0.23, the pages the picked track's; 0.22 locked them, holding track 1's)
+# ---- the knobs of the page on screen: the reverb (the effects page's fourth row since 0.27, K4), held step 9. The
+# ornaments page's vibrato speed and depth (K1, K2) are a note sound's: on the kick's track they show "--", and turned
+# with a step held they say why and lock nothing (0.23, the pages the picked track's; 0.22 locked them, holding track
+# 1's)
 tap FX
 wait 30
 expect page 2
 expect row 0
-turn SELECT 2
-wait 30
-expect row 2
+turn SELECT 3 40
+wait 70
+expect row 3
 key w8 down
 wait 30
 turn K4 5
@@ -483,11 +484,13 @@ wait 60
 said STEP 3: LOCKS REMOVED
 expect locks 0
 
-# ---- the pool: 240 locks. The MIDImix's strips with a step held, each knob and fader a lock but the bottom knob (the
-# CHORUS since 0.21: none): ten steps of track 1 (his: a note on its last step), twenty-four locks a step (each strip's
-# PITCH, CUTOFF and LEVEL). One more: "NO ROOM FOR MORE LOCKS", and nothing is lost. (Up to 0.23 six steps of forty,
-# with the EFFECTS layer's top and bottom knobs, each strip's DELAY SEND and REVERB SEND; since 0.24 those knobs are
-# the song's DELAY MIX and REVERB MIX, one lock each a step whichever strip turns them: tests/midimix.txt)
+# ---- the pool: 240 locks. The MIDImix's strips with a step held, on its SENDS layer (SOLO once; 0.27: the SOUND
+# layer's bottom knob is the DRIVE, a lock too), each knob and fader a lock but the bottom knob (the CHORUS: none): ten
+# steps of track 1 (his: a note on its last step), twenty-four locks a step (each strip's DELAY SEND, REVERB SEND and
+# LEVEL; up to 0.26 its PITCH, CUTOFF and LEVEL, on the SOUND layer). One more: "NO ROOM FOR MORE LOCKS", and nothing is
+# lost. (Up to 0.23 six steps of forty, with the EFFECTS layer's top and bottom knobs, each strip's DELAY SEND and
+# REVERB SEND; 0.24 those knobs were the song's DELAY MIX and REVERB MIX, one lock each a step whichever strip turned
+# them: tests/midimix.txt)
 press SEL
 tapkey w0
 release SEL
@@ -498,6 +501,9 @@ tapkey w15
 wait 60
 expect his0 1
 expect locks 0
+midi 90 1B 7F
+wait 30
+expect mix_layer 1
 key w0 down
 wait 30
 midi B0 10 20
@@ -869,8 +875,8 @@ wait 60
 key w9 up
 wait 30
 expect locks 240
-expect lock0_9_47 -25
-expect lock0_0_47 -25
+expect lock0_9_79 25
+expect lock0_0_79 25
 expect lock0_0_0 25
 listen
 key w10 down
@@ -881,9 +887,14 @@ key w10 up
 wait 60
 said NO ROOM FOR MORE LOCKS
 expect locks 240
-expect lock0_10_71 -999
-expect lock0_0_47 -25
-expect lock0_9_47 -25
+expect lock0_10_63 -999
+expect lock0_0_79 25
+expect lock0_9_79 25
+midi 90 1B 7F
+midi 90 1B 7F
+midi 90 1B 7F
+wait 30
+expect mix_layer 0
 # SEQ held a second (PLAY first): track 1's loop and all of its locks gone
 tap PLAY
 wait 100

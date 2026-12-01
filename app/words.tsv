@@ -63,6 +63,10 @@ DRONE VOL	drone volume
 1/8	an eighth
 3/16	a dotted eighth
 1/4	a quarter
+1/16	a sixteenth
+1/32	a thirty-second
+1/8T	an eighth triplet
+1/16T	a sixteenth triplet
 OCT DOWN	octave down
 OCT UP	octave up
 VEL+PRESS	velocity and pressure

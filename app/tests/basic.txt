@@ -311,15 +311,15 @@ turn SELECT 1
 wait 30
 expect row 0
 
-# FX: the effects, the picked track's rows first (0.23; up to 0.22 the song's); row 5, K3: the wedding PA, every
-# track's (SELECT: the rows; since 0.23 the reverb's own row before it)
+# FX: the effects, the picked track's rows first (0.23; up to 0.22 the song's); row 6, K3: the wedding PA, every
+# track's (SELECT: the rows; since 0.23 the reverb's own row before it; since 0.27 the track's MOVE row after its TONE)
 tap FX
 wait 30
 expect page 2
 expect row 0
-turn SELECT 4
+turn SELECT 5 64
 wait 30
-expect row 4
+expect row 5
 turn K3 5
 wait 30
 expect par25 10
@@ -328,7 +328,7 @@ wait 30
 # the picked track's TONE (row 2), track 1's, as RAGA MEOW's (0.23): K1 its LOW (up to this its BASS, on K2), K4 its
 # CUTOFF (0.25: its MID on K2, its HIGH on K3; 0.23 and 0.24 its CUTOFF on K3, up to this its FILTER, on K1) (0.19's
 # mixer rows on this page, a part a row, are gone: each track's filter, LOW and level are here, its MUTE on the MIXER)
-turn SELECT -3
+turn SELECT -4 60
 wait 30
 expect row 1
 turn K4 -3
