@@ -1,0 +1,838 @@
+/* SPDX-License-Identifier: MPL-2.0
+ * Copyright (C) 2026 STUDIOMORPHIK */
+/* (0.28) ANSWER in the engine (dabke.h; fm1-organ/docs/answer-1201.md, RAGA MEOW 0.29's): a note cloud answering what he
+ * plays on the picked track. Checked here, on the engine alone (dabke.c included whole; the simulator's second core: a
+ * job runs at once):
+ *   - OFF: a busy jam (the rhythm, chords held by REC, a melody on top, the left hand, the bass line, the drone, a track's
+ *     arpeggio, a loop, the effects) on two cores renders the same samples to the bit as 0.27's engine (REF027, below),
+ *     ANSWER's messages sent (OFF) or never
+ *   - HIS NOTES ARE NEVER CUT (the owner, 12-01): that jam with ANSWER at CHANCE 100 % and ARP 32NDS against OFF, on two
+ *     cores, the processor as fast as assumed and as if three times as slow (the cap then his own notes'): every one of
+ *     his notes starts, is let go and ends at the same sample, none dropped or let go early, the shed order's count of his
+ *     the same, none of his ever let go while one of the cloud's sounded; the cloud's notes many, and some not played
+ *     (it found no spare voice). The load's guard: at its line (70 %) the cloud's notes go and none start, his untouched;
+ *     at the guard's (80 %) and at a late render the cloud's go first, his no earlier than without it
+ *   - the onsets (a quarter, a half, three quarters of a beat), the places in the field (left, a little right of the
+ *     centre, right; equal power), in the maqam always (its quarter tones: the maqam's tuning), a little softer, CHANCE,
+ *     ARP's points (8THS: voice 2 on the 8ths, 1 and 3 on the 16ths between) and orders, REVERSES' echo (the other side,
+ *     rising to its end, cut), the voices' instruments, each as loud as the others (DAB_AN_DB), the cloud's lines on two
+ *     cores as on one
+ *   - its cost: units and time (printed), its memory (printed)
+ * run_tests.sh builds and runs it (BASE: fm1-base):
+ *   cc -O1 -std=c99 -w -DPLAT_HOST -I app -I BASE/include app/tests/answer_check.c -o OUT/answer_check -lm
+ * The reference (0.27's engine, backups/release-0.27-before-answer-1201/dabke.c), printed by:
+ *   cc -O1 -std=c99 -w -DPLAT_HOST -DREF027='"../../backups/release-0.27-before-answer-1201/dabke.c"' -I app -I BASE/include \
+ *      app/tests/answer_check.c -o OUT/ref027 -lm && OUT/ref027 */
+#define PLAT_HOST 1
+#define _DARWIN_C_SOURCE 1               /* (mmap's MAP_ANON, fork, clock_gettime) */
+#define _DEFAULT_SOURCE 1
+#define _POSIX_C_SOURCE 200809L
+#include <sys/mman.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <time.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <stdint.h>
+static int jobs_run;
+int plat_cpu2_run(void (*fn)(uint32_t), uint32_t arg) { jobs_run++; fn(arg); return 1; }
+int plat_cpu2_wait(void) { return 0; }
+int plat_cpu2_on(void) { return 1; }
+uint32_t plat_ticks24(void) { return 0; }
+#ifdef REF027
+#include REF027
+#else
+#include "dabke.c"
+#endif
+
+#define GAIN 8300000.0f                  /* (app.c's full scale) */
+#define REF027_HASH 0x4294b2b759a75ee8ull   /* (0.27's engine: the busy jam's samples, FNV-1a 64; printed by REF027) */
+static int32_t out[2 * 256];
+static int fails, checks;
+static void check(int ok, const char *what, double got, double want)
+{
+    checks++;
+    printf("%-100s %s\n", what, ok ? "ok" : "FAIL");
+    if (!ok) { fails++; printf("      got %.6g, want %.6g\n", got, want); }
+}
+
+/* ---- the busy jam: a script of what he does, by render (256 frames, 5.8 ms; or by block in the traces) ---- */
+static const uint32_t LOOP_EV[] = {DAB_EV(0, 20, 67), DAB_EV(24, 20, 70), DAB_EV(48, 20, 72), DAB_EV(72, 20, 70)};
+static void jam_start(int cores)         /* a start: every track's sound as it starts, the song's effects on */
+{
+    int t;
+    uint8_t tk[1] = {0};
+    dabke_init();
+    seed = 22222u; seed2 = 0x1B873593u; seedOrn = 777u;
+    ensPh = ensPh2 = choPh = chPh = vibPh = 0.0f;
+    for (t = 0; t < DAB_NTRK; t++) vibPhT[t] = 0.0f;
+    ensW = choW = chW = 0u;
+    memset(ensBuf, 0, sizeof ensBuf); memset(choBufP, 0, sizeof choBufP); memset(choBufB, 0, sizeof choBufB);
+    c2Quit = 0;
+    dabke_cores(cores == 2);
+    st.shed = 0; st.late = 0; st.answers = 0; st.an_drop = 0;   /* (the counts from here) */
+    for (t = 0; t < DAB_NDRUM; t++) st.hits[t] = 0;
+    voice_cap = NV; overloads_seen = overloads; calm = 0; shed_wait = 0; lite = 0;
+    dabke_track_sound(5, SF_LEAD, MD_QANUN);   /* (track 6: a lead sound, its own arpeggio) */
+    dabke_track_sound(6, SF_LEAD, MD_NEY);     /* (track 7: a loop of his) */
+    dabke_par(P_REVERB, 0.6f); dabke_par(P_ECHO, 0.3f); dabke_par(P_CHORUS, 0.3f);
+    dabke_par(P_SEND + 0, 0.5f); dabke_par(P_RSEND + 2, 0.5f);
+    dabke_chorus(0, 0.4f);
+    dabke_par(P_DRONEMODE, 1.0f);
+    dabke_par(P_TEMPO, 120.0f);
+    dabke_loop_set(6, LOOP_EV, 4, 96, 1, tk, 1, 96);
+    dabke_render(out, 256, GAIN);
+}
+static void jam_at(int r)                /* what he does at render r (256 frames) */
+{
+    static const uint8_t MEL[] = {74, 76, 77, 79, 77, 76, 74, 72, 74, 69, 70, 72, 74, 76, 74, 72};
+    if (r == 1) dabke_run(1);
+    if (r == 6) { dabke_key(0, 62, 100); dabke_key(0, 65, 96); dabke_key(0, 69, 92); }   /* (a chord on the core) */
+    if (r == 30) dabke_freeze(0, 1);     /* (REC: held) */
+    if (r == 40) { dabke_key(0, 62, 0); dabke_key(0, 65, 0); dabke_key(0, 69, 0); }
+    if (r == 12) { dabke_key(2, 50, 90); dabke_key(2, 57, 90); dabke_key(2, 60, 90); }   /* (the left hand) */
+    if (r == 260) { dabke_key(2, 50, 0); dabke_key(2, 57, 0); dabke_key(2, 60, 0); }
+    if (r == 20) dabke_key(3, 38, 110);  /* (the bass line's note) */
+    if (r == 300) dabke_key(3, 38, 0);
+    if (r == 50) { dabke_arp(5, DAB_ARPX_RATE, 4.0f); dabke_arp(5, DAB_ARPX_ON, 1.0f); }   /* (track 6's arpeggio) */
+    if (r == 60) { dabke_key(5, 60, 100); dabke_key(5, 64, 100); dabke_key(5, 67, 100); }
+    if (r == 340) { dabke_key(5, 60, 0); dabke_key(5, 64, 0); dabke_key(5, 67, 0); }
+    if (r >= 70 && r < 70 + 16 * 22 && (r - 70) % 22 == 0) dabke_key(0, MEL[(r - 70) / 22], 80 + (r % 3) * 15);   /* (a
+                                          * melody on top, on the core) */
+    if (r >= 70 && r < 70 + 16 * 22 && (r - 70) % 22 == 16) dabke_key(0, MEL[(r - 70) / 22], 0);
+    if (r == 450) dabke_freeze(0, 0);
+    if (r >= 460 && r < 700 && (r - 460) % 9 == 0) dabke_key(0, 60 + (r % 13), 100);   /* (fast notes) */
+    if (r >= 460 && r < 700 && (r - 460) % 9 == 5) dabke_key(0, 60 + ((r - 5) % 13), 0);
+}
+#define JAM_R 760
+
+static uint64_t fnv;
+static void fnv_out(int n) { int i; for (i = 0; i < 2 * n; i++) { uint32_t x = (uint32_t)out[i]; int b; for (b = 0; b < 4; b++) { fnv ^= (x >> (8 * b)) & 255u; fnv *= 1099511628211ull; } } }
+static uint64_t jam_hash(int answer_msgs)   /* the jam on two cores, its samples' hash */
+{
+    int r;
+    fnv = 14695981039346656037ull;
+    jam_start(2);
+#ifndef REF027
+    if (answer_msgs) {                   /* (ANSWER's messages as the app sends them, OFF) */
+        dabke_answer(0, DAB_ANS_OFF, 2, 30, 0, 30, 70);
+        dabke_answer_voice(0, MD_QANUN, 0.9f, 0); dabke_answer_voice(1, MD_OUD, 1.0f, 0); dabke_answer_voice(2, MD_ORGAN, 0.8f, 0);
+    }
+#else
+    (void)answer_msgs;
+#endif
+    for (r = 0; r < JAM_R; r++) {
+        jam_at(r);
+        dabke_render(out, 256, GAIN);
+        fnv_out(256);
+    }
+    return fnv;
+}
+
+static uint64_t jam_hash_clean(int answer_msgs)   /* (jam_hash in a copy of this process as it started: nothing left of
+                                          * a run before, its reverb's lines and the rest) */
+{
+    uint64_t *h = mmap(NULL, sizeof(uint64_t) * 2, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON, -1, 0), r;
+    pid_t pid;
+    int st2;
+    fflush(stdout);
+    pid = fork();
+    if (pid == 0) {
+        h[0] = jam_hash(answer_msgs);
+        h[1] = (uint64_t)jobs_run;
+        _exit(0);
+    }
+    waitpid(pid, &st2, 0);
+    r = h[0];
+    jobs_run = (int)h[1];
+    munmap(h, sizeof(uint64_t) * 2);
+    return r;
+}
+#ifdef REF027
+int main(void)
+{
+    printf("0.27's engine, the busy jam: %016llx (%d jobs on the second core)\n", (unsigned long long)jam_hash_clean(0),
+           jobs_run);
+    return 0;
+}
+#else
+/* ---- his notes, traced: each note of his (not the cloud's) as it starts, is let go, is let go by the guard (die), ends,
+ * by block (renders of BS frames) ---- */
+typedef struct { int start, tr, n, m, oct, gateoff, die, end; uint32_t vage; } note_t;
+#define NMAX 6000
+static note_t *nt;
+static int nn, cur[NV];
+static void trace(int b)                 /* (after block b) */
+{
+    int i;
+    for (i = 0; i < NV; i++) {
+        const voice_t *v = &vo[i];
+        if (cur[i] >= 0 && (!v->used || v->vage != nt[cur[i]].vage)) {   /* (its note ended, or another in its slot) */
+            if (nt[cur[i]].end < 0) nt[cur[i]].end = b;
+            cur[i] = -1;
+        }
+        if (v->used && v->m != R_ANS && cur[i] < 0 && nn < NMAX) {
+            note_t *x = &nt[nn];
+            x->start = b; x->tr = v->tr; x->n = v->n; x->m = v->m; x->oct = v->oct; x->vage = v->vage;
+            x->gateoff = v->gate ? -1 : b; x->die = v->die ? b : -1; x->end = -1;
+            cur[i] = nn++;
+        }
+        if (cur[i] >= 0) {
+            note_t *x = &nt[cur[i]];
+            if (!v->gate && x->gateoff < 0) x->gateoff = b;
+            if (v->die && x->die < 0) x->die = b;
+        }
+    }
+}
+static int cmp_note(const void *a, const void *b)
+{
+    const note_t *x = a, *y = b;
+    return x->start != y->start ? x->start - y->start : x->tr != y->tr ? x->tr - y->tr : x->n != y->n ? x->n - y->n
+           : x->m != y->m ? x->m - y->m : x->oct - y->oct;
+}
+typedef struct {
+    int n, shed, maxcloud, late, over, starved;
+    uint32_t answers, drop, hisfirst, hits, cut;
+    double te[DAB_NTRK], drone, plan_max, plan_cloud_max;   /* (each track's energy into the mix; the drone's level summed;
+                                          * the plan at its most, and while the cloud's notes sounded: of the budget) */
+} run_t;
+static int load_at(int b, int mode)      /* (the platform's load as forced in a run: 0 as it reads (the host's, low); 1 75 %
+                                          * from block 400 to 3000, the jam at its busiest; 2 85 % there; 3 a late render
+                                          * every 300 blocks there) */
+{
+    if (mode == 1) return b >= 400 && b < 3000 ? 75 : -1;
+    if (mode == 2) return b >= 400 && b < 3000 ? 85 : -1;
+    return -1;
+}
+static run_t jam_trace_in(int answer, int cores, int scale, int lmode, int heavy, note_t *buf)   /* the jam, block by
+                                          * block, his notes traced into buf; heavy: the heaviest answer sound on all three */
+{
+    run_t s;
+    int b, i, cl, w0, w1;
+    memset(&s, 0, sizeof s);
+    nt = buf; nn = 0;
+    for (i = 0; i < NV; i++) cur[i] = -1;
+    jam_start(cores);
+    for (i = 0; i < DAB_NTRK; i++) hostTE[i] = 0.0;
+    cpuScale = scale;
+    dabke_answer(0, answer ? DAB_ANS_ARP : DAB_ANS_OFF, 8, 100, 0, 30, 70);   /* (ARP 32NDS, CHANCE 100 %) */
+    if (heavy) {                         /* (the heaviest answer sound on all three: the ACCORDION, its BUZZ and BREATH up) */
+        static const float HK[7] = {0.9f, 0.8f, 30.0f, 0.6f, 0.9f, 0.005f, 0.6f};
+        for (i = 0; i < 3; i++) dabke_answer_voice(i, MD_ACCORDION, 1.0f, HK);
+    } else {
+        dabke_answer_voice(0, MD_QANUN, 0.9f, 0); dabke_answer_voice(1, MD_OUD, 1.0f, 0); dabke_answer_voice(2, MD_ORGAN, 0.8f, 0);
+    }
+    for (b = 0; b < JAM_R * 8; b++) {    /* (a block a render: BS frames) */
+        int pl, live;
+        if (!(b & 7)) jam_at(b >> 3);
+        if (answer == 2 && !(b & 7) && (b >> 3) % 40 == 20)   /* (ON too, REVERSES 100 %: echoes) */
+            dabke_answer(0, (b >> 3) % 80 == 20 ? DAB_ANS_ON : DAB_ANS_ARP, 8, 100, 100, 30, 70);
+        dabke_host_load(load_at(b, lmode));
+        dabke_load(0);                   /* (as the app's frame reads the platform's, the override in) */
+        if (lmode == 3 && b >= 400 && b < 3000 && b % 300 == 150) dabke_overload();
+        dabke_render(out, BS, GAIN);
+        trace(b);
+        for (i = 0, cl = 0, live = 0; i < NV; i++) {
+            cl += vo[i].used && vo[i].m == R_ANS;
+            live += vo[i].used && vo[i].m == R_ANS && !vo[i].die;
+        }
+        if (cl > s.maxcloud) s.maxcloud = cl;
+        pl = plan_units(1, 0, &w0, &w1);  /* (the plan as the render ran it, every note in: of the budget) */
+        if ((double)pl / st.budget > s.plan_max) s.plan_max = (double)pl / st.budget;
+        if (live && (double)pl / st.budget > s.plan_cloud_max) s.plan_cloud_max = (double)pl / st.budget;
+        if (live && pl > st.budget) s.over++;
+        if (AN.on && AN.hold) s.starved++;
+        s.drone += droneG;
+    }
+    for (b = 0; b < 4000; b++) {         /* (everything let go, ringing out) */
+        if (b == 0) { dabke_run(0); dabke_freeze(0, 0); }
+        dabke_render(out, BS, GAIN);
+        trace(JAM_R * 8 + b);
+    }
+    dabke_host_load(-1);
+    cpuScale = 100;
+    s.n = nn; s.shed = (int)st.shed; s.answers = st.answers; s.drop = st.an_drop; s.hisfirst = AN.hisfirst; s.cut = AN.cut;
+    s.late = (int)st.late;
+    for (i = 0; i < DAB_NDRUM; i++) s.hits += st.hits[i];
+    for (i = 0; i < DAB_NTRK; i++) s.te[i] = hostTE[i];
+    qsort(buf, (size_t)nn, sizeof *buf, cmp_note);
+    return s;
+}
+static run_t jam_trace(int answer, int cores, int scale, int lmode, int heavy, note_t *buf)   /* (jam_trace_in in a copy of
+                                          * this process as it started: each run from the same state, OFF's and ON's) */
+{
+    run_t *r = mmap(NULL, sizeof(run_t), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON, -1, 0), x;
+    pid_t pid;
+    int st2;
+    fflush(stdout);
+    pid = fork();
+    if (pid == 0) {
+        *r = jam_trace_in(answer, cores, scale, lmode, heavy, buf);
+        _exit(0);
+    }
+    waitpid(pid, &st2, 0);
+    x = *r;
+    munmap(r, sizeof(run_t));
+    return x;
+}
+static double te_db(const run_t *a, const run_t *b, int *worst)   /* (his tracks: the most any one's energy moved, dB) */
+{
+    double m = 0.0;
+    int t;
+    *worst = -1;
+    for (t = 0; t < DAB_NTRK; t++)
+        if (a->te[t] > 1e-9) {
+            double d = fabs(10.0 * log10((b->te[t] + 1e-30) / a->te[t]));
+            if (d > m) { m = d; *worst = t; }
+        }
+    return m;
+}
+static int same_notes(const note_t *a, int na, const note_t *b, int nb, int no_earlier, int *first)   /* (his notes the
+                                          * same: each starts, is let go and ends at the same block; no_earlier: each ends
+                                          * no earlier in b than in a, none of a's missing) */
+{
+    int i;
+    *first = -1;
+    if (na != nb && !no_earlier) { *first = na < nb ? na : nb; return 0; }
+    for (i = 0; i < na && i < nb; i++) {
+        const note_t *x = &a[i], *y = &b[i];
+        if (x->start != y->start || x->tr != y->tr || x->n != y->n || x->m != y->m || x->oct != y->oct) { *first = i; return 0; }
+        if (no_earlier) {
+            if ((x->end >= 0 && y->end >= 0 && y->end < x->end) || (x->die < 0 && y->die >= 0)) { *first = i; return 0; }
+        } else if (x->gateoff != y->gateoff || x->die != y->die || x->end != y->end) { *first = i; return 0; }
+    }
+    return na == nb || no_earlier ? 1 : 0;
+}
+
+/* ---- the cloud's own: one note answered, by block ---- */
+static void quiet(int cores)             /* a start, the song's effects out (none spreads the sound), the core track 1's MIJWIZ */
+{
+    jam_start(cores);
+    dabke_par(P_REVERB, 0.0f); dabke_par(P_ECHO, 0.0f); dabke_par(P_CHORUS, 0.0f);
+    dabke_par(P_DRONEMODE, 0.0f);
+    dabke_chorus(0, 0.0f);
+    dabke_par(P_TEMPO, 90.0f);
+    dabke_loop_set(6, LOOP_EV, 0, 0, 0, 0, 0, 0);
+    dabke_render(out, 256, GAIN);
+}
+static void ans(int mode, int npb, int chance, int rev, int amt, int cloud)
+{
+    dabke_answer(0, mode, npb, chance, rev, amt, cloud);
+    dabke_answer_voice(0, MD_QANUN, 1.0f, 0); dabke_answer_voice(1, MD_OUD, 1.0f, 0); dabke_answer_voice(2, MD_ORGAN, 1.0f, 0);
+}
+static int blocks(int n) { int i; for (i = 0; i < n; i++) dabke_render(out, BS, GAIN); return n; }
+static double ms_of(uint32_t samples) { return (double)samples * 1000.0 / 44100.0; }
+
+int main(void)
+{
+    note_t *A = mmap(NULL, sizeof(note_t) * NMAX, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON, -1, 0);
+    note_t *B = mmap(NULL, sizeof(note_t) * NMAX, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON, -1, 0);
+    int i, k, first;
+    char w[200];
+    run_t ro, ra;
+
+    /* 1. OFF: the busy jam as 0.27's engine renders it, to the bit; ANSWER's messages sent (OFF) or never */
+    {
+        uint64_t h0 = jam_hash_clean(0), h1 = jam_hash_clean(1);
+        snprintf(w, sizeof w, "OFF: the busy jam on two cores, never sent: the same samples as 0.27's engine (%016llx)",
+                 (unsigned long long)h0);
+        check(h0 == REF027_HASH, w, (double)(h0 != REF027_HASH), 0);
+        check(h1 == REF027_HASH, "OFF: ANSWER's messages sent (OFF, its voices): the same samples to the bit", (double)(h1 != h0), 0);
+        check(jobs_run > 1000, "(that jam on two cores)", jobs_run, 1000);
+    }
+
+    /* 2. HIS NOTES ARE NEVER CUT, NOTHING OF HIS QUIETER (the owner, 12-01: "without risking ... sounds disappearing"):
+     * the jam OFF against ON (ARP 32NDS, CHANCE 100 %), on two cores and one, traced block by block: his notes (keys,
+     * REC's holds, the left hand, the bass line, the arpeggio's, the loop's), each its start, its letting go, its end the
+     * same block; the shed order's count of his the same; each of his tracks as loud into the mix; the drone and the
+     * rhythm's hits the same */
+    {
+        static const int SC[4] = {100, 200, 300, 450};
+        int s, c, wt;
+        double dmax;
+        for (c = 2; c >= 1; c--)
+            for (s = 0; s < 4; s++) {
+                ro = jam_trace(0, c, SC[s], 0, 0, A);
+                ra = jam_trace(1, c, SC[s], 0, 0, B);
+                dmax = te_db(&ro, &ra, &wt);
+                snprintf(w, sizeof w, "%s, as if %d %% as slow: his %d notes (%d let go by the cap) as without the cloud: each "
+                         "starts, is let go, ends at the same block", c == 2 ? "two cores" : "one core", SC[s], ro.n, ro.shed);
+                check(same_notes(A, ro.n, B, ra.n, 0, &first), w, first, -1);
+                snprintf(w, sizeof w, "  the cloud's %u notes (%u not played or let go, %d at once at most), none of his let go "
+                         "while one of its own sounded, never every voice in use (%u cut)", ra.answers, ra.drop, ra.maxcloud,
+                         ra.cut);
+                check(ra.shed == ro.shed && ra.hisfirst == 0 && (s > 0 || ra.answers > 100) && ra.maxcloud <= AN_MAX &&
+                      ra.cut == 0, w, ra.hisfirst + ra.cut, 0);
+                snprintf(w, sizeof w, "  each of his tracks as loud into the mix (%.4f dB at most), the drone (%.4f dB), the "
+                         "rhythm's %u hits", dmax, 10.0 * log10((ra.drone + 1e-30) / (ro.drone + 1e-30)), ra.hits);
+                check(dmax < 0.05 && fabs(ra.drone - ro.drone) <= 1e-9 * ro.drone && ra.hits == ro.hits && ra.hits > 20, w,
+                      dmax, 0.05);
+            }
+        check(ra.drop > 0, "  squeezed (one core, as if 450 % as slow): some of the cloud's not played, never one of his",
+              ra.drop, 1);
+        ro = jam_trace(0, 2, 300, 0, 0, A);   /* (ON and ARP in turns, REVERSES 100 %: echoes too) */
+        ra = jam_trace(2, 2, 300, 0, 0, B);
+        check(same_notes(A, ro.n, B, ra.n, 0, &first) && ra.hisfirst == 0 && te_db(&ro, &ra, &wt) < 0.05,
+              "ON and ARP in turns, REVERSES 100 %, three times as slow: his notes and tracks as without the cloud", first, -1);
+        /* the load's guard: at the cloud's line (75 %) his as without it, the cloud's let go, none new; at the guard's
+         * (85 %) and at late renders the cloud's first, his no earlier than without it */
+        ro = jam_trace(0, 2, 100, 1, 0, A);
+        ra = jam_trace(1, 2, 100, 1, 0, B);
+        snprintf(w, sizeof w, "the load at 75 %% (the cloud's line, 70): his notes as without the cloud, the cloud's let go, "
+                 "none started (%d blocks paused)", ra.starved);
+        check(same_notes(A, ro.n, B, ra.n, 0, &first) && ra.hisfirst == 0 && ra.starved > 2000, w, first, -1);
+        ro = jam_trace(0, 2, 100, 2, 0, A);
+        ra = jam_trace(1, 2, 100, 2, 0, B);
+        snprintf(w, sizeof w, "the load at 85 %% (the guard's): his notes no earlier than without the cloud (%d let go, %d "
+                 "with it)", ro.shed, ra.shed);
+        check(same_notes(A, ro.n, B, ra.n, 1, &first) && ra.shed <= ro.shed && ra.hisfirst == 0, w, first, -1);
+        ro = jam_trace(0, 2, 100, 3, 0, A);
+        ra = jam_trace(1, 2, 100, 3, 0, B);
+        snprintf(w, sizeof w, "late renders: the cloud's notes first, his no earlier than without it (%d let go, %d with it)",
+                 ro.shed, ra.shed);
+        check(same_notes(A, ro.n, B, ra.n, 1, &first) && ra.shed <= ro.shed && ra.hisfirst == 0, w, first, -1);
+    }
+
+    /* 2a. a full house: twelve notes of his held (two tracks of six, POLY), a note of his coming and going on a third, the
+     * cloud at ARP 32NDS with REVERSES 100 %: it starts only while two voices stay free, so his notes always find one
+     * and none of the cloud's is ever cut short for them (all sixteen in use); his notes as without it */
+    {
+        int pass, b, k2;
+        run_t r[2];
+        for (pass = 0; pass < 2; pass++) {
+            int w0, w1, over = 0;
+            nt = pass ? B : A; nn = 0;
+            for (i = 0; i < NV; i++) cur[i] = -1;
+            quiet(2);
+            dabke_track_sound(5, SF_LEAD, MD_QANUN);
+            dabke_track_sound(7, SF_LEAD, MD_NEY);
+            dabke_tpar(0, P_PLAY, 2.0f); dabke_tpar(5, P_PLAY, 2.0f); dabke_tpar(7, P_PLAY, 2.0f);
+            dabke_answer(0, pass ? DAB_ANS_ARP : DAB_ANS_OFF, 8, 100, 100, 30, 70);
+            for (k2 = 0; k2 < 3; k2++) dabke_answer_voice(k2, k2 == 0 ? MD_QANUN : k2 == 1 ? MD_OUD : MD_ORGAN, 1.0f, 0);
+            blocks(2);
+            AN.cut = 0; st.shed = 0;
+            for (k2 = 0; k2 < 6; k2++) { dabke_key(0, 60 + 2 * k2, 100); dabke_key(5, 48 + 2 * k2, 90); }
+            for (b = 0; b < 6000; b++) {
+                if (b % 150 == 20) dabke_key(7, 72 + (b / 150) % 5, 100);
+                if (b % 150 == 120) dabke_key(7, 72 + (b / 150) % 5, 0);
+                dabke_render(out, BS, GAIN);
+                trace(b);
+                (void)plan_units(1, 0, &w0, &w1);
+                if (voices_used() > NV) over++;
+            }
+            for (k2 = 0; k2 < 6; k2++) { dabke_key(0, 60 + 2 * k2, 0); dabke_key(5, 48 + 2 * k2, 0); }
+            for (b = 0; b < 4000; b++) { dabke_render(out, BS, GAIN); trace(6000 + b); }
+            r[pass].n = nn; r[pass].shed = (int)st.shed; r[pass].cut = AN.cut; r[pass].answers = st.answers;
+            r[pass].hisfirst = AN.hisfirst;
+            qsort(pass ? B : A, (size_t)nn, sizeof(note_t), cmp_note);
+        }
+        snprintf(w, sizeof w, "a full house (twelve of his held, one coming and going): his %d notes as without the cloud, "
+                 "the cloud's %u notes, none cut short for his (%u)", r[0].n, r[1].answers, r[1].cut);
+        check(same_notes(A, r[0].n, B, r[1].n, 0, &first) && r[1].cut == 0 && r[1].shed == r[0].shed && r[1].hisfirst == 0 &&
+              r[1].answers > 10, w, first, -1);
+    }
+
+    /* 2b. NO CRACKLE (the owner, 12-01: "without risking cracking sound"): his busiest jam with ANSWER ARP 32NDS, CHANCE
+     * 100 %, the heaviest answer sound on all three (the ACCORDION, BUZZ and BREATH up: 36 units a note), two cores and
+     * one, the processor as fast as assumed and as if two, three, four and a half times as slow: no late render (the
+     * plan never past a render's time), the cloud's notes only under its gate (70 % of the budget) and never past the
+     * budget, the plan never past what his alone plans; his notes as without it */
+    {
+        static const int SC[4] = {100, 200, 300, 450};
+        int s, c, wt;
+        for (c = 2; c >= 1; c--)
+            for (s = 0; s < 4; s++) {
+                ro = jam_trace(0, c, SC[s], 0, 1, A);
+                ra = jam_trace(1, c, SC[s], 0, 1, B);
+                snprintf(w, sizeof w, "the heaviest answer sound, %s, as if %d %% as slow: no late render of its own (%d; %d "
+                         "without the cloud), the plan at most %.0f %% of the budget (%.0f %% without)", c == 2 ? "two cores" :
+                         "one core", SC[s], ra.late, ro.late, 100.0 * ra.plan_max, 100.0 * ro.plan_max);
+                check(ra.late <= ro.late && (s > 1 || ra.late == 0) &&
+                      ra.plan_max <= (ro.plan_max > 1.0 ? ro.plan_max : 1.0) + 1e-9, w, ra.late, ro.late);
+                snprintf(w, sizeof w, "  its %u notes started under 70 %% of the budget, never past the budget (%d blocks), his "
+                         "notes and tracks as without it (%.4f dB)", ra.answers, ra.over, te_db(&ro, &ra, &wt));
+                check(ra.over == 0 && same_notes(A, ro.n, B, ra.n, 0, &first) && ra.hisfirst == 0 &&
+                      te_db(&ro, &ra, &wt) < 0.05 && (s > 0 || ra.answers > 100), w, ra.over, 0);
+            }
+    }
+
+    /* 3. ON: one note answered by each voice, a quarter, a half, three quarters of a beat on (90: 167, 333, 500 ms), each
+     * in its place, a little softer */
+    {
+        int on1 = -1, on2 = -1, on3 = -1, b;
+        quiet(2);
+        ans(DAB_ANS_ON, 2, 100, 0, 30, 70);
+        blocks(4);
+        dabke_key(0, 62, 100);
+        for (b = 0; b < 1400 && on3 < 0; b++) {
+            dabke_render(out, BS, GAIN);
+            if (on1 < 0 && AN.cnt[0]) on1 = b;
+            if (on2 < 0 && AN.cnt[1]) on2 = b;
+            if (on3 < 0 && AN.cnt[2]) on3 = b;
+        }
+        snprintf(w, sizeof w, "ON: voice 1 a quarter of a beat on (%.0f ms), voice 2 half (%.0f), voice 3 three quarters (%.0f) "
+                 "at 90", ms_of((uint32_t)on1 * BS), ms_of((uint32_t)on2 * BS), ms_of((uint32_t)on3 * BS));
+        check(fabs(ms_of((uint32_t)on1 * BS) - 166.7) < 1.5 && fabs(ms_of((uint32_t)on2 * BS) - 333.3) < 1.5 &&
+              fabs(ms_of((uint32_t)on3 * BS) - 500.0) < 1.5, w, on1, 230);
+        check(AN.lvel[0] >= 72 && AN.lvel[0] <= 86 && AN.lvel[1] >= 72 && AN.lvel[2] <= 86, "  each a little softer (72 to 86 % "
+              "of his velocity)", AN.lvel[0], 79);
+        k = 1;
+        for (i = 0; i < AN_MAX; i++)
+            if (cn[i].live) {
+                float l = cn[i].gl1, r = cn[i].gr1, p = AN_PAN[cn[i].vi], u = (p + 1.0f) * 0.125f;
+                double g = AN.cloud * AN_TRIM * AN.vg[cn[i].vi];
+                if (fabs(l * l + r * r - 2.0 * g * g) > 1e-4 * g * g ||
+                    fabs(atan2(r, l) - 2.0 * M_PI * u) > 1e-3) k = 0;
+            }
+        check(k && AN.n == 3, "  each in its place: voice 1 left, 2 a little right of the centre, 3 right (equal power)", AN.n, 3);
+        dabke_key(0, 62, 0);
+        blocks(3000);
+        check(AN.n == 0 && st.cloud == 0, "  rung out: nothing of the cloud left", AN.n, 0);
+        dabke_par(P_TEMPO, 140.0f);
+        blocks(2);
+        AN.cnt[0] = 0;
+        dabke_key(0, 62, 100);
+        for (b = 0; b < 400 && !AN.cnt[0]; b++) dabke_render(out, BS, GAIN);
+        snprintf(w, sizeof w, "  at 140: a quarter of a beat (%.0f ms)", ms_of((uint32_t)b * BS));
+        check(fabs(ms_of((uint32_t)b * BS) - 107.1) < 1.5, w, b, 148);
+        dabke_key(0, 62, 0);
+        blocks(3000);
+    }
+
+    /* 4. in the maqam, always: Bayati on D (D Eh F G A Bb C), every key of three octaves, CHANCE 100 %: each answer one of
+     * its keys, sounding in its tuning (Eh a quarter tone flat); his note most of the time, the next up or down or the
+     * octave up now and then */
+    {
+        static const int BAY[12] = {1, -1, 1, -1, 1, 1, -1, 1, -1, 1, 1, -1};   /* (C .. B, Bayati on D: 1 in it, -1 out) */
+        int same = 0, other = 0, oct = 0, bad = 0, tuned = 1, total = 0, n;
+        quiet(1);
+        for (i = 0; i < 12; i++) dabke_ntune(i, i == 4 ? -50 : 0);   /* (E a quarter tone flat) */
+        dabke_par(P_SCALE, (float)(1 << 0 | 1 << 2 | 1 << 4 | 1 << 5 | 1 << 7 | 1 << 9 | 1 << 10));
+        ans(DAB_ANS_ON, 2, 100, 0, 30, 70);
+        blocks(4);
+        AN.outside = 0;
+        for (n = 48; n < 84; n++) {
+            int got[3], j;
+            for (j = 0; j < 3; j++) AN.lnote[j] = -1;
+            dabke_key(0, n, 100);
+            blocks(8);
+            dabke_key(0, n, 0);
+            blocks(700);
+            for (j = 0; j < 3; j++) {
+                int a = got[j] = AN.lnote[j], snap = an_snap(n);
+                total++;
+                if (a < 0 || BAY[a % 12] < 0) bad++;
+                if (a == snap) same++;
+                else if (a == snap + 12) oct++;
+                else other++;
+            }
+            for (i = 0; i < NV; i++)     /* (any sounding: its pitch in the maqam's tuning) */
+                if (vo[i].used && vo[i].m == R_ANS && fabsf(vo[i].base - (key_pitch(vo[i].n) + K.tune)) > 1e-4f) tuned = 0;
+            if (BAY[n % 12] > 0 && an_snap(n) != n) bad++;
+        }
+        snprintf(w, sizeof w, "in the maqam, always: %d answers to 36 keys, none outside BAYATI ON D", total);
+        check(!bad && !AN.outside && total == 108, w, bad, 0);
+        check(fabsf(key_pitch(64) - 63.5f) < 1e-5f && an_snap(63) == 64 && an_snap(66) == 65 && an_snap(68) == 67 &&
+              an_snap(71) == 70, "  a key outside it answered by the maqam's nearest (Eb: Eh, F#: F, Ab: G, B: Bb; in its tuning)",
+              an_snap(63), 64);
+        snprintf(w, sizeof w, "  his note most of the time (%d of %d), the next up or down (%d) or the octave up (%d) now and then",
+                 same, total, other, oct);
+        check(same > total / 2 && other > 0 && oct > 0, w, same, total / 2);
+        check(tuned, "  each sounding in the maqam's tuning (its key's, as every note of DABKE's)", tuned, 1);
+    }
+
+    /* 5. CHANCE: at 30 %, about three in ten; at 0, none */
+    {
+        int b, n;
+        quiet(2);
+        ans(DAB_ANS_ON, 2, 30, 0, 30, 70);
+        blocks(4);
+        for (i = 0; i < 3; i++) AN.cnt[i] = 0;
+        for (n = 0; n < 200; n++) {
+            dabke_key(0, 62 + (n % 7), 100);
+            blocks(4);
+            dabke_key(0, 62 + (n % 7), 0);
+            for (b = 0; b < 600 && AN.nq; b++) dabke_render(out, BS, GAIN);
+        }
+        k = (int)(AN.cnt[0] + AN.cnt[1] + AN.cnt[2]);
+        snprintf(w, sizeof w, "CHANCE 30 %%: %d of 600 possible answers (%u, %u, %u)", k, AN.cnt[0], AN.cnt[1], AN.cnt[2]);
+        check(k > 140 && k < 220 && AN.cnt[0] > 40 && AN.cnt[1] > 40 && AN.cnt[2] > 40, w, k, 180);
+        ans(DAB_ANS_ON, 2, 0, 0, 30, 70);
+        blocks(1);
+        for (i = 0; i < 3; i++) AN.cnt[i] = 0;
+        for (n = 0; n < 20; n++) { dabke_key(0, 62, 100); blocks(40); dabke_key(0, 62, 0); blocks(40); }
+        check(AN.cnt[0] + AN.cnt[1] + AN.cnt[2] == 0, "CHANCE 0: none", AN.cnt[0] + AN.cnt[1] + AN.cnt[2], 0);
+        blocks(3000);
+    }
+
+    /* 6. ARP: notes held (keys, then REC's hold), each voice on its points (8THS: voice 2 on the 8ths, 1 and 3 on the 16ths
+     * between; 16THS all on the 16ths), its own order; let go: none more */
+    {
+        int b, phase_ok = 1, c8 = 0, n1, up = 1, down = 1, prev1 = -1, prev2 = 999;
+        uint32_t last[3] = {0, 0, 0};
+        quiet(2);
+        ans(DAB_ANS_ARP, 2, 100, 0, 30, 70);
+        blocks(4);
+        for (i = 0; i < 3; i++) AN.cnt[i] = 0;
+        dabke_key(0, 62, 100); dabke_key(0, 65, 100); dabke_key(0, 69, 100);
+        for (b = 0; b < 2756; b++) {     /* (two seconds: three beats at 90) */
+            dabke_render(out, BS, GAIN);
+            for (i = 0; i < 3; i++)
+                if (AN.cnt[i] != last[i]) {
+                    uint32_t ph = AN.lph[i] % BEAT, want = i == 1 ? 0u : BEAT / 4u;
+                    last[i] = AN.cnt[i];
+                    ph = ph % (BEAT / 2u);   /* (its place in its 8th) */
+                    if (!(ph >= want && ph < want + 80u)) phase_ok = 0;
+                    if (i == 0) { if (prev1 >= 0 && !(AN.lkey[0] > prev1 || (prev1 == 69 && AN.lkey[0] == 62))) up = 0; prev1 = AN.lkey[0]; }
+                    if (i == 1) { if (prev2 < 999 && !(AN.lkey[1] < prev2 || (prev2 == 62 && AN.lkey[1] == 69))) down = 0; prev2 = AN.lkey[1]; }
+                    c8++;
+                }
+        }
+        n1 = (int)AN.cnt[0];
+        snprintf(w, sizeof w, "ARP 8THS, three keys held two seconds at 90: %u, %u, %u notes (six a voice, give or take one)",
+                 AN.cnt[0], AN.cnt[1], AN.cnt[2]);
+        check(n1 >= 5 && n1 <= 7 && AN.cnt[1] >= 5 && AN.cnt[1] <= 7 && AN.cnt[2] >= 5 && AN.cnt[2] <= 7, w, n1, 6);
+        check(phase_ok && c8 > 12, "  on its points: voice 2 on the 8ths, voices 1 and 3 on the 16ths between", phase_ok, 1);
+        check(up && down, "  voice 1 up the keys held, voice 2 down (his keys they answer)", up + down, 2);
+        dabke_key(0, 62, 0); dabke_key(0, 65, 0); dabke_key(0, 69, 0);
+        blocks(2);
+        for (i = 0; i < 3; i++) AN.cnt[i] = 0;
+        blocks(1400);
+        check(AN.cnt[0] + AN.cnt[1] + AN.cnt[2] == 0, "  let go: the arpeggios end (their tails ring)", AN.cnt[0] + AN.cnt[1], 0);
+        ans(DAB_ANS_ARP, 4, 100, 0, 30, 70);
+        blocks(2);
+        for (i = 0; i < 3; i++) AN.cnt[i] = 0;
+        dabke_key(0, 62, 100); dabke_key(0, 65, 100); dabke_key(0, 69, 100);
+        blocks(2756);
+        snprintf(w, sizeof w, "  16THS: twice as many (%u, %u, %u)", AN.cnt[0], AN.cnt[1], AN.cnt[2]);
+        check(AN.cnt[0] >= 11 && AN.cnt[0] <= 13 && AN.cnt[1] >= 11 && AN.cnt[2] >= 11, w, AN.cnt[0], 12);
+        dabke_freeze(0, 1);              /* (REC holds them: the arpeggios play on with no key down) */
+        dabke_key(0, 62, 0); dabke_key(0, 65, 0); dabke_key(0, 69, 0);
+        blocks(4);
+        for (i = 0; i < 3; i++) AN.cnt[i] = 0;
+        blocks(1378);
+        check(AN.cnt[0] >= 5 && AN.cnt[1] >= 5, "  REC's hold, no key down: they play on", AN.cnt[0], 6);
+        dabke_freeze(0, 0);
+        blocks(3000);
+        ans(DAB_ANS_ARP, 8, 100, 0, 30, 70);   /* (32NDS, the rhythm running: on its clock) */
+        dabke_run(1);
+        blocks(100);
+        for (i = 0; i < 3; i++) AN.cnt[i] = 0;
+        dabke_key(0, 62, 100); dabke_key(0, 65, 100);
+        blocks(1378);
+        snprintf(w, sizeof w, "  32NDS, the rhythm running (one second at 90: about twelve a voice): %u, %u, %u", AN.cnt[0],
+                 AN.cnt[1], AN.cnt[2]);
+        check(AN.cnt[0] >= 10 && AN.cnt[0] <= 13 && AN.cnt[2] >= 10, w, AN.cnt[0], 12);
+        dabke_key(0, 62, 0); dabke_key(0, 65, 0);
+        dabke_run(0);
+        blocks(3000);
+    }
+
+    /* 7. REVERSES: each answer's echo a quarter of a beat later, on the other side, rising to its end, then cut; only on a
+     * voice nothing sounds on */
+    {
+        int b, ci = -1, rising = 1, side = 0;
+        float lastg = 0.0f, peak = 0.0f;
+        quiet(2);
+        ans(DAB_ANS_ON, 2, 100, 50, 30, 70);
+        blocks(4);
+        AN.echoes = 0; AN.eover = 0;
+        dabke_key(0, 62, 100);
+        blocks(8);
+        dabke_key(0, 62, 0);
+        for (b = 0; b < 4000; b++) {
+            dabke_render(out, BS, GAIN);
+            if (ci < 0)
+                for (i = 0; i < AN_MAX; i++) if (cn[i].live && cn[i].rv && cn[i].vi == 0) { ci = i; lastg = 0.0f; }
+            if (ci >= 0 && cn[ci].live && cn[ci].rv && cn[ci].vi == 0) {
+                float g = sqrtf((cn[ci].gl1 * cn[ci].gl1 + cn[ci].gr1 * cn[ci].gr1) * 0.5f);
+                if ((int32_t)(AN.clk - cn[ci].at) < (int32_t)cn[ci].len - BS && g + 1e-6f < lastg) rising = 0;
+                lastg = g;
+                if (g > peak) {
+                    peak = g;
+                    side = cn[ci].gr1 > cn[ci].gl1;   /* (at its peak: on the right) */
+                }
+            }
+        }
+        snprintf(w, sizeof w, "REVERSES 50 %%: %u echoes, voice 1's on the right (its answer left), rising to its end",
+                 AN.echoes);
+        check(AN.echoes == 3 && rising && side && AN.eover == 0, w, AN.echoes, 3);
+        snprintf(w, sizeof w, "  its peak REVERSES' level against the answer's (%.3f, the answer's x 0.5: %.3f)", peak,
+                 0.5 * AN.cloud * AN_TRIM * AN.vg[0]);
+        check(fabs(peak - 0.5 * AN.cloud * AN_TRIM * AN.vg[0]) < 0.05 * AN.cloud * AN_TRIM, w, peak, 0.5);
+        check(AN.n == 0, "  cut at its end, its voice free; nothing left", AN.n, 0);
+    }
+
+    /* 8. the voices' instruments, each answering as loud as the others (DAB_AN_DB: K-weighted, against the core's notes) */
+    {
+        static const int8_t DB[MD_COUNT] = DAB_AN_DB;
+        double lo = 1e9, hi = -1e9;
+        int m;
+        for (m = 0; m < MD_COUNT; m++) {
+            double e = 0.0;
+            int n, b, j;
+            quiet(1);
+            dabke_mute(1);
+            dabke_answer(0, DAB_ANS_ON, 2, 100, 0, 0, 70);
+            for (j = 0; j < 3; j++) dabke_answer_voice(j, m, (float)pow(10.0, DB[m] / 200.0), 0);
+            blocks(2);
+            for (n = 0; n < 12; n++) {
+                dabke_key(0, 60 + 2 * (n % 6), 100);
+                for (b = 0; b < 640; b++) {
+                    dabke_render(out, BS, GAIN);
+                    if (b == 560) dabke_key(0, 60 + 2 * (n % 6), 0);
+                    for (j = 0; j < 2 * BS; j++) e += (double)out[j] * out[j];
+                }
+            }
+            e = 10.0 * log10(e + 1.0);
+            if (e < lo) lo = e;
+            if (e > hi) hi = e;
+        }
+        snprintf(w, sizeof w, "the thirteen instruments' answers within %.1f dB of each other (plain power)", hi - lo);
+        check(hi - lo < 4.0, w, hi - lo, 4.0);
+    }
+
+    /* 9. the cloud on two cores as on one (the ORGAN on all three and the core: no noise in it) */
+    {
+        int32_t (*one)[2 * BS] = mmap(NULL, 3000 * 2 * BS * sizeof(int32_t), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON, -1, 0);
+        double worst = 0.0, peak = 0.0;
+        pid_t pid;
+        int st2;
+        fflush(stdout);
+        pid = fork();
+        if (pid == 0) {
+            quiet(1);
+            dabke_track_sound(0, SF_LEFT, MD_ORGAN);
+            dabke_answer(0, DAB_ANS_ARP, 4, 100, 0, 0, 70);
+            for (i = 0; i < 3; i++) dabke_answer_voice(i, MD_ORGAN, 1.0f, 0);
+            blocks(2);
+            dabke_key(0, 62, 100); dabke_key(0, 65, 100); dabke_key(0, 69, 100);
+            for (i = 0; i < 3000; i++) { dabke_render(out, BS, GAIN); memcpy(one[i], out, sizeof(int32_t) * 2 * BS); }
+            _exit(0);
+        }
+        waitpid(pid, &st2, 0);
+        quiet(2);
+        dabke_track_sound(0, SF_LEFT, MD_ORGAN);
+        dabke_answer(0, DAB_ANS_ARP, 4, 100, 0, 0, 70);
+        for (i = 0; i < 3; i++) dabke_answer_voice(i, MD_ORGAN, 1.0f, 0);
+        blocks(2);
+        k = jobs_run;
+        dabke_key(0, 62, 100); dabke_key(0, 65, 100); dabke_key(0, 69, 100);
+        for (i = 0; i < 3000; i++) {
+            int j;
+            dabke_render(out, BS, GAIN);
+            for (j = 0; j < 2 * BS; j++) {
+                double d = fabs((double)out[j] - one[i][j]);
+                if (d > worst) worst = d;
+                if (fabs((double)one[i][j]) > peak) peak = fabs((double)one[i][j]);
+            }
+        }
+        snprintf(w, sizeof w, "two cores: the cloud and the core as on one (%.0f steps of 24 bits apart at most, %d jobs)", worst,
+                 jobs_run - k);
+        check(peak > 1e5 && worst <= 8.0 && jobs_run - k > 1000, w, worst, 8.0);
+    }
+
+    /* 10. any of DABKE's sounds on a voice (the owner, 12-01: "with the instrument that I want"): a ready sound's or a MY
+     * SOUND's knobs make its sound (SAZ: the BUZUQ, TONE 90, BUZZ 55, its 2 s ring), its start at most 60 ms, a sustained
+     * one ringing 0.25 to 1.5 s; the instrument alone as it starts */
+    {
+        static const float SAZ[7] = {0.9f, 0.55f, 0.0f, 0.2f, 0.5f, 0.005f, 2.0f}, PAD[7] = {0.5f, 0.0f, 10.0f, 0.0f, 0.4f, 0.4f, 3.0f};
+        tone_t want;
+        quiet(1);
+        dabke_answer(0, DAB_ANS_ON, 2, 100, 0, 30, 70);
+        dabke_answer_voice(0, MD_BUZUQ, 1.0f, SAZ);
+        dabke_answer_voice(1, MD_STRINGS, 1.0f, PAD);
+        dabke_answer_voice(2, MD_ORGAN, 1.0f, 0);
+        blocks(1);
+        make_tone(&want, MD_BUZUQ, 0.9f, 0.55f, 0.0f, 0.2f, 0.5f, 0.005f, 2.0f);
+        buzz_heard(&want, MD_BUZUQ, 0.9f, 0.55f);
+        check(TA[0].model == MD_BUZUQ && fabsf(TA[0].rings - 2.0f) < 1e-6f && fabsf(TA[0].lpF - want.lpF) < 1e-6f &&
+              fabsf(TA[0].bright - want.bright) < 1e-6f && fabsf(TA[0].drive - want.drive) < 1e-6f,
+              "any sound: a ready sound's knobs on voice 1 (SAZ: the BUZUQ, its TONE, BUZZ and its 2 s ring)", TA[0].rings, 2.0);
+        make_tone(&want, MD_STRINGS, 0.5f, 0.0f, 10.0f, 0.0f, 0.4f, 0.06f, 1.5f);
+        check(TA[1].model == MD_STRINGS && fabsf(TA[1].atkN - want.atkN) < 1e-6f && fabsf(TA[1].relN - want.relN) < 1e-6f,
+              "  a slow one answering: its start at most 60 ms, its ring at most 1.5 s", TA[1].atkN, want.atkN);
+        make_tone(&want, MD_ORGAN, MD_DEF[MD_ORGAN][0], 0.0f, MD_DEF[MD_ORGAN][2], MD_DEF[MD_ORGAN][3], MD_DEF[MD_ORGAN][4],
+                  0.005f, 0.6f);
+        check(TA[2].model == MD_ORGAN && fabsf(TA[2].drive - 1.0f) < 1e-6f && fabsf(TA[2].relN - want.relN) < 1e-6f,
+              "  the instrument alone: the ORGAN plain (no buzz), a quick start, a soft 0.6 s ring", TA[2].drive, 1.0);
+        dabke_key(0, 62, 100);
+        blocks(900);
+        check(AN.cnt[0] + AN.cnt[1] + AN.cnt[2] >= 3 && AN.outside == 0, "  each answers", AN.cnt[0], 1);
+        dabke_key(0, 62, 0);
+        blocks(3000);
+    }
+
+    /* 11. its cost: each instrument's notes as the cloud's, at its own knobs and at its heaviest (BUZZ, BREATH up), against
+     * his MIJWIZ note's 26 units, on this machine (printed); its units (AN_U, what the gate and the guard count) no less;
+     * and its memory (printed) */
+    {
+        static const char *const NM[MD_COUNT] = {"MIJWIZ", "ZURNA", "KEY LEAD", "VIOLIN", "NEY", "ACCORDION", "STRINGS",
+                                                 "ORGAN", "BUZUQ", "OUD", "QANUN", "BRASS", "SQUARE"};
+        static const float HK[7] = {0.9f, 0.8f, 30.0f, 0.6f, 0.9f, 0.005f, 0.6f};
+        double base = 0.0, ref = 0.0;
+        int m, under = 0;
+        for (m = -2; m < MD_COUNT; m++) {
+            double best[2] = {1e30, 1e30};
+            int heavy;
+            for (heavy = 0; heavy < (m >= 0 ? 2 : 1); heavy++) {
+                int rep;
+                for (rep = 0; rep < 9; rep++) {
+                    struct timespec t0, t1;
+                    double ns;
+                    int b, j;
+                    quiet(1);
+                    dabke_track_sound(0, SF_LEAD, MD_MIJWIZ);
+                    dabke_tpar(0, P_PLAY, 2.0f);
+                    dabke_tpar(0, P_ORNAMOUNT, 0.0f);
+                    dabke_tpar(0, P_ORNAMENT, 0.0f);
+                    dabke_par(P_ORNAMOUNT, 0.0f);
+                    blocks(1);
+                    if (m == -1)             /* (his six MIJWIZ notes: the reference) */
+                        for (j = 0; j < 6; j++) dabke_key(0, 60 + 2 * j, 100);
+                    if (m >= 0) {            /* (six of the cloud's, held) */
+                        AN.on = DAB_ANS_ON;
+                        for (j = 0; j < 3; j++) dabke_answer_voice(j, m, 1.0f, heavy ? HK : 0);
+                        blocks(1);
+                        for (j = 0; j < 6; j++) {
+                            int ci = 0, sl = an_take(0, j % 3, 0, &ci);
+                            cn_t *c;
+                            if (sl < 0) break;
+                            c = &cn[ci]; c->slot = (uint8_t)sl; c->vi = (uint8_t)(j % 3); c->rv = 0; c->live = 1; c->g = 1.0f;
+                            c->at = AN.clk; c->len = 100000000u; c->off = AN.clk + 100000000u;
+                            an_start(sl, ci, 60 + 2 * j, 100);
+                            an_target(c, AN.clk, &c->gl, &c->gr); c->gl1 = c->gl; c->gr1 = c->gr;
+                            AN.n++;
+                        }
+                    }
+                    for (b = 0; b < 3; b++) dabke_render(out, 256, GAIN);
+                    clock_gettime(CLOCK_MONOTONIC, &t0);
+                    for (b = 0; b < 100; b++) dabke_render(out, 256, GAIN);
+                    clock_gettime(CLOCK_MONOTONIC, &t1);
+                    ns = ((double)(t1.tv_sec - t0.tv_sec) * 1e9 + (double)(t1.tv_nsec - t0.tv_nsec)) / 100.0;
+                    if (ns < best[heavy]) best[heavy] = ns;
+                }
+            }
+            if (m == -2) base = best[0];
+            else if (m == -1) {
+                ref = (best[0] - base) / 6.0;
+                printf("  (cost: a render of 256 frames, nothing sounding: %.0f ns; his MIJWIZ note %.0f ns: 26 units)\n", base, ref);
+            } else {
+                double u0 = (best[0] - base) / 6.0 / ref * 26.0, u1 = (best[1] - base) / 6.0 / ref * 26.0, mx = u0 > u1 ? u0 : u1;
+                printf("  (cost: %-10s a cloud note %4.1f units, its heaviest knobs %4.1f; counted %d)\n", NM[m], u0, u1, AN_U[m]);
+                if ((double)AN_U[m] < 0.8 * mx) under++;
+            }
+        }
+        check(!under, "  each instrument's cloud notes counted at their cost at least (its heaviest knobs; a fifth for this "
+              "machine's timing)", under, 0);
+        printf("  (memory: the cloud's list %u B, its sounds %u B, its lines %u B, its state %u B, all in the pool; the voice %u "
+               "B as 0.27's)\n", (unsigned)sizeof cn, (unsigned)sizeof TA, (unsigned)(sizeof anL + sizeof anR),
+               (unsigned)sizeof AN, (unsigned)sizeof(voice_t));
+    }
+
+    printf("answer_check: %d checks, %d failed\n", checks, fails);
+    return fails != 0;
+}
+#endif

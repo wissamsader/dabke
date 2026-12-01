@@ -286,6 +286,11 @@ enum { K_SECOND = 200, K_QDEPTH, K_CENTS, K_DRUM, K_DLEVEL, K_DTUNE, K_DLEN, K_M
 enum { K_TPAN = K_SECOND - 3, K_TCSPD, K_TCDEP };   /* (0.27) the picked track's MOVE, the EFFECTS page's MOVE row (the
                                           * background's while it is picked: its drum tracks', mv_bg): the three ids left
                                           * between the choices' and the pages' own (every one above is taken) */
+enum { K_ANSWER = 256, K_ARATE, K_ACHANCE, K_AREV, K_ADECAY, K_AAMT, K_ACLOUD, K_AMAIN, K_AV1, K_AV2, K_AV3 };
+                                         /* (0.28) ANSWER's (the EDIT page's rows after the MIXER): past a byte, the
+                                          * rows' ids 16 bits since (every byte's id was taken). REVERB DECAY: the reverb's
+                                          * SIZE (K_RSIZE's), MAIN: the picked track's LEVEL (K_TVOL's), each said as its
+                                          * own; the rest kept in MOVE's spare room (an_get) */
 /* (K_MUTE + part: that part plays or is muted; the picked track's own: which it is, its DELAY SEND, its pitch, the drum
  * a tapped step gets, its LENGTH, its filter (its CUTOFF), its LEVEL, its REVERB SEND, its SPACE (both sends together;
  * on no page since 0.23, as RAGA MEOW's), its LOW (up to 0.22 its BASS), the MIXER's FX, MUTE and SOLO, its sound;
@@ -331,9 +336,10 @@ static const char *const PAGE_TITLE[NPG] = {"HOME", "MAQAM", "EFFECTS", "SOUND",
 #define FX_PA_ROW 5                      /* the wedding PA, */
 #define FX_TAPE_ROW 6                    /* the tape */
 #define FX_EQ_ROW 7                      /* its last: the MASTER EQ */
-#define MIX_ROW 2                        /* the EDIT page's last: the MIXER */
-static const uint8_t PAGE_ROWS[NPG] = {3, 2, 8, 6, 4, 8, 3};
-static const uint8_t ROWS[NPG][MAXROWS][4] = {
+#define MIX_ROW 2                        /* the EDIT page's MIXER (its last up to 0.27) */
+#define ANS_ROW 3                        /* (0.28) its ANSWER rows after the MIXER: ANSWER, ANSWER MIX, ANSWER VOICES */
+static const uint8_t PAGE_ROWS[NPG] = {3, 2, 8, 6, 4, 8, 6};
+static const uint16_t ROWS[NPG][MAXROWS][4] = {
     [PG_HOME] = {{K_TPITCH, K_TFILT, K_TCHORUS, K_TVOL}, {K_TSEND, K_TRSEND, K_TBASS, K_TSOUND},
                  {P_ORNAMOUNT, P_VIBDEPTH, P_GLIDE, CH(C_ORN)}},
     [PG_SEL] = {{CH(C_MAQAM), CH(C_ROOT), K_QDEPTH, CH(C_PSTEPS)}, {K_NOTE, K_CENTS, CH(C_TOUCH), CH(C_USB)}},
@@ -349,7 +355,10 @@ static const uint8_t ROWS[NPG][MAXROWS][4] = {
                 {CH(C_AUTOFILL), CH(C_FILL), K_SECOND, CH(C_SYNC)}, {CH(C_LEFT), CH(C_BASSPLAY), CH(C_BACKING), CH(C_CHORD)},
                 {CH(C_LEFTMODEL), CH(C_BASSMODEL), P_BASSTONE, P_BASSDECAY}, {K_DRUM, K_DLEVEL, K_DTUNE, K_DLEN},
                 {P_KITTUNE, P_KITDECAY, P_KITTONE, P_BALANCE}, {P_GKICK, P_GDRUM, P_GCLAP, P_GMETAL}},
-    [PG_EDIT] = {{K_TRACK, K_TLEN, K_TDRUM, CH(C_PSTEPS)}, {K_FADE, K_TOPCLR, K_NONE, K_NONE}, {K_TVOL, K_TFX, K_TMUTE, K_TSOLO}},
+    [PG_EDIT] = {{K_TRACK, K_TLEN, K_TDRUM, CH(C_PSTEPS)}, {K_FADE, K_TOPCLR, K_NONE, K_NONE}, {K_TVOL, K_TFX, K_TMUTE, K_TSOLO},
+                 {K_ANSWER, K_ARATE, K_ACHANCE, K_AREV}, {K_ADECAY, K_AAMT, K_ACLOUD, K_AMAIN}, {K_AV1, K_AV2, K_AV3, K_NONE}},
+                 /* (0.28: ANSWER, the note cloud, as Joe C.S.'s rack's panel and RAGA MEOW 0.29's rows: its eight, then its
+                  * three voices' instruments) */
 };
 static const char *const ROW_NAME[NPG][MAXROWS] = {
     [PG_HOME] = {"TRACK", "MIX", "PLAYING"},
@@ -359,7 +368,7 @@ static const char *const ROW_NAME[NPG][MAXROWS] = {
     [PG_ENV] = {"INSTRUMENT", "PIPES", "SHAPE", "TUNE AND TOUCH", "ARP", "ARP RHYTHM"},
     [PG_LFO] = {"VIBRATO", "ORNAMENTS", "DRONE", "SETTINGS"},
     [PG_GLO] = {"FEEL", "ADD", "FILLS", "LEFT HAND", "SOUNDS", "ONE DRUM", "KIT", "DRUM LEVELS"},
-    [PG_EDIT] = {"STEPS", "SCENE", "MIXER"},
+    [PG_EDIT] = {"STEPS", "SCENE", "MIXER", "ANSWER", "ANSWER MIX", "ANSWER VOICES"},
 };
 #define STRIP_ROW (ROWS[PG_HOME][ui.row[PG_HOME] % 3])   /* K1 to K4 on the home page and in the step view: the home
                                           * page's row shown (its first: the picked track's strip, as the MIDImix had
@@ -628,7 +637,7 @@ typedef struct {
     int8_t pan[DAB_NTRK];                /* PAN: -50 (left) .. 0 (the centre) .. 50 (right) */
     uint8_t spd[DAB_NTRK];               /* CHOP SPEED: 0 1/4, 1 1/8, 2 1/8T, 3 1/16, 4 1/16T, 5 1/32 */
     uint8_t dep[DAB_NTRK];               /* CHOP DEPTH: 0 (off) .. 100 (silent between the pulses) */
-    uint8_t rsv[8];                      /* (room for more) */
+    uint8_t rsv[8];                      /* (room for more: since 0.28 ANSWER's values, their version first: an_get) */
 } mv_t;
 /* (0.25) the sequencer's part with the kept sounds after it: one object (OBJ_SEQ), so the pool (app.h) has a sector for
  * each jam. The kept sounds no longer change (SAVE keeps the jam now, as COMBO 0.25's KEEP THE JAM: the MY SOUNDs kept
@@ -735,6 +744,8 @@ static struct {
      * step and when it went down; the step held now (its white key, -1 none; its step), the notes given to it in this
      * hold, "cannot be locked" said in it */
     uint8_t seq, spage, last_trk, sstep, snotes, lock_said, lk_feed;
+    uint8_t an_feed;                     /* (0.28) ANSWER to the engine once it has taken push_all's (app_frame): the queue
+                                          * has little room at a start */
     int8_t skey;
     uint16_t wdown, wused, m_trig, m_lock;   /* (the page's steps where something begins, where a lock is: for the
                                               * keys' lights, worked out once a frame) */
@@ -2016,17 +2027,20 @@ static int save_settings(void)           /* the settings, and the sequencer's pa
 }
 static int seq_got;                      /* (the sequencer's object's length as loaded: the kept sounds after its part) */
 static void seq_sane(void);
+static void an_defaults(void);
+static void an_sane(void);
 static void mv_defaults(void)            /* (0.27) MOVE at its start: every track's PAN at the centre, no CHOP (DEPTH 0), its
-                                          * SPEED 1/16 */
+                                          * SPEED 1/16; (0.28) ANSWER, in its spare room, at its starts (OFF) */
 {
     int t;
     memset(&mvs, 0, sizeof mvs);
     mvs.tag = MV_TAG;
     for (t = 0; t < DAB_NTRK; t++)
         mvs.spd[t] = MV_SPD0;
+    an_defaults();
 }
 static void mv_sane(void)                /* (0.27) MOVE as loaded (or a jam's): another tag, at its start; a value out of its
-                                          * range, at its start */
+                                          * range, at its start; (0.28) ANSWER's in its spare room the same (an_sane) */
 {
     int t;
     if (mvs.tag != MV_TAG) {
@@ -2041,6 +2055,7 @@ static void mv_sane(void)                /* (0.27) MOVE as loaded (or a jam's): 
         if (mvs.dep[t] > 100u)
             mvs.dep[t] = 0;
     }
+    an_sane();
 }
 static void seq_load(void)               /* the sequencer's part from the flash; none there (a 0.9 flash): nothing yet, each
                                           * track a bar long. A lock that makes no sense is dropped, the rest kept. (0.25)
@@ -2123,6 +2138,7 @@ static void push_all(void)
     dabke_steps_set(&set.tp[0][0][0], &sq.tp2[0][0][0], set.dedit, sq.dn, sq.two);
     move_send_all();                         /* (0.27: every track's MOVE, one message: the queue is nearly full by now) */
     ui.lk_feed = 0;                          /* (the locks: a few a frame, once the audio side runs: app_frame) */
+    ui.an_feed = 1;                          /* (0.28: ANSWER, once the audio side has taken all this: app_frame) */
 }
 
 static int kept_take(int n);
@@ -2495,12 +2511,14 @@ static int instr_other(void)             /* the SOUND page's INSTRUMENT shows an
     int t = picked();
     return set.tsnd[t][0] == SF_LEAD ? -1 : set.tsnd[t][1] % fam_size(set.tsnd[t][0]);
 }
+static void an_send(void);
 static void track_pick(int trk)          /* the picked track: 1 + a track (SEL held and a white key; the EDIT page's TRACK).
                                           * The steps held are no longer taps, the first page shown */
 {
     trk = clamp(trk, 1, DAB_NPART);
     set.track = (uint8_t)trk;
     view_load();                             /* (the SOUND and ORNAMENTS pages: its own sound) */
+    an_send();                               /* (0.28: ANSWER's core, the picked track) */
     midi_pick = (int8_t)(trk - 1);
     ui.pick_at = plat_ms() | 1u;             /* (it is "the track picked last" once it has stayed picked a moment) */
     ui.pick_seq = ++ui.touch_seq;            /* (BANK: this track's sound now, until a strip is touched) */
@@ -3323,6 +3341,255 @@ static void mv_turn(int what, int n)     /* the EFFECTS page's MOVE knob turned 
     mv_words(t, what, b);
     say(b);
 }
+/* (0.28) ANSWER (dabke.h; fm1-organ/docs/answer-1201.md; RAGA MEOW 0.29's design and words): the EDIT page's three rows
+ * after the MIXER (EDIT, then EDIT again: STEPS, SCENE, MIXER, then ANSWER, ANSWER MIX, ANSWER VOICES; or SELECT). ANSWER:
+ * ANSWER (OFF, ON, ARP), ARP RATE (QUARTERS .. 32NDS, 8THS as it starts), CHANCE (30 %), REVERSES (OFF). ANSWER MIX: REVERB
+ * DECAY (the reverb's SIZE, the whole song's, said as its time), REVERB AMT (the cloud's own send into the reverb, 30 %),
+ * CLOUD (its level, 70), MAIN (the picked track's LEVEL: the core's). ANSWER VOICES: each voice's sound, any of DABKE's
+ * (the owner, 12-01: "whatever I'm playing it can answer with the instrument that I want"): the thirteen instruments
+ * alone, then the ready sounds with a sound of their own (MIJWIZ BUZZ, FAST LEAD ...: the others are their instrument's),
+ * then the MY SOUNDs kept; VOICE 1 QANUN, VOICE 2 OUD, VOICE 3 ORGAN as it starts. Kept with the jam: in MOVE's spare
+ * room (mv_t rsv, zeros in 0.27's), so the sequencer's object and every jam stay as long as ever and a 0.27 put back keeps
+ * its MOVE: rsv[1] ANSWER | ARP RATE << 2 | 0x80 (ANSWER's here: 0.28; without it, a session or a jam from before: ANSWER
+ * OFF, the rest at its starts), rsv[2..5] CHANCE, REVERSES, REVERB AMT, CLOUD, rsv[0], rsv[6], rsv[7] the three voices'
+ * sounds (an instrument MD_*, AN_READY + a ready sound, AN_OWN + a MY SOUND's place) */
+enum { A_ON, A_RATE, A_CHANCE, A_REV, A_AMT, A_CLOUD, A_V1, A_V2, A_V3, A_N };
+#define AN_HERE 0x80u                    /* (rsv[1]: ANSWER's values are here) */
+#define AN_READY 32                      /* (a voice's sound: AN_READY + a ready sound, AN_OWN + a MY SOUND's place) */
+#define AN_OWN 100
+static const uint8_t A_START[A_N] = {DAB_ANS_OFF, 1, 30, 0, 30, 70, MD_QANUN, MD_OUD, MD_ORGAN};
+static const uint8_t A_TOP[A_N] = {DAB_ANS_ARP, 5, 100, 100, 100, 100, 255, 255, 255};
+static const char *const N_ANSWER[3] = {"OFF", "ON", "ARP"};
+static const char *const A_WORD[A_N] = {"ANSWER", "ANSWER ARP RATE", "CHANCE", "REVERSES", "REVERB AMT", "CLOUD", "VOICE 1",
+                                        "VOICE 2", "VOICE 3"};
+static const uint8_t A_AT[A_N] = {1, 1, 2, 3, 4, 5, 0, 6, 7};   /* (each one's byte in rsv) */
+static int an_get(int k)                 /* one of ANSWER's values, as kept */
+{
+    const uint8_t *r = mvs.rsv;
+    return k == A_ON ? r[1] & 3 : k == A_RATE ? r[1] >> 2 & 7 : k > A_RATE && k < A_N ? r[A_AT[k]] : 0;
+}
+static void an_put(int k, int v)         /* (in its range) */
+{
+    uint8_t *r = mvs.rsv;
+    v = clamp(v, 0, A_TOP[k]);
+    if (k == A_ON)
+        r[1] = (uint8_t)((r[1] & ~3u) | (uint32_t)v);
+    else if (k == A_RATE)
+        r[1] = (uint8_t)((r[1] & ~0x1Cu) | (uint32_t)v << 2);
+    else if (k > A_RATE && k < A_N)
+        r[A_AT[k]] = (uint8_t)v;
+}
+static int an_ready_own(int k)           /* ready sound k has a sound of its own as a voice's (not its instrument's name:
+                                          * MIJWIZ BUZZ, FAST LEAD, WHISTLE LEAD, SQUARE LEAD, BUZUQ TREMOLO, SAZ, QANUN
+                                          * TREMOLO, WEDDING ZURNA, CASSETTE MIJWIZ, SHAABI LEAD) */
+{
+    int m;
+    for (m = 0; m < MD_COUNT; m++)
+        if (same_text(PRESETS[k].name, MODEL_NAME[m]))
+            return 0;
+    return 1;
+}
+static int an_sound_ok(int c)            /* a voice's sound that is there (a MY SOUND: kept) */
+{
+    return c < MD_COUNT || (c >= AN_READY && c < AN_READY + NPRESET && an_ready_own(c - AN_READY)) ||
+           (c >= AN_OWN && c < AN_OWN + NKEPT && kept.used[c - AN_OWN]);
+}
+static int an_sound(int i)               /* voice i's sound as it plays (one no longer there: its start) */
+{
+    int c = an_get(A_V1 + i);
+    return an_sound_ok(c) ? c : A_START[A_V1 + i];
+}
+static int an_sound_pos(int c, int *n)   /* its place in the voices' list (the instruments, the ready sounds of their own,
+                                          * the MY SOUNDs kept); n: how many */
+{
+    int k, at = 0, pos = 0;
+    for (k = 0; k < AN_OWN + NKEPT; k++) {
+        if (!an_sound_ok(k))
+            continue;
+        if (k == c)
+            pos = at;
+        at++;
+        if (k == MD_COUNT - 1) k = AN_READY - 1;   /* (then the ready sounds) */
+        else if (k == AN_READY + NPRESET - 1) k = AN_OWN - 1;   /* (then the MY SOUNDs) */
+    }
+    *n = at;
+    return pos;
+}
+static int an_sound_at(int pos)          /* the list's pos-th */
+{
+    int k, at = 0;
+    for (k = 0; k < AN_OWN + NKEPT; k++) {
+        if (an_sound_ok(k) && at++ == pos)
+            return k;
+        if (k == MD_COUNT - 1) k = AN_READY - 1;
+        else if (k == AN_READY + NPRESET - 1) k = AN_OWN - 1;
+    }
+    return MD_QANUN;
+}
+static void an_sound_name(int c, char *b)   /* "QANUN", "MIJWIZ BUZZ", "MY SOUND 2" */
+{
+    b[0] = 0;
+    if (c < MD_COUNT)
+        text_cat(b, MODEL_NAME[c]);
+    else if (c < AN_OWN)
+        text_cat(b, PRESETS[(c - AN_READY) % NPRESET].name);
+    else {
+        char d[4] = {(char)('1' + (c - AN_OWN) % NKEPT), 0};
+        text_cat(b, "MY SOUND ");
+        text_cat(b, d);
+    }
+}
+static void an_defaults(void)            /* ANSWER at its starts: OFF (as a session before it, the sound 0.27's) */
+{
+    int k;
+    for (k = 0; k < 8; k++)
+        mvs.rsv[k] = 0;
+    mvs.rsv[1] = AN_HERE;
+    for (k = 0; k < A_N; k++)
+        an_put(k, A_START[k]);
+}
+static void an_sane(void)                /* (MOVE's as loaded, or a jam's) ANSWER's not there (0.27's zeros): at its starts; a
+                                          * value out of its range: at its start (a voice's sound no longer there plays its
+                                          * start: an_sound) */
+{
+    int k;
+    if (!(mvs.rsv[1] & AN_HERE)) {
+        an_defaults();
+        return;
+    }
+    mvs.rsv[1] &= (uint8_t)(AN_HERE | 0x1Fu);   /* (the bits no value has: none) */
+    for (k = 0; k < A_N; k++)
+        if (an_get(k) > A_TOP[k])
+            an_put(k, A_START[k]);
+}
+static const int8_t AN_DB[MD_COUNT] = DAB_AN_DB;   /* each instrument's answers' gain, dB x 10 (dabke.h) */
+static void an_voice_send(int i)         /* voice i's sound to the engine: an instrument alone (plain), or a ready sound's or
+                                          * a MY SOUND's instrument and knobs; its instrument's gain */
+{
+    static const uint8_t ID[7] = {P_TONE, P_BUZZ, P_DETUNE, P_BREATH, P_BODY, P_ATTACK, P_RELEASE};
+    sound_t o;                               /* (on the stack: the RAM's own room is small) */
+    int c = an_sound(i), m, j;
+    float kn[7];
+    if (c < MD_COUNT) {
+        dabke_answer_voice(i, c, fm_exp2f((float)AN_DB[c] * (0.1660964f / 10.0f)), 0);
+        return;
+    }
+    if (c >= AN_OWN)
+        o = kept.s[(c - AN_OWN) % NKEPT];
+    else
+        preset_make((c - AN_READY) % NPRESET, &o);
+    m = o.ch[C_MODEL] % MD_COUNT;
+    for (j = 0; j < 7; j++) {
+        const int16_t *q = sk_slot(&o, ID[j]);
+        kn[j] = par_eng(ID[j], q ? *q : PAR[ID[j]].start);
+    }
+    dabke_answer_voice(i, m, fm_exp2f((float)AN_DB[m] * (0.1660964f / 10.0f)), kn);
+}
+static void an_send(void)                /* ANSWER to the engine: its settings with the core (the picked track), each voice's
+                                          * sound and its gain */
+{
+    int i;
+    dabke_answer(picked(), an_get(A_ON), ARP_RATE[an_get(A_RATE) % 6], an_get(A_CHANCE), an_get(A_REV), an_get(A_AMT),
+                 an_get(A_CLOUD));
+    for (i = 0; i < DAB_NANS; i++)
+        an_voice_send(i);
+}
+static void an_value_words(int k, int v, char *b)   /* "ON", "8THS", "30 %", "OFF" (REVERSES at 0), "70", "QANUN" */
+{
+    char n[8];
+    b[0] = 0;
+    switch (k) {
+    case A_ON: text_cat(b, N_ANSWER[v % 3]); return;
+    case A_RATE: text_cat(b, N_ARPR[v % 6]); return;
+    case A_V1: case A_V2: case A_V3: an_sound_name(an_sound_ok(v) ? v : A_START[k], b); return;
+    case A_REV:
+        if (!v) {
+            text_cat(b, "OFF");
+            return;
+        }
+        /* fall through */
+    case A_CHANCE:
+    case A_AMT:
+        int_text(v, n);
+        text_cat(b, n);
+        text_cat(b, " %");
+        return;
+    default:
+        int_text(v, b);
+        return;
+    }
+}
+static void an_decay_words(char *b)      /* REVERB DECAY: the reverb's ring as its kind and SIZE make it, "1.6 S" (dabke.c
+                                          * reverb_ctl's T60) */
+{
+    float sz = (float)set.x.rv[1] * 0.01f, t60 = 0.7f + 7.3f * sz * sz;
+    int ty = set.x.rv[0], d;
+    char n[8];
+    if (ty == DAB_RVB_ROOM)
+        t60 = 0.25f + 0.85f * sz * sz;
+    else if (ty == DAB_RVB_TEMPLE)
+        t60 = 3.0f + 9.0f * sz;
+    d = (int)(t60 * 10.0f + 0.5f);
+    b[0] = 0;
+    int_text(d / 10, b);
+    n[0] = '.';
+    n[1] = (char)('0' + d % 10);
+    n[2] = ' ';
+    n[3] = 'S';
+    n[4] = 0;
+    text_cat(b, n);
+}
+static int an_k(int id) { return id == K_ANSWER ? A_ON : id == K_ARATE ? A_RATE : id == K_ACHANCE ? A_CHANCE : id == K_AREV
+                                 ? A_REV : id == K_AAMT ? A_AMT : id == K_ACLOUD ? A_CLOUD : id >= K_AV1 && id <= K_AV3
+                                 ? A_V1 + id - K_AV1 : -1; }   /* (an id's place among ANSWER's kept values; -1 none) */
+static void an_turn(int id, int n)       /* one of ANSWER's knobs turned n clicks: ANSWER and ARP RATE a step a click (to
+                                          * their ends), CHANCE, REVERSES, REVERB AMT and CLOUD two a click (as every knob
+                                          * of a hundred of DABKE's), the voices' instruments round and round; REVERB
+                                          * DECAY the reverb's SIZE (a click a step, as SIZE), MAIN the picked track's LEVEL
+                                          * (as the MIXER's); said */
+{
+    int k = an_k(id), v;
+    char b[48] = "", w[24];
+    if (id == K_ADECAY) {
+        v = clamp(set.x.rv[1] + n, 0, RV_MAX[1]);
+        if (v != set.x.rv[1]) {
+            set.x.rv[1] = (uint8_t)v;
+            rv_send();
+            changed();
+        }
+        an_decay_words(w);
+        app_say("REVERB DECAY", w);
+        return;
+    }
+    if (id == K_AMAIN) {
+        int pid = PART_PAR[picked()];
+        int32_t nv = clamp(knob_next(pid, ctl_from(pid), n), PAR[pid].lo, PAR[pid].hi);
+        if (pid == P_DRONE)
+            drone_up(n);
+        ctl_move(pid, nv);
+        int_text(par_eff(pid), w);
+        app_say("MAIN", w);
+        return;
+    }
+    if (k < 0)
+        return;
+    v = an_get(k);
+    if (k >= A_V1) {                         /* (its sound: round and round the list) */
+        int cnt, pos = an_sound_pos(an_sound(k - A_V1), &cnt);
+        v = an_sound_at(((pos + n) % cnt + cnt) % cnt);
+    } else
+        v = clamp(v + (k >= A_CHANCE ? 2 * n : n), 0, A_TOP[k]);
+    if (v != an_get(k)) {
+        an_put(k, v);
+        an_send();
+        sq_changed();                        /* (kept with the sequencer's part, as MOVE) */
+    }
+    text_cat(b, A_WORD[k]);
+    text_cat(b, " ");
+    an_value_words(k, k >= A_V1 ? an_sound(k - A_V1) : an_get(k), w);
+    text_cat(b, w);
+    say(b);
+}
 /* The background's knobs on the EFFECTS page (SEL held and the ninth white key): its drum tracks' own, all of them
  * together. Its sends, its DRIVE, LOW and HIGH (0.23) show their middle and move each of them by as much; its CHORUS is
  * none (a drum sound has none: "--") */
@@ -3859,6 +4126,10 @@ static void knob_step(int id, int n)
     case K_TLEN:
         length_turn(n);
         return;
+    case K_ANSWER: case K_ARATE: case K_ACHANCE: case K_AREV: case K_ADECAY: case K_AAMT: case K_ACLOUD: case K_AMAIN:
+    case K_AV1: case K_AV2: case K_AV3:      /* (0.28) ANSWER's */
+        an_turn(id, n);
+        return;
     case K_FADE:                             /* the scene fader, as the MIDImix's master: FADE 97 and up is its top */
         ui.fade = (uint8_t)clamp(ui.fade + n, 0, 100);
         master_set((ui.fade * 127 + 99) / 100);
@@ -4273,7 +4544,7 @@ static void keep_play(void)              /* PLAY on KEEP THE JAM: the place's ja
 static void set_row(int pg, int r);
 static void row_say(void);
 static int kctl(int k);
-static const uint8_t ARP_ROW[2][4] = {{CH(C_ARPMODE), CH(C_ARPRATE), CH(C_ARPOCT), P_ARPGATE},
+static const uint16_t ARP_ROW[2][4] = {{CH(C_ARPMODE), CH(C_ARPRATE), CH(C_ARPOCT), P_ARPGATE},
                                        {CH(C_ARPLATCH), CH(C_ARPPAT), CH(C_ARPREP), CH(C_ARPSWING)}};   /* (the ARP
                                           * panel's: its second row's K1 LATCH, as RAGA MEOW's, 0.22; up to 0.21 on K4) */
 static void turn(int e, int n)
@@ -6358,6 +6629,15 @@ static float knob_fill(int id)           /* how full a knob's glass is, 0..1: wh
     case K_FADE: return (float)ui.master / 127.0f;
     case K_TOPCLR: return set.top_mask ? 1.0f : 0.0f;
     case K_MIXLVL: return (float)ui.mix_lvl * 0.01f;
+    case K_ADECAY: return (float)set.x.rv[1] / (float)RV_MAX[1];   /* (0.28) ANSWER's: REVERB DECAY the reverb's SIZE */
+    case K_AMAIN: pid = PART_PAR[t]; break;   /* (MAIN: the picked track's LEVEL, below) */
+    case K_ANSWER: case K_ARATE: case K_ACHANCE: case K_AREV: case K_AAMT: case K_ACLOUD: case K_AV1: case K_AV2: case K_AV3: {
+        int k = an_k(id), cnt, pos;
+        if (k < A_V1)
+            return (float)an_get(k) / (float)A_TOP[k];
+        pos = an_sound_pos(an_sound(k - A_V1), &cnt);   /* (a voice: its sound's place in the list) */
+        return cnt > 1 ? (float)pos / (float)(cnt - 1) : 0.0f;
+    }
     }
     if (id >= K_MUTE && id < K_MUTE + DAB_NPART)
         return set.mute >> (id - K_MUTE) & 1u ? 0.0f : 1.0f;
@@ -6374,7 +6654,7 @@ static void plock(int32_t x, int32_t y, uint16_t c)   /* a lock's mark: a small 
     box(x + 1, y + 1, 1, 2, c);
     box(x + 3, y + 1, 1, 2, c);
 }
-static void glasses(const uint8_t *ids, int arp)   /* the row's four, K1 to K4: a glass each, as full as its knob is
+static void glasses(const uint16_t *ids, int arp)   /* the row's four, K1 to K4: a glass each, as full as its knob is
                                           * turned, its name and value under it ("--" and an empty glass: it does
                                           * nothing here now); a lock's value blue, a padlock by the glass where the
                                           * picked track has a lock of that knob. arp: the ARP panel's (no "ARP " in
@@ -6394,6 +6674,8 @@ static void glasses(const uint8_t *ids, int arp)   /* the row's four, K1 to K4: 
         na = v[0] == '-' && v[1] == '-' && !v[2];
         if (arp && label[0] == 'A' && label[1] == 'R' && label[2] == 'P' && label[3] == ' ')
             label += 4;
+        if (id == K_ARATE || id == K_AAMT || id == K_ADECAY)   /* (0.28: ANSWER's, shorter on a glass, as RAGA MEOW's) */
+            label = id == K_ARATE ? "ARP RATE" : id == K_AAMT ? "REV AMT" : "DECAY";
         glass(cx, 186.0f, na ? 0.0f : knob_fill(id), 24.0f);
         TXF(label, (int32_t)cx, 226, 0, K_FAINT, 1, 58);
         TXF(v, (int32_t)cx, 238, 1, na ? mixc(K_INK, K_PAPER, 0.55f) : kv_locked ? K_LK : K_INK, 1, 58);
@@ -7365,6 +7647,21 @@ static void knob_value(int id, char *b, const char **label)   /* a knob's name a
     int pid = strip_id(id);
     b[0] = 0;
     kv_locked = 0;
+    if (id >= K_ANSWER && id <= K_AV3) {     /* (0.28) ANSWER's: "ANSWER ON", "ANSWER ARP RATE 8THS", "CHANCE 30 %", "REVERSES
+                                              * OFF", "REVERB DECAY 1.6 S", "REVERB AMT 30 %", "CLOUD 70", "MAIN 80", "VOICE 1
+                                              * QANUN" (on a glass the shorter: glass_word) */
+        if (id == K_ADECAY) {
+            *label = "REVERB DECAY";
+            an_decay_words(b);
+        } else if (id == K_AMAIN) {
+            *label = "MAIN";
+            int_text(knob_shown(PART_PAR[picked()], &kv_locked), b);
+        } else {
+            *label = A_WORD[an_k(id)];
+            an_value_words(an_k(id), an_k(id) >= A_V1 ? an_sound(an_k(id) - A_V1) : an_get(an_k(id)), b);
+        }
+        return;
+    }
     if (knob_na(id)) {
         *label = id >= K_TPAN && id <= K_TCDEP ? MV_WORD[id - K_TPAN] : id == K_TCHORUS ? "CHORUS"
                  : (id >= K_BDSEND && id <= K_BSPACE) || (id >= K_BDRIVE && id <= K_BCHORUS) ||
@@ -7567,7 +7864,7 @@ static void knob_value(int id, char *b, const char **label)   /* a knob's name a
 /* ---- the pages' pictures ---- */
 static const float ICX[4] = {37.0f, 90.0f, 150.0f, 203.0f};   /* the knobs' pictures' middles: over their glasses, the
                                           * outer two kept inside the frame */
-static void knob_pics(const uint8_t *ids, float y, float h)   /* a row's four knobs' pictures (DABKE's own), ink and red */
+static void knob_pics(const uint16_t *ids, float y, float h)   /* a row's four knobs' pictures (DABKE's own), ink and red */
 {
     int k;
     for (k = 0; k < 4; k++) {
@@ -7612,11 +7909,11 @@ static void who_words(int pg, char *b)   /* whose the row shown is: "TRACK 3  SA
 static void pic_knobs(int pg)            /* a page of DABKE's knobs: whose it is, the row's four pictures, the row's name. In
                                           * step mode: the pictures smaller, the picked track's steps under them */
 {
-    uint8_t ids[4];
+    uint16_t ids[4];
     char b[64], rn[48];
     int k;
     for (k = 0; k < 4; k++)
-        ids[k] = (uint8_t)row_id(pg, ui.row[pg], k);
+        ids[k] = (uint16_t)row_id(pg, ui.row[pg], k);
     if (ui.seq && set.track) {
         knob_pics(ids, 50.0f, 46.0f);
         steps_bottom();
@@ -7993,10 +8290,57 @@ static void pic_mixer(void)              /* (the EDIT page's last row) the MIXER
             TX("S", (int32_t)cx + 6, 166, 0, faint, 1, 0);
     }
 }
+static void pic_answer(void)             /* (0.28: the EDIT page's ANSWER rows, RAGA MEOW 0.29's) the cloud: the core (the
+                                          * picked track) in the middle, its three answer voices where they sound in the
+                                          * field (left, a little right of the centre, right), each its instrument, lit red
+                                          * while it sounds; what ANSWER is set to under them */
+{
+    static const int16_t X[DAB_NANS] = {46, 136, 194};
+    const dabke_status_t *s = dabke_status();
+    char b[64], v[32];
+    int i, on = an_get(A_ON), t = picked();
+    b[0] = 0;
+    text_cat(b, "ANSWER ");
+    text_cat(b, N_ANSWER[on % 3]);
+    if (on == DAB_ANS_ARP) {
+        text_cat(b, " ");
+        text_cat(b, N_ARPR[an_get(A_RATE) % 6]);
+    }
+    TXF(b, 120, 74, 1, K_INK, 1, 210);
+    trk_name(t, b);
+    if (trk_drum(t))                         /* (a drum sound: its keys hit drums, no note to answer) */
+        text_cat(b, ": A DRUM SOUND, NO ANSWERS");
+    else {
+        text_cat(b, " ");
+        track_sound(t, v);
+        text_cat(b, v);
+    }
+    TXF(b, 120, 94, 0, mixc(K_INK, K_PAPER, 0.35f), 1, 200);
+    if (!in_strip(100, 176))
+        return;
+    a_seg(30.0f, 128.0f, 210.0f, 128.0f, 1.0f, mixc(K_INK, K_PAPER, 0.7f));   /* (the field, left to right) */
+    disc(120.0f, 128.0f, 4.0f, K_INK);       /* (the core, in the middle) */
+    for (i = 0; i < DAB_NANS; i++) {
+        int lit = on && (s->cloud >> i & 1u);
+        disc((float)X[i], 118.0f, lit ? 9.0f : 7.0f, lit ? K_RED : K_INK);
+        if (!lit)
+            disc((float)X[i], 118.0f, 5.5f, K_PAPER);
+        an_sound_name(an_sound(i), v);
+        TXF(v, X[i], 146, 0, on ? K_INK : mixc(K_INK, K_PAPER, 0.5f), 1, 66);
+    }
+    b[0] = 0;
+    text_cat(b, "CHANCE ");
+    an_value_words(A_CHANCE, an_get(A_CHANCE), v);
+    text_cat(b, v);
+    text_cat(b, "  REVERSES ");
+    an_value_words(A_REV, an_get(A_REV), v);
+    text_cat(b, v);
+    TX(b, 120, 172, 0, K_INK, 1, 216);
+}
 static void page_frame(int pg)           /* a page: RAGA MEOW's label, its name on the ribbon, a dot a row, its picture, the
                                           * row's four glasses */
 {
-    uint8_t ids[4];
+    uint16_t ids[4];
     int n = PAGE_ROWS[pg], k;
     label_frame(18.0f, 164.0f);
     top_line(0);
@@ -8009,10 +8353,12 @@ static void page_frame(int pg)           /* a page: RAGA MEOW's label, its name 
         pic_fx();
     else if (pg == PG_EDIT && ui.row[pg] == MIX_ROW)
         pic_mixer();
+    else if (pg == PG_EDIT && ui.row[pg] >= ANS_ROW)   /* (0.28: its ANSWER rows) */
+        pic_answer();
     else
         pic_knobs(pg);
     for (k = 0; k < 4; k++)
-        ids[k] = (uint8_t)row_id(pg, ui.row[pg], k);
+        ids[k] = (uint16_t)row_id(pg, ui.row[pg], k);
     glasses(ids, 0);
 }
 
@@ -8296,16 +8642,19 @@ static void speak(void)                  /* a screen reader that starts listenin
                                               * the second core's busy share and the first's wait at the join (% of a
                                               * render's time, measured); the plan for each core (units) */
             const dabke_status_t *o = dabke_status();
-            static const char *const W[13] = {"LOAD ", " BUDGET ", " COST ", " VOICES ", " DROPPED ", " CORES ", " JOBS ",
-                                              " DOUBTS ", " LATE ", " LOAD2 ", " WAIT ", " COST1 ", " COST2 "};
-            int32_t n[13];
+            static const char *const W[15] = {"LOAD ", " BUDGET ", " COST ", " VOICES ", " DROPPED ", " CORES ", " JOBS ",
+                                              " DOUBTS ", " LATE ", " LOAD2 ", " WAIT ", " COST1 ", " COST2 ", " CLOUD ",
+                                              " CLOUD DROPPED "};   /* (0.28: ANSWER's notes sounding (in VOICES), its notes
+                                              * not played or let go for his (never in DROPPED: his alone)) */
+            int32_t n[15];
             uint32_t jb, hr, tr;
             dabke_cpu2_said(&jb, &hr, &tr);
             n[0] = o->load; n[1] = o->budget; n[2] = o->cost; n[3] = o->voices; n[4] = (int32_t)o->shed;
             n[5] = o->cores; n[6] = (int32_t)jb; n[7] = (int32_t)tr; n[8] = (int32_t)plat_xruns();
             n[9] = o->load2; n[10] = o->wait1; n[11] = o->cost1; n[12] = o->cost2;
+            n[13] = o->an_voices; n[14] = (int32_t)o->an_drop;
             t[0] = 0;
-            for (k = 0; k < 13; k++) {
+            for (k = 0; k < 15; k++) {
                 text_cat(t, W[k]);
                 int_text(n[k], b);
                 text_cat(t, b);
@@ -8371,6 +8720,10 @@ void app_frame(void)
     }
     usb_watch();
     engine_watch();
+    if (ui.an_feed && dabke_idle()) {        /* (0.28) ANSWER to the audio side, push_all's taken */
+        ui.an_feed = 0;
+        an_send();
+    }
     if (ui.lk_feed < DAB_NLOCK) {            /* the kept locks to the audio side, each in its place: a few a frame */
         int n = 0;
         for (; ui.lk_feed < DAB_NLOCK && n < 16; ui.lk_feed++)
@@ -8582,6 +8935,8 @@ static uint32_t host_state_hash(void)
     return h;
 }
 static int host_try_bad, host_try_root, host_try_scale, host_try_flat;   /* (maqam_try: the line read) */
+static int host_an[14];                  /* (0.28: ANSWER's counts as "an_mark" found them: each voice's notes, then the
+                                          * cloud's, dabke_host_answer's 20 ..) */
 int app_expect(const char *what, int *got)
 {
     const dabke_status_t *s = dabke_status();
@@ -9150,6 +9505,56 @@ int app_expect(const char *what, int *got)
         *got = ui.press_sent;
     else if (!strncmp(what, "cents", 5))
         *got = set.ntune[atoi(what + 5) % 12];
+    else if (!strncmp(what, "an", 2) && what[2] >= '1' && what[2] <= '3' && what[3] == '_') {   /* (0.28) ANSWER's voice
+                                              * N: anN_n, its notes since "an_mark"; anN_ms, its last answer's onset after his
+                                              * note (ms; -1 an arpeggio's); anN_key its key; anN_his, his key it answered;
+                                              * anN_vel; anN_pan, its place as set (x 100: -70 left, 15, 70 right); anN_g,
+                                              * its newest answer sounding: its level x 1000 (-1 none); anN_eg, its echo's;
+                                              * anN_eside, the echo's side (-100 left, 100 right, 0 none); anN_ph8, its last
+                                              * arpeggio note's place in its 8th (%: 0 on the 8th, 50 on the 16th between) */
+        int v = what[2] - '1';
+        const char *w = what + 4;
+        *got = !strcmp(w, "n") ? dabke_host_answer(v, 0) - host_an[v] : !strcmp(w, "ms") ? dabke_host_answer(v, 1)
+               : !strcmp(w, "key") ? dabke_host_answer(v, 2) : !strcmp(w, "vel") ? dabke_host_answer(v, 3)
+               : !strcmp(w, "pan") ? dabke_host_answer(v, 4) : !strcmp(w, "g") ? dabke_host_answer(v, 5)
+               : !strcmp(w, "eg") ? dabke_host_answer(v, 6) : !strcmp(w, "eside") ? dabke_host_answer(v, 7)
+               : !strcmp(w, "ph8") ? dabke_host_answer(v, 8)
+               : !strcmp(w, "his") ? dabke_host_answer(v, 9) : -12345;
+    } else if (!strncmp(what, "an_", 3)) {   /* (0.28) an_echoes, an_outside (notes outside the maqam), an_adrop (answers
+                                              * not played), an_eover (echoes on a voice sounding), an_hisfirst (his notes
+                                              * let go with one of the cloud's sounding), an_drop (its notes not played or
+                                              * let go), an_all (its notes): since "an_mark"; an_voices (its notes now),
+                                              * an_cloud (its voices sounding, a bit each), an_held (the notes ARP holds),
+                                              * an_hold (paused by the load), an_beat (the clock's place in its beat, %) */
+        static const char *const W[11] = {"echoes", "outside", "adrop", "eover", "voices", "cloud", "held", "drop", "all",
+                                          "hold", "hisfirst"};
+        int k;
+        for (k = 0; k < 11 && strcmp(what + 3, W[k]); k++)
+            ;
+        if (!strcmp(what + 3, "beat"))
+            *got = dabke_host_answer(0, 31);
+        else if (k >= 11)
+            return 0;
+        else
+            *got = dabke_host_answer(0, 20 + k) - (k < 4 || k == 7 || k == 8 || k == 10 ? host_an[3 + k] : 0);
+    } else if (!strncmp(what, "c_a", 3)) {   /* (0.28) ANSWER's as kept: c_answer, c_arate, c_achance, c_arev, c_aamt, c_acloud,
+                                              * c_av1 .. c_av3; c_adecay (the reverb's SIZE), c_amain (the picked track's
+                                              * LEVEL); c_aver (their version in MOVE's room) */
+        static const char *const W[A_N] = {"answer", "arate", "achance", "arev", "aamt", "acloud", "av1", "av2", "av3"};
+        int k;
+        for (k = 0; k < A_N && strcmp(what + 2, W[k]); k++)
+            ;
+        if (k < A_N)
+            *got = an_get(k);
+        else if (!strcmp(what + 2, "adecay"))
+            *got = set.x.rv[1];
+        else if (!strcmp(what + 2, "amain"))
+            *got = set.par[PART_PAR[picked()]];
+        else if (!strcmp(what + 2, "aver"))  /* (ANSWER's here: 1) */
+            *got = !!(mvs.rsv[1] & AN_HERE);
+        else
+            return 0;
+    }
     else if (!strncmp(what, "par", 3))
         *got = set.par[atoi(what + 3) % SET_NPAR];
     else if (!strncmp(what, "ch", 2))
@@ -9467,6 +9872,19 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "cpu")) {           /* cpu PCT: the FM-1 as if PCT % as slow as the guard first assumes */
         dabke_host_cpu(atoi(a));
+        return 1;
+    }
+    if (!strcmp(cmd, "an_mark")) {       /* (0.28) an_mark: ANSWER's counts from here (anN_n, an_echoes ...) */
+        int k;
+        for (k = 0; k < 3; k++)
+            host_an[k] = dabke_host_answer(k, 0);
+        for (k = 0; k < 11; k++)
+            host_an[3 + k] = dabke_host_answer(0, 20 + k);
+        return 1;
+    }
+    if (!strcmp(cmd, "loadpct")) {       /* (0.28) loadpct PCT: the platform's load as if PCT % (the load's guard and
+                                          * ANSWER's line); -1: as it reads */
+        dabke_host_load(atoi(a));
         return 1;
     }
     return 0;

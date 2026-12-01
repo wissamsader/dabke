@@ -11,6 +11,12 @@ tracks, each with its own sound: SEQ records a loop on the picked track, REC fre
 sequencer writes and locks steps. Bass and backing come from the left hand, with an arpeggio, delay, reverb, a wedding PA and a
 master EQ. An Akai MIDImix plugged into the FM-1's USB port works as its mixer, a strip for each track.
 
+ANSWER (since 0.28) is a note cloud that answers what you play on the picked track. Three voices, each any of DABKE's sounds
+(QANUN, OUD and ORGAN as it starts), answer each note with a CHANCE, a quarter, a half and three quarters of a beat after it,
+on the left, near the centre and on the right, always in the maqam. ARP plays the notes you hold, REVERSES adds a reversed
+echo after each answer. It lives on the EDIT page after the MIXER (EDIT, then EDIT again: ANSWER, ANSWER MIX, ANSWER VOICES),
+and it only plays on voices your own notes do not need: your notes are never cut for it.
+
 Made by [STUDIOMORPHIK](https://studiomorphik.com).
 
 ## Install

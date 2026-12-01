@@ -1,0 +1,195 @@
+# His FM-1 as 0.27 left it (0.27 on his unit since 12-01), after the update to 0.28 (ANSWER: its values kept in MOVE's
+# spare room, the MOVE block's rsv, zeros in 0.27's: the sequencer's object and every jam as long as ever, MOVE's tag
+# DKM1 as it was, so a 0.27 put back keeps its MOVE). The image: 0.27's simulator (app/tests/dkba-0.27.make, from 0.26's
+# app/tests/dkba-0.26.bin): the session (track 1 on MY SOUND 1, Bayati on D, Malfuf at 102, a loop on track 1), MOVE set
+# (track 1's PAN LEFT 50, track 5's CHOP 1/8 at DEPTH 60), MY SOUNDs 1 and 2, a jam with that MOVE in place 1, 0.26's
+# jams in places 2 to 4 and L. All of it loads as it was, ANSWER OFF and the rest of it at its starts (the sound as
+# 0.27's); nothing written until something changes; ANSWER changed is saved (the sequencer's object still 1972 bytes) and
+# there after a power-off; a jam from 0.27 or 0.26 loads with ANSWER OFF; a jam kept now keeps it. From the repository's
+# root:
+#   app/build/host/dabke_host app/tests/upgrade027.txt OUTDIR
+# (c_answer .. c_av3: ANSWER's as kept (dabke.h); c_aver 1: its values in MOVE's room; mv_tag: MOVE's block's version
+# (its tag DKMn); mvpanT, mvspdT, mvdepT: track T+1's MOVE; jam_mvP: place P's jam's MOVE part, bytes)
+flash_load app/tests/dkba-0.27.bin
+reboot
+wait 900
+expect dirty 0
+expect store_hold 0
+expect jam_used 31
+expect jam_mv0 36
+expect jam_mv1 0
+expect tempo 102
+expect sound 100
+expect kept 3
+expect trk_n0 2
+expect stored_seq 1972
+expect stored_live 3840
+expect mv_tag 1
+expect mvpan0 -25
+expect mvspd4 1
+expect mvdep4 60
+expect c_aver 1
+expect c_answer 0
+expect c_arate 1
+expect c_achance 30
+expect c_arev 0
+expect c_aamt 30
+expect c_acloud 70
+expect c_av1 10
+expect c_av2 9
+expect c_av3 7
+expect jam_bad 0
+wait 6000
+expect store_writes 0
+# nothing of ANSWER at work: his keys answered by nothing
+an_mark
+key 9 down 100
+wait 600
+key 9 up
+wait 300
+expect an_all 0
+expect an_voices 0
+# ---- ANSWER on (the EDIT page's ANSWER row, K1): saved, the sequencer's object as long as ever; after a power-off as
+# it was, MOVE too
+listen
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 60
+expect row 3
+said EDIT: ANSWER
+turn K1 1
+wait 60
+said ANSWER ON
+turn K3 10
+wait 60
+said CHANCE 50 %
+expect c_answer 1
+expect c_achance 50
+expect dirty 1
+wait 6000
+expect dirty 0
+expect stored_seq 1972
+reboot
+wait 900
+expect c_answer 1
+expect c_achance 50
+expect c_av1 10
+expect mvpan0 -25
+expect mvdep4 60
+expect mv_tag 1
+expect tempo 102
+expect sound 100
+an_mark
+key 9 down 100
+wait 900
+key 9 up
+wait 300
+expect an_all >0
+# ---- place 1's jam (0.27's: MOVE, no ANSWER) loads with ANSWER OFF and its MOVE; L back (the session: ANSWER ON,
+# CHANCE 50 %); place 2's (0.26's: neither MOVE nor ANSWER) with ANSWER OFF and MOVE at its start; L back again
+listen
+tap SAVE
+wait 60
+expect slot 0
+tap PLAY
+wait 600
+said LOADED 1:
+expect c_answer 0
+expect c_achance 30
+expect mvpan0 -25
+expect mvdep4 60
+expect jam_bad 0
+wait 900
+an_mark
+key 9 down 100
+wait 600
+key 9 up
+wait 300
+expect an_all 0
+tap SAVE
+wait 60
+turn SELECT 4
+wait 60
+expect slot 4
+tap SAVE
+wait 60
+tap SAVE
+wait 600
+said LOADED L:
+expect c_answer 1
+expect c_achance 50
+expect mvpan0 -25
+tap SAVE
+wait 60
+expect slot 0
+turn SELECT 1
+wait 60
+expect slot 1
+tap PLAY
+wait 600
+said LOADED 2:
+expect c_answer 0
+expect mvpan0 0
+expect jam_bad 0
+tap SAVE
+wait 60
+turn SELECT 3
+wait 60
+expect slot 4
+tap SAVE
+wait 60
+tap SAVE
+wait 600
+said LOADED L:
+expect c_answer 1
+expect c_achance 50
+# ---- ANSWER ARP kept in place 3 with the jam: back with it (after ANSWER OFF); NEW: OFF, at its starts. (The EDIT page
+# after the power-off: its first row; EDIT three times more: ANSWER)
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 60
+expect page 6
+expect row 3
+turn K1 1
+wait 60
+said ANSWER ARP
+tap SAVE
+wait 60
+expect slot 0
+turn SELECT 2
+wait 60
+expect slot 2
+tap SAVE
+wait 100
+tap SAVE
+wait 100
+said KEPT IN 3
+expect jam_mv2 36
+expect page 6
+expect row 3
+turn K1 -2
+wait 60
+said ANSWER OFF
+tap SAVE
+wait 60
+expect slot 2
+tap PLAY
+wait 600
+said LOADED 3:
+expect c_answer 2
+expect c_achance 50
+tap SAVE
+wait 60
+turn SELECT 3
+wait 60
+expect slot 5
+tap PLAY
+wait 600
+expect c_answer 0
+expect c_achance 30
+expect c_av3 7
+expect jam_bad 0

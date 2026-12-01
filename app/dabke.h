@@ -284,6 +284,40 @@ void dabke_move(int track, float pan, int speed, float depth);   /* one track's:
                                          * between the pulses) */
 void dabke_moves(const float *pan, const uint8_t *speed, const float *depth);   /* every track's at once (DAB_NTRK each):
                                          * one message (a start, a jam loaded: the queue has little room then) */
+/* (0.28) ANSWER (fm1-organ/docs/answer-1201.md; RAGA MEOW 0.29's, the owner's 12-01 "should be like that", after Joe
+ * C.S.'s "Cumulus Keys" rack: its idea rebuilt with DABKE's own instruments, none of the rack's files): a note cloud
+ * answering what he plays on the picked track (the core: it plays as ever). Three answer voices, each one of DABKE's
+ * instruments (DAB_ANSV), answer each note he plays on the core (its keys and MIDI in; never a loop's, an arpeggio's or
+ * the rhythm's) with CHANCE each: voice 1 a quarter of a beat after his note, voice 2 half a beat, voice 3 three quarters
+ * (the tempo's beat), voice 1 on the left, voice 2 a little right of the centre, voice 3 on the right; each answer his
+ * note most of the time, now and then the maqam's next note up or down or the octave up, never outside the maqam (a key
+ * outside it answered by the maqam's nearest), in the maqam's own tuning (its quarter tones, as every note of DABKE's),
+ * a little softer than his. ARP: while he holds keys on the core (or REC holds notes there) each voice plays them on the
+ * rhythm's clock (stopped: the tempo's, as the arpeggios), ARP RATE notes a beat, its own order (up, down, wandering),
+ * on the clock's points moved on by its onset, CHANCE gating each. REVERSES: each answer followed a quarter of a beat
+ * later by its reversed echo on the other side (the same note, its level rising over three quarters of a beat as a ring
+ * played backwards, then cut in 8 ms), at REVERSES' level. CLOUD its level, REVERB AMT its own send into the reverb.
+ * HIS NOTES ARE NEVER CUT BY IT (the owner, 12-01): it plays only on voices nothing of his needs, inside the cap, the
+ * load's guard and the shed order letting its notes go first, before any of his; an answer that finds no spare voice is
+ * not played. ANSWER OFF: none of it runs, the sound 0.27's to the bit */
+#define DAB_NANS 3                      /* its voices */
+enum { DAB_ANS_OFF, DAB_ANS_ON, DAB_ANS_ARP };
+void dabke_answer(int core, int mode, int npb, int chance, int rev, int amt, int cloud);   /* the core (the picked
+                                         * track), ANSWER (DAB_ANS_*), ARP RATE (notes a beat: 1, 2, 3, 4, 6, 8), CHANCE,
+                                         * REVERSES, REVERB AMT, CLOUD (each 0..100) */
+void dabke_answer_voice(int i, int model, float gain, const float *kn);   /* answer voice i's sound: its instrument
+                                         * (MD_*), its gain (each instrument's answers evened to sit at one level:
+                                         * DAB_AN_DB), its knobs (kn: TONE, BUZZ, PIPES APART in cents, BREATH, BODY,
+                                         * ATTACK s, RELEASE s: a ready sound's or a MY SOUND's, as a track plays it; 0: the
+                                         * instrument alone, plain, as ANSWER's voices start). Answering, its start at most
+                                         * 60 ms (8 ms plain), a plucked one ringing its own ring, the others 0.25 to 1.5 s
+                                         * (0.6 s plain; the ORGAN plain without buzz: the soft round keys) */
+#define DAB_AN_DB {-37, -49, -29, -37, -36, -30, -41, -21, 3, 6, -9, -31, -21}   /* each instrument's answers' gain, dB x
+                                         * 10, in MD_* order (MIJWIZ, ZURNA, KEY LEAD, VIOLIN, NEY, ACCORDION, STRINGS,
+                                         * ORGAN, BUZUQ, OUD, QANUN, BRASS, SQUARE): measured on the host, a phrase answered
+                                         * by its three voices at CHANCE 100 % against the core's notes (the MIJWIZ at
+                                         * LEVEL 80), each 5 dB under them at CLOUD 70, K-weighted: every instrument as
+                                         * loud as the others (app/tests/answer_check.c checks it) */
 void dabke_cores(int two);              /* (0.25) the second core runs (app_init: plat_cpu2_set's answer): the notes split
                                          * between the two; 0: all on the first, as up to 0.24 */
 int dabke_cpu2_quit(void);              /* 1: the engine gave the second core up this start (a doubt: one core from then) */
@@ -305,6 +339,8 @@ int dabke_host_ins(int track, int what);   /* (track's HIGH as it sounds now, it
 int dabke_host_move(int track, int what);   /* (0.27: track's PAN as it sounds (0) and as set (1), its CHOP's gain now (2),
                                          * its DEPTH as set (3), x 1000; its SPEED (4); the chop's place in its beat, of
                                          * 4096 (5); MOVE at work this block, 0 or 1 (6)) */
+int dabke_host_answer(int i, int what); /* (0.28: ANSWER's, for the tests: dabke.c's list) */
+void dabke_host_load(int pct);          /* (0.28: the platform's load as if pct %, the tests'; -1: as it reads) */
 int dabke_host_maqam(int what);       /* (the maqamat: 0 lines it cannot read, 1 those not as 0.17 had them, 2 how many) */
 int dabke_host_maqam_try(const char *notes, int *root, int *scale, int *flat);
 void dabke_host_c2(int what);           /* (the next job of the second core: 1 a guard word read wrong, 2 its argument read
@@ -398,6 +434,11 @@ typedef struct {
     uint8_t load;                       /* (0.25) the processor's load as the platform reads it, percent */
     uint8_t load2, wait1;               /* (0.25) the second core's busy time, the first's wait for it at the join: % of a
                                          * render's time, measured, smoothed over some 16 renders (COMBO 0.31's) */
+    uint8_t cloud;                      /* (0.28) ANSWER: its voices sounding now, a bit each (the picture's) */
+    uint8_t an_voices;                  /* its notes sounding now (inside VOICES) */
+    uint32_t answers;                   /* the notes it has played (answers, arpeggios' and echoes) */
+    uint32_t an_drop;                   /* its notes not played (no spare voice) or let go for his (never counted in
+                                         * shed: DROPPED is his notes' alone) */
 } dabke_status_t;
 const dabke_status_t *dabke_status(void);
 const int16_t *dabke_scope(void);                       /* the last DAB_SCOPE samples of the output, +-32767 full scale */

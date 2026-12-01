@@ -32,9 +32,10 @@ else
     fail=1
 fi
 # (0.25) the notes on two cores, the second core never trusted when it should not be (app/tests/cores_check.c), and the
-# shed order (app/tests/shed_check.c); (0.27) MOVE, each track's PAN and CHOP (app/tests/move_check.c): dabke.c included
-# whole in each
-for c in cores_check shed_check move_check; do
+# shed order (app/tests/shed_check.c); (0.27) MOVE, each track's PAN and CHOP (app/tests/move_check.c); (0.28) ANSWER, the
+# note cloud: OFF as 0.27 to the bit, his notes never cut, no crackle (app/tests/answer_check.c): dabke.c included whole
+# in each
+for c in cores_check shed_check move_check answer_check; do
     if cc -O1 -std=c99 -w -DPLAT_HOST -I app -I "$BASE/include" -o "$OUT/$c" "app/tests/$c.c" -lm &&
        "$OUT/$c" > "$OUT/$c.log" 2>&1; then
         echo "ok    $c  ($(grep -c ' ok$' "$OUT/$c.log") checks)"
@@ -43,4 +44,12 @@ for c in cores_check shed_check move_check; do
         fail=1
     fi
 done
+# (0.28) ANSWER OFF: a busy session through the whole app recorded, its SHA-256 0.27's own (app/tests/off027.sess)
+if "$H" app/tests/off027.sess "$OUT" > "$OUT/off027.log" 2>&1 &&
+   [ "$(shasum -a 256 "$OUT/off027.wav" | cut -d' ' -f1)" = "$(cut -d' ' -f1 app/tests/off027.sha256)" ]; then
+    echo "ok    off027  (1 checks: the session's sound 0.27's to the bit)"
+else
+    echo "FAIL  off027  (the session's sound is not 0.27's: $OUT/off027.wav)"
+    fail=1
+fi
 exit $fail

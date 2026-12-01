@@ -1,0 +1,603 @@
+# ANSWER (0.28; the owner's 12-01 "should be like that", Joe C.S.'s "Cumulus Keys" rack, its idea rebuilt with DABKE's
+# own sounds; RAGA MEOW 0.29's design and words, fm1-organ/docs/answer-1201.md): a note cloud answering what he plays
+# on the picked track (the core: as ever). Three answer voices (VOICE 1 the QANUN, on the left; VOICE 2 the OUD, a little
+# right of the centre; VOICE 3 the ORGAN plain, on the right), each answering each note he plays (his keys, MIDI in;
+# never a loop's) with CHANCE (30 %), a quarter, a half, three quarters of a beat after it (the tempo's: 167, 333,
+# 500 ms at 90), in the maqam (mostly his note; now and then the maqam's next up or down, or the octave up; never
+# outside it), a little softer. ARP: while he holds notes (his keys, or REC's hold), each voice plays them on the
+# rhythm's clock at ARP RATE (8THS), its own order. REVERSES: each answer's reversed echo a quarter of a beat after it,
+# on the other side. REVERB DECAY (the reverb's SIZE: the whole song's), REVERB AMT (the cloud's own send), CLOUD (its
+# level), MAIN (the picked track's LEVEL). Any of DABKE's sounds on a voice: the instruments, the ready sounds of their
+# own, the MY SOUNDs. The cloud on voices nothing of his needs: his notes take them first; the load's line (70 %) stops
+# it. The EDIT page's rows after the MIXER: ANSWER, ANSWER MIX, ANSWER VOICES. ANSWER OFF: none of it (0.27's sound to
+# the bit: app/tests/off027.sess). The engine's own checks (his notes never cut, no crackle, the clock, the maqam, the
+# cost): app/tests/answer_check.c. From the repository's root:
+#   app/build/host/dabke_host app/tests/answer.txt OUTDIR
+# (c_answer .. c_av3: ANSWER as kept, c_adecay the reverb's SIZE, c_amain the picked track's LEVEL; anN_n: voice N's
+# notes since an_mark; anN_ms its last answer's onset after his note; anN_pan its place (-70 left, 15, 70 right); anN_vel;
+# anN_g its newest answer's level x 1000; anN_eg, anN_eside its echo's level and side; anN_ph its last arpeggio note's
+# place in its beat, %; an_voices: the cloud's notes now; an_cloud: its voices sounding, a bit each; an_held: the notes
+# ARP holds; an_all, an_echoes, an_outside, an_drop, an_hisfirst: since an_mark; lr_db10: the output's last 186 ms,
+# left over right, tenths of a dB. Bayati on D: keys 9 D, 11 Eh, 12 F, 14 G, 16 A, 17 Bb, 19 C, 21 D)
+wait 900
+reverb0
+listen
+# ---- as it starts: OFF, 8THS, CHANCE 30 %, REVERSES OFF, REVERB AMT 30 %, CLOUD 70; QANUN, OUD, ORGAN
+expect c_aver 1
+expect c_answer 0
+expect c_arate 1
+expect c_achance 30
+expect c_arev 0
+expect c_aamt 30
+expect c_acloud 70
+expect c_av1 10
+expect c_av2 9
+expect c_av3 7
+expect c_adecay 35
+expect c_amain 80
+# the tempo at 90 (ALGO), the lead's ornaments off (the ORNAMENTS page, K4), the drone off (its row, K1)
+turn ALGO -25
+wait 60
+expect tempo 90
+tap LFO
+wait 30
+turn K4 -20
+wait 30
+tap LFO
+tap LFO
+wait 30
+turn K1 -5
+wait 30
+tap HOME
+wait 30
+# ---- OFF: nothing answers him
+an_mark
+key 9 down 100
+wait 600
+key 9 up
+key 12 down 90
+wait 600
+key 12 up
+wait 300
+expect an_all 0
+expect an_voices 0
+expect an_cloud 0
+# ---- the EDIT page's ANSWER rows, after its MIXER: EDIT, then EDIT again steps the rows (STEPS, SCENE, MIXER, ANSWER,
+# ANSWER MIX, ANSWER VOICES)
+tap EDIT
+wait 50
+expect page 6
+expect row 0
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+said EDIT: ANSWER
+where
+wait 50
+said ANSWER: ANSWER OFF, ANSWER ARP RATE 8THS, CHANCE 30 %, REVERSES OFF.
+turn K1 1
+wait 50
+said ANSWER ON
+expect c_answer 1
+turn K3 35
+wait 50
+said CHANCE 100 %
+expect c_achance 100
+# ---- ON: each voice answers his note, a quarter, a half, three quarters of a beat after it, in its place, softer
+an_mark
+key 9 down 100
+wait 150
+expect an1_n 0
+wait 50
+expect an1_n 1
+expect an2_n 0
+expect an1_ms 167
+expect an1_pan -70
+expect an1_vel >71
+expect an1_vel <87
+expect an1_his 62
+expect an1_key 62
+wait 150
+expect an2_n 1
+expect an3_n 0
+expect an2_ms 333
+expect an2_pan 15
+wait 170
+expect an3_n 1
+expect an3_ms 500
+expect an3_pan 70
+expect an_voices 3
+expect an_cloud 7
+expect an_outside 0
+shot answer-row.png
+key 9 up
+wait 3000
+expect an_voices 0
+# the cloud alone (his track muted: the MIDImix's MUTE 1): the QANUN's answer alone till the OUD's, on the left (its gains
+# 12.4 dB apart)
+midi 90 01 7F
+wait 50
+expect mute_eff 1
+key 9 down 100
+wait 320
+expect lr_db10 >100
+expect lr_db10 <145
+key 9 up
+wait 3000
+midi 90 01 7F
+wait 50
+expect mute_eff 0
+# ---- CHANCE: 30 %, some of twenty notes answered by each voice; 0, none
+turn K3 -35
+wait 50
+said CHANCE 30 %
+an_mark
+key 9 down 90
+wait 300
+key 9 up
+key 11 down 90
+wait 300
+key 11 up
+key 12 down 90
+wait 300
+key 12 up
+key 14 down 90
+wait 300
+key 14 up
+key 16 down 90
+wait 300
+key 16 up
+key 17 down 90
+wait 300
+key 17 up
+key 19 down 90
+wait 300
+key 19 up
+key 21 down 90
+wait 300
+key 21 up
+key 19 down 90
+wait 300
+key 19 up
+key 17 down 90
+wait 300
+key 17 up
+key 16 down 90
+wait 300
+key 16 up
+key 14 down 90
+wait 300
+key 14 up
+key 12 down 90
+wait 300
+key 12 up
+key 11 down 90
+wait 300
+key 11 up
+key 9 down 90
+wait 300
+key 9 up
+key 12 down 90
+wait 300
+key 12 up
+key 16 down 90
+wait 300
+key 16 up
+key 14 down 90
+wait 300
+key 14 up
+key 12 down 90
+wait 300
+key 12 up
+key 9 down 90
+wait 800
+key 9 up
+expect an1_n >1
+expect an1_n <13
+expect an2_n >1
+expect an2_n <13
+expect an3_n >1
+expect an3_n <13
+expect an_outside 0
+turn K3 -15
+wait 50
+said CHANCE 0 %
+an_mark
+key 9 down 90
+wait 300
+key 9 up
+key 12 down 90
+wait 300
+key 12 up
+key 16 down 90
+wait 800
+key 16 up
+expect an_all 0
+# ---- in the maqam, always: his keys outside Bayati on D (10 Eb, 13 F#, 15 Ab, 18 B) answered by its nearest, the
+# quarter tones its own
+turn K3 50
+wait 50
+said CHANCE 100 %
+an_mark
+key 10 down 100
+wait 600
+key 10 up
+key 13 down 100
+wait 600
+key 13 up
+key 15 down 100
+wait 600
+key 15 up
+key 18 down 100
+wait 600
+key 18 up
+key 11 down 100
+wait 600
+key 11 up
+expect an1_n 5
+expect an2_n 5
+expect an3_n 5
+expect an_outside 0
+wait 2000
+# ---- ARP: while he holds notes, each voice plays them on the clock, 8THS (two a beat: 333 ms at 90), CHANCE 100 %;
+# three beats held: six each, give or take one; voice 2 on the 8ths, voices 1 and 3 on the 16ths between
+turn K1 1
+wait 50
+said ANSWER ARP
+expect c_answer 2
+an_mark
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 2000
+expect an_held 3
+expect an1_n >4
+expect an1_n <8
+expect an2_n >4
+expect an2_n <8
+expect an3_n >4
+expect an3_n <8
+expect an1_ms -1
+expect an_outside 0
+expect an2_ph8 0
+expect an1_ph8 50
+expect an3_ph8 50
+key 9 up
+key 12 up
+key 16 up
+wait 50
+expect an_held 0
+an_mark
+wait 1000
+expect an_all 0
+# 16THS: twice as many
+turn K2 2
+wait 50
+said ANSWER ARP RATE 16THS
+expect c_arate 3
+an_mark
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 2000
+expect an1_n >10
+expect an1_n <14
+expect an2_n >10
+expect an3_n >10
+key 9 up
+key 12 up
+key 16 up
+wait 1500
+turn K2 -2
+wait 50
+# a note REC holds (no key down): the voices play on it
+key 12 down 100
+wait 200
+tap REC
+wait 50
+key 12 up
+wait 100
+expect frozen 1
+expect an_held 1
+an_mark
+wait 1500
+expect an1_n >2
+expect an2_n >2
+tap REC
+wait 100
+expect frozen 0
+expect an_held 0
+wait 2000
+# ---- REVERSES 40 %: each answer's reversed echo a quarter of a beat after it, on the other side, rising to its end
+turn K1 -1
+wait 50
+said ANSWER ON
+turn K4 20
+wait 50
+said REVERSES 40 %
+expect c_arev 40
+an_mark
+key 9 down 100
+wait 200
+expect an1_g >150
+wait 250
+expect an_echoes >0
+expect an1_eside 100
+expect an1_eg >0
+expect an1_eg <40
+wait 280
+expect an1_eg >60
+key 9 up
+wait 300
+expect an_echoes >1
+expect an_outside 0
+wait 3000
+turn K4 -20
+wait 50
+said REVERSES OFF
+an_mark
+key 9 down 100
+wait 900
+key 9 up
+expect an_echoes 0
+wait 3000
+# ---- ANSWER MIX: REVERB DECAY is the reverb's SIZE (the whole song's), said as its time; REVERB AMT the cloud's own
+# send; CLOUD its level; MAIN the picked track's LEVEL
+tap EDIT
+wait 50
+expect row 4
+said EDIT: ANSWER MIX
+where
+wait 50
+said ANSWER MIX: REVERB DECAY 1.6 S, REVERB AMT 30 %, CLOUD 70, MAIN 80.
+turn K1 10
+wait 50
+said REVERB DECAY 2.2 S
+expect c_adecay 45
+expect rv1 45
+turn K1 -10
+wait 50
+turn K4 -5
+wait 50
+said MAIN 70
+expect c_amain 70
+expect par0 70
+turn K4 5
+wait 50
+expect c_amain 80
+turn K2 10
+wait 50
+said REVERB AMT 50 %
+expect c_aamt 50
+turn K2 -10
+wait 50
+an_mark
+key 9 down 100
+wait 200
+expect an1_g >495
+expect an1_g <515
+key 9 up
+wait 3000
+turn K3 -10
+wait 50
+said CLOUD 50
+expect c_acloud 50
+key 9 down 100
+wait 200
+expect an1_g >352
+expect an1_g <370
+key 9 up
+wait 3000
+turn K3 10
+wait 50
+# ---- ANSWER VOICES: each voice's sound, any of DABKE's: the thirteen instruments, then the ready sounds of their own,
+# then the MY SOUNDs
+tap EDIT
+wait 50
+expect row 5
+said EDIT: ANSWER VOICES
+where
+wait 50
+said ANSWER VOICES: VOICE 1 QANUN, VOICE 2 OUD, VOICE 3 ORGAN.
+turn K1 3
+wait 50
+said VOICE 1 MIJWIZ BUZZ
+expect c_av1 33
+turn K1 6
+wait 50
+said VOICE 1 SAZ
+an_mark
+key 9 down 100
+wait 300
+expect an1_n 1
+key 9 up
+wait 2000
+turn K1 -9
+wait 50
+said VOICE 1 QANUN
+turn K2 -1
+wait 50
+said VOICE 2 BUZUQ
+turn K2 1
+wait 50
+said VOICE 2 OUD
+turn K3 -1
+wait 50
+said VOICE 3 STRINGS
+turn K3 1
+wait 50
+said VOICE 3 ORGAN
+# a MY SOUND kept: on the list after the ready sounds (the list's last)
+mysound 2
+wait 100
+turn K3 -8
+wait 50
+said VOICE 3 MY SOUND 3
+expect c_av3 102
+turn K3 8
+wait 50
+said VOICE 3 ORGAN
+expect c_av3 7
+tap EDIT
+wait 50
+expect row 0
+said EDIT: STEPS
+# ---- never a loop's notes: a loop of his on the picked track plays on, unanswered (ANSWER ON, CHANCE 100 %)
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+turn K1 -1
+wait 50
+said ANSWER OFF
+tap SEQ
+wait 50
+key 14 down 100
+wait 400
+key 14 up
+key 16 down 100
+wait 400
+key 16 up
+wait 200
+tap SEQ
+wait 300
+expect loop0 2
+turn K1 1
+wait 50
+said ANSWER ON
+an_mark
+wait 4000
+expect loop_plays >2
+expect an_all 0
+tap SEQ
+wait 50
+press SEQ
+wait 1200
+release SEQ
+wait 2000
+# ---- a drum sound picked: its keys hit drums, nothing to answer (the picture says so); the core is the picked track
+press SEL
+tapkey w4
+release SEL
+wait 60
+expect track 5
+an_mark
+key 9 down 100
+wait 600
+key 9 up
+wait 100
+expect an_all 0
+shot answer-drum.png
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect track 3
+an_mark
+key 9 down 100
+wait 600
+key 9 up
+wait 100
+expect an_all 3
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+wait 3000
+# ---- his notes before the cloud's: everything stopped (the rhythm the loop started too), the processor as if three
+# times as slow (eleven notes fit), his chord of four (POLY): every one of his sounding, the cloud with what is left
+# under its 70 % of the budget, none of his let go for it; the readout's DROPPED 0 (his)
+settle
+wait 2000
+expect running 0
+tap ENV
+wait 30
+turn K2 2
+wait 30
+expect ch1 2
+cpu 300
+wait 100
+an_mark
+key 9 down 100
+key 12 down 100
+key 16 down 100
+key 19 down 100
+wait 700
+expect voice_cap 11
+expect voices0 4
+expect an_voices >0
+expect an_hisfirst 0
+expect shed 0
+where
+said DROPPED 0 CORES 2
+key 9 up
+key 12 up
+key 16 up
+key 19 up
+cpu 100
+wait 3000
+# ---- the load's line (70 %): the cloud's notes go, none start for half a second; his play on
+loadpct 75
+wait 100
+an_mark
+key 9 down 100
+wait 600
+expect voices0 1
+expect an_all 0
+expect an_hold 1
+key 9 up
+loadpct -1
+wait 1000
+an_mark
+key 9 down 100
+wait 600
+key 9 up
+expect an_all 3
+wait 3000
+# ---- the readout: the cloud's notes in VOICES, beside them CLOUD and CLOUD DROPPED (his DROPPED his own)
+key 9 down 100
+wait 560
+expect an_voices 3
+where
+said VOICES 4 DROPPED 0
+where
+said CLOUD 3 CLOUD DROPPED
+key 9 up
+wait 3000
+# ---- kept over a power-off
+tap EDIT
+wait 50
+expect row 3
+turn K2 3
+wait 50
+turn K4 10
+wait 50
+expect c_arate 4
+expect c_arev 20
+wait 6000
+expect dirty 0
+reboot
+wait 900
+expect c_aver 1
+expect c_answer 1
+expect c_arate 4
+expect c_achance 100
+expect c_arev 20
+expect c_av1 10
+expect c_av3 7
+# ---- NEW (KEEP THE JAM's last place): a clean jam, ANSWER OFF at its starts
+tap SAVE
+wait 60
+turn SELECT -1
+wait 60
+expect slot 5
+tap PLAY
+wait 600
+expect c_answer 0
+expect c_achance 30
+expect c_arev 0
+expect c_arate 1

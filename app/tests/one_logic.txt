@@ -139,7 +139,8 @@ tap GLO
 wait 50
 expect page 5
 
-# ---- EDIT tapped: the EDIT page (its rows STEPS, SCENE, MIXER); again, the next row
+# ---- EDIT tapped: the EDIT page (its rows STEPS, SCENE, MIXER, then (0.28) ANSWER, ANSWER MIX, ANSWER VOICES); again,
+# the next row
 tap EDIT
 wait 50
 expect page 6
@@ -153,6 +154,18 @@ tap EDIT
 wait 50
 expect row 2
 said EDIT: TRACK 1 MIXER
+tap EDIT
+wait 50
+expect row 3
+said EDIT: ANSWER
+tap EDIT
+wait 50
+expect row 4
+said EDIT: ANSWER MIX
+tap EDIT
+wait 50
+expect row 5
+said EDIT: ANSWER VOICES
 tap EDIT
 wait 50
 expect row 0

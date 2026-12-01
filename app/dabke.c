@@ -330,12 +330,15 @@ typedef struct {
 static tone_t TT[DAB_NTRK];             /* each track's note sound, worked out (a drum sound: unused) */
 #define TD TT[PART_DRONE]               /* (the drone's line, made by its own generator while its track has a drone sound) */
 static uint8_t tfam[DAB_NTRK] = {SF_LEAD, SF_DRONE, SF_LEFT, SF_BASS, SF_KICK, SF_DARB, SF_CLAP, SF_RIQ}, tidx[DAB_NTRK];
-enum { R_KEY, R_BASS = 2, R_BACK, R_LOOP, R_DRN };   /* a note's role: a key's, the bass line's, the backing's, a loop's,
-                                         * the drone line's (its track's sound not the drone's own) */
+enum { R_KEY, R_BASS = 2, R_BACK, R_LOOP, R_DRN, R_ANS };   /* a note's role: a key's, the bass line's, the backing's, a
+                                         * loop's, the drone line's (its track's sound not the drone's own); (0.28) one
+                                         * of ANSWER's (its cloud's: never his) */
 
 typedef struct {
     uint8_t used, m, n, gate, model;    /* m: its role (R_*) */
     uint8_t die;                        /* (0.25) the guard let it go: it fades out in some 5 ms, then ends (shed_one) */
+    uint8_t an;                         /* (0.28) ANSWER's: its place in the cloud's list + 1 (in the bytes the struct had
+                                         * spare: as long as ever) */
     float dg;                           /* (its fade's level now, 1 to 0: render_voice) */
     uint8_t tr, fam;                    /* its track, that track's sound's family as it began */
     int8_t oct;                         /* the octave layer: -12, 0, +12 */
@@ -353,6 +356,65 @@ static uint32_t vo_age;
 static int voice_cap = NV;
 static volatile uint32_t overloads;
 static uint32_t overloads_seen, calm;
+/* (0.28) ANSWER (dabke.h): its notes (the cloud's: each a voice of vo with the role R_ANS, its place in cn), its sounds,
+ * its lines. In the pool (app.h: the RAM's room is for what the platform needs; the pool's is the app's), zero at the
+ * start. Its notes on the voices only where nothing of his is: at most AN_MAX at once, under the voice cap and the load's
+ * guard, AN_SPARE voices always left free; the shed order, the guard and the load's let them go first */
+#define AN_MAX 6                        /* the cloud's notes at once, at most: three answers and their echoes */
+#define AN_SPARE 2                      /* voices it always leaves free (his next notes find one at once, nothing cut) */
+#define AQN 12                          /* answers (and echoes) waiting for their time */
+typedef struct {
+    uint8_t slot, vi, rv, live;         /* its voice (vo); its answer voice (0..2); 1: a reversed echo; in use */
+    float g;                            /* its level (an echo's: REVERSES) */
+    float gl, gr, gl1, gr1;             /* its gains, left and right, at this block's start and end */
+    uint32_t off, at, len;              /* its note's end (the cloud's clock); an echo's start and its swell's length */
+} cn_t;
+static cn_t cn[AN_MAX] PLAT_POOL;
+static float anL[2][BS] PLAT_POOL, anR[2][BS] PLAT_POOL;   /* the cloud's lines, left and right: the first core's, the
+                                         * second's (added to the first's after the join, as bus2) */
+static struct {
+    uint8_t on, core, npb;              /* ANSWER (DAB_ANS_*), the core (the picked track), ARP RATE (notes a beat) */
+    uint8_t model[DAB_NANS];            /* each voice's instrument (MD_*) */
+    float chance, rev, amt, cloud;      /* CHANCE, REVERSES, REVERB AMT, CLOUD: 0..1 */
+    float vg[DAB_NANS];                 /* each voice's instrument's gain (evened) */
+    float kn[DAB_NANS][7];              /* each voice's sound's knobs (TONE, BUZZ, cents apart, BREATH, BODY, ATTACK s,
+                                         * RELEASE s); a plain instrument's: its own */
+    uint8_t plain[DAB_NANS];            /* (1: the instrument alone, plain) */
+    struct { uint32_t at; uint8_t note, vel, vi, rev, his; } q[AQN];   /* (at: the cloud's clock; his: the key it answers) */
+    uint8_t nq;
+    uint8_t key[8], kvel[8], nk;        /* the core's keys down, newest last, their velocities (ARP's velocity) */
+    uint32_t anext[DAB_NANS];           /* ARP: each voice's next point (the rhythm's clock, BEAT a beat), its place */
+    int8_t aidx[DAB_NANS];
+    uint8_t arun, arunRun, anpb;        /* (stepping; the clock and ARP RATE it found its points on) */
+    uint32_t clk;                       /* the cloud's own clock, samples (onsets, ends) */
+    uint32_t hold;                      /* the load's pause: samples left (no new note meanwhile) */
+    uint8_t n;                          /* its notes now (cn in use) */
+    uint32_t rs;                        /* its own dice (the engine's noise and ornaments untouched) */
+#ifdef PLAT_HOST
+    uint32_t cnt[DAB_NANS], echoes, outside, adrop, eover, hisfirst, cut;   /* (the tests': each voice's notes; echoes;
+                                         * notes outside the maqam; answers not played; echoes started on a voice
+                                         * sounding; his notes let go while one of the cloud's sounded; the cloud's cut
+                                         * at once for a note of his, every voice in use) */
+    int16_t lnote[DAB_NANS], lms[DAB_NANS], lkey[DAB_NANS];   /* (each voice's last: its key, its onset after his note
+                                         * (ms; -1 an arpeggio's), his key) */
+    uint8_t lvel[DAB_NANS];
+    uint32_t lph[DAB_NANS];             /* (its last arpeggio note's place on the clock, BEAT a beat) */
+#endif
+} AN PLAT_POOL;
+#define AN_TRIM 0.8f                    /* (the cloud's level at CLOUD 100: a track's at LEVEL 80) */
+#define AN_ESW 6.0f                     /* (an echo's swell: from 36 dB under, doubling each sixth of its length: a ring
+                                         * dying 36 dB over it, played backwards) */
+#define AN_CUT (0.008f * SR)            /* (its cut: 8 ms; then its voice free at once) */
+#define AN_GL 0.15f                     /* (its gains' glide a block: some 5 ms) */
+#define AN_LOAD 70u                     /* (the load, %, at which its notes go and none start for half a second: under
+                                         * the guard's 80, so the cloud never brings his notes to it) */
+static const uint8_t AN_U[MD_COUNT] = {33, 30, 19, 26, 20, 36, 19, 12, 20, 20, 20, 19, 19};   /* (one of its notes'
+                                         * work in the load's units, each instrument's: its sound's at its heaviest knobs
+                                         * (BUZZ, BREATH up) and its two gains into the cloud's lines; measured on the host
+                                         * against his MIJWIZ note's 26, app/tests/answer_check.c prints it again) */
+#define AN_BUDGET 0.70f                 /* (its notes start only while the plan, with them, is under 70 % of the guard's
+                                         * budget, and the load under 70 %: COMBO's plan; past the budget they go first) */
+static const float AN_PAN[DAB_NANS] = {-0.7f, 0.15f, 0.7f};   /* (left, a little right of the centre, right) */
 
 static float par[P_COUNT];
 /* each track's own lead sound (dabke.h DAB_SK): its knobs, then its choices; the whole instrument's of the same names
@@ -747,7 +809,7 @@ static uint32_t scopeW, scopeDiv;
 enum { M_KEY, M_PAR, M_NTUNE, M_RHY, M_RUN, M_SYNC, M_ACC, M_STYLE, M_FILL, M_FADE, M_DRUM, M_OWN,
        M_TRKREC, M_UNDO, M_CLEARALL, M_LOOPSET, M_STEP, M_DHIT, M_STEPSSET, M_HOLD, M_TSND, M_PANIC,
        M_NADD, M_NDEL, M_TLEN, M_LOCK, M_LKCLEAR, M_MUTE, M_TPAR, M_HOLDOFF, M_HOLDMV, M_FREEZE, M_LOOPOFF, M_TCLEAR,
-       M_FXOFF, M_MEQ, M_MASTER, M_CHO, M_RVB, M_ARP, M_MOVE };
+       M_FXOFF, M_MEQ, M_MASTER, M_CHO, M_RVB, M_ARP, M_MOVE, M_ANS, M_ANSV };
 typedef struct { uint8_t t; int16_t a, b; float f, g, h; } msg_t;
 #define QN 512u
 static msg_t q[QN];
@@ -760,6 +822,8 @@ static uint8_t sh_pat[DAB_NTRK][DAB_TLANE][DAB_TPAT], sh_edit, sh_dn[DAB_NTRK], 
 static uint8_t sh_own[DAB_NDRUM * DAB_RMAX];
 static float sh_mvp[DAB_NTRK], sh_mvd[DAB_NTRK];   /* (0.27) every track's PAN and CHOP DEPTH, SPEED on their way */
 static uint8_t sh_mvs[DAB_NTRK];
+static float sh_an[DAB_NANS][7] PLAT_POOL;   /* (0.28) each ANSWER voice's sound's knobs on their way (in the pool, as
+                                         * its other state) */
 
 #ifdef DAB_TRACE
 void dab_trace(int drum, float amp, uint32_t clock);   /* the test harness's: each drum hit, when */
@@ -1188,20 +1252,48 @@ static int shed_rank(const voice_t *v, int want)
     return want >= 0 && (v->tr & 7) == want ? 1 : 2;
 }
 static int v_units(const voice_t *v);
+static int an_shed1(void)               /* (0.28) the shed order's first: one of ANSWER's notes let go (an echo first, then
+                                         * one ringing on, then the oldest), fading out as any note the guard lets go: 1;
+                                         * 0: none of its sounding (then his, in the order below) */
+{
+    int i, best = -1, br = 0;
+    for (i = 0; i < NV; i++) {
+        const voice_t *v = &vo[i];
+        int r;
+        if (!v->used || v->m != R_ANS || v->die) continue;
+        r = cn[(v->an - 1u) % AN_MAX].rv ? 0 : !v->gate ? 1 : 2;
+        if (best < 0 || r < br || (r == br && v->vage < vo[best].vage)) { best = i; br = r; }
+    }
+    if (best < 0) return 0;
+    vo[best].die = 1; vo[best].gate = 0; vo[best].dg = 1.0f;
+    st.an_drop++;
+    return 1;
+}
+static int an_shed_all(void)            /* (0.28, the load's guard) every note of ANSWER's let go: how many */
+{
+    int k = 0;
+    while (an_shed1()) k++;
+    return k;
+}
 static int shed_one(int want, int maxr) /* a note goes (shed_rank's order, below rank maxr; within it the heaviest, then the
-                                         * oldest): 1; 0: none */
+                                         * oldest): 1; 0: none. (0.28) ANSWER's before any of his, whatever their rank */
 {
     int i, best = -1, br = 0, bu = 0;
+    if (AN.n && an_shed1()) return 1;
     for (i = 0; i < NV; i++) {
         const voice_t *v = &vo[i];
         int r, u;
-        if (!v->used || v->die || v->used == 2) continue;   /* (2: a note starting now, start's octave layer) */
+        if (!v->used || v->die || v->used == 2 || v->m == R_ANS) continue;   /* (2: a note starting now, start's octave
+                                         * layer; ANSWER's: above, never ranked with his) */
         r = shed_rank(v, want);
         if (r >= maxr) continue;
         u = v_units(v);
         if (best < 0 || r < br || (r == br && (u > bu || (u == bu && v->vage < vo[best].vage)))) { best = i; br = r; bu = u; }
     }
     if (best < 0) return 0;
+#ifdef PLAT_HOST
+    for (i = 0; i < NV; i++) if (vo[i].used && vo[i].m == R_ANS && !vo[i].die) AN.hisfirst++;   /* (0.28: never) */
+#endif
     vo[best].die = 1; vo[best].gate = 0; vo[best].dg = 1.0f;
     st.shed++;
     return 1;
@@ -1216,9 +1308,21 @@ static int free_slot(int want, int part)   /* a slot for a note of track want (p
             break;
         }
     for (i = 0; i < NV && slot < 0; i++) if (!vo[i].used) slot = i;
-    if (slot < 0) {                 /* every slot in use (some fading): the faded furthest goes now, else the shed order's */
+    if (slot < 0) {                 /* every slot in use (some fading): the faded furthest goes now, else the shed order's
+                                     * (0.28: one of ANSWER's first, its furthest faded, else its oldest: never one of his
+                                     * fading out cut short for the cloud's) */
         int best = -1;
-        for (i = 0; i < NV; i++) if (vo[i].used && vo[i].die && (best < 0 || vo[i].dg < vo[best].dg)) best = i;
+        for (i = 0; AN.n && i < NV; i++)
+            if (vo[i].used && vo[i].m == R_ANS &&
+                (best < 0 || (vo[i].die && (!vo[best].die || vo[i].dg < vo[best].dg)) ||
+                 (!vo[i].die && !vo[best].die && vo[i].vage < vo[best].vage)))
+                best = i;
+        if (best >= 0 && !vo[best].die) st.an_drop++;
+#ifdef PLAT_HOST
+        if (best >= 0) AN.cut++;        /* (the tests: one of the cloud's cut for his, every voice in use: never) */
+#endif
+        if (best < 0)
+            for (i = 0; i < NV; i++) if (vo[i].used && vo[i].die && (best < 0 || vo[i].dg < vo[best].dg)) best = i;
         if (best < 0) {
             if (!shed_one(want, part ? 4 : 3)) return -1;
             for (i = 0; i < NV; i++) if (vo[i].used && vo[i].die && (best < 0 || vo[i].dg < vo[best].dg)) best = i;
@@ -1391,6 +1495,453 @@ static void loop_one(int t, int note)   /* a loop's note on a sound that plays o
         else v->gate = 0;
     }
     if (!moved) start(R_LOOP, t, note, 100);
+}
+
+/* --------------------------------------------------------- (0.28) ANSWER --- */
+/* (dabke.h) RAGA MEOW 0.29's (meend.c an_*), on DABKE's voices: the answers wait for their onsets in AN.q (the cloud's
+ * own clock, samples); ARP steps on the rhythm's clock (its arpeggios'); each of the cloud's notes a voice of vo with
+ * the role R_ANS and its sound in TA (TT's are the tracks'), rendered by render_voice as any note, on either core, into
+ * the cloud's lines (anL, anR), each its place in the field and its level by cn's gains; mixed after the effects, with
+ * its own send into the reverb (post_chain). Its voices only where nothing of his is: an_take */
+static tone_t TA[2 * DAB_NANS] PLAT_POOL;   /* each answer voice's sound, then its echoes' */
+static float an_rnd(void)               /* 0 .. 1 */
+{
+    AN.rs = AN.rs * 1664525u + 1013904223u;
+    return (float)(AN.rs >> 8) * (1.0f / 16777216.0f);
+}
+static float an_beat(void) { return 60.0f * SR / clampf(par[P_TEMPO], 30.0f, 300.0f); }   /* (a beat at the tempo:
+                                         * samples) */
+static int an_snap(int n)               /* the maqam's key nearest key n, by pitch (its quarter tones in; a tie: the lower;
+                                         * n itself when it is one) */
+{
+    float p = key_pitch(n), bd = 1e9f;
+    int k, best = n;
+    if (scale_has(n)) return n;
+    for (k = n - 6; k <= n + 6; k++)
+        if (k >= 0 && k <= 127 && scale_has(k) && fm_fabsf(key_pitch(k) - p) < bd) { bd = fm_fabsf(key_pitch(k) - p); best = k; }
+    return best;
+}
+static int an_next_key(int n, int up)   /* the maqam's next key above (below) key n */
+{
+    int k;
+    for (k = 1; k <= 12; k++) {
+        int m = up ? n + k : n - k;
+        if (m >= 0 && m <= 127 && scale_has(m)) return m;
+    }
+    return n;
+}
+static int an_pitch(int n)              /* an answer to his key n: in the maqam, mostly his note; now and then the maqam's
+                                         * next note up or down, or the octave up */
+{
+    int b = an_snap(n);
+    float u = an_rnd();
+    return u < 0.62f ? b : u < 0.75f ? an_next_key(b, 1) : u < 0.88f ? an_next_key(b, 0) : b + 12 <= 127 ? b + 12 : b;
+}
+static int an_vel(int vel)              /* a little under his */
+{
+    float v = (float)vel * (0.72f + 0.14f * an_rnd());
+    return v < 8.0f ? 8 : (int)v;
+}
+static int an_key_of(int note)          /* (his key as the cloud answers it: a bass sound's two octaves up, where his key
+                                         * is: the cloud in the keys' register) */
+{
+    return tfam[AN.core & 7] == SF_BASS && note + 24 <= 127 ? note + 24 : note;
+}
+static void an_tone(int i)              /* answer voice i's sound for answering (TA[i]) and its echoes' (TA[i + DAB_NANS]).
+                                         * An instrument alone (plain, as the voices start): its own tone (as the left hand
+                                         * plays it), a quick start (8 ms at most), a plucked one ringing its own ring, the
+                                         * others a soft ring (0.6 s), the ORGAN plain (no buzz: the soft round keys). A ready
+                                         * sound or a MY SOUND: its own knobs, its start at most 60 ms, a plucked one its
+                                         * own ring, the others ringing 0.25 to 1.5 s. Its echoes: the same, held steady (a
+                                         * string ringing on, 8 s), their swell made in the mix */
+{
+    int j = i % DAB_NANS, m = AN.model[j] < MD_COUNT ? AN.model[j] : MD_QANUN;
+    const float *d = AN.plain[j] ? MD_DEF[m] : AN.kn[j];
+    float atk, rel, buzz = AN.plain[j] && m == MD_ORGAN ? 0.0f : d[1];
+    if (AN.plain[j]) {
+        atk = d[5] < 0.008f ? d[5] : 0.008f;
+        rel = MD_PLUCKED(m) ? d[6] : 0.6f;
+    } else {
+        atk = clampf(d[5], 0.001f, 0.06f);
+        rel = MD_PLUCKED(m) ? clampf(d[6], 0.05f, 4.0f) : clampf(d[6], 0.25f, 1.5f);
+    }
+    make_tone(&TA[j], m, d[0], buzz, d[2], d[3], d[4], atk, rel);
+    if (!AN.plain[j]) buzz_heard(&TA[j], m, d[0], buzz);   /* (its BUZZ as a track's sound has it) */
+    make_tone(&TA[j + DAB_NANS], m, d[0], buzz, d[2], d[3], d[4], 0.005f, MD_PLUCKED(m) ? 8.0f : 0.04f);
+    if (!AN.plain[j]) buzz_heard(&TA[j + DAB_NANS], m, d[0], buzz);
+}
+static void an_target(const cn_t *c, uint32_t at, float *l, float *r)   /* its gains at the cloud's clock at: its place
+                                         * in the field (equal power), CLOUD, its instrument's gain, its level; an echo
+                                         * rising as a ring played backwards to its end, there cut in 8 ms */
+{
+    int vi = c->vi % DAB_NANS;
+    float g = AN.cloud * AN_TRIM * AN.vg[vi] * c->g, p = c->rv ? -AN_PAN[vi] : AN_PAN[vi], u = (p + 1.0f) * 0.125f;
+    if (c->rv) {
+        float tt = (float)(int32_t)(at - c->at), ln = (float)c->len + 1.0f;
+        g *= tt < ln ? fm_exp2f(AN_ESW * (tt / ln - 1.0f)) : fm_maxf(0.0f, 1.0f - (tt - ln) * (1.0f / AN_CUT));
+    }
+    *l = g * 1.4142136f * sin_turn(u + 0.25f);
+    *r = g * 1.4142136f * sin_turn(u);
+}
+static int plan_units(int ans, int extra, int *pw0, int *pw1);
+static int an_take(int rev, int vi, int may_free, int *ci)   /* a voice for one of the cloud's notes (answer voice vi's):
+                                         * a free one, from the top (his take the lowest), under the voice cap and the
+                                         * load's guard, AN_SPARE left free, AN_MAX of its own at most, the plan with it
+                                         * under 70 % of the budget, the load under 70 % (AN.hold): its slot (>= 0; its
+                                         * place in the list in ci). None: -1 when one of its own was let go for it
+                                         * (may_free; no free voice: an answer lets go an echo, else one ringing on, else
+                                         * its oldest; an echo only an echo or one ringing on): the next block tries again;
+                                         * -2 none (never one of his: it is not played) */
+{
+    int cap = voice_cap < guard_cap ? voice_cap : guard_cap, i, k = -1, best = -1, br = 0, w0, w1;
+    if (AN.hold)
+        return -2;
+    if (plan_units(0, AN_U[AN.model[vi % DAB_NANS] % MD_COUNT], &w0, &w1) > (int)(AN_BUDGET * (float)st.budget))
+        return -2;                      /* (the budget's 70 % reached: not played) */
+    for (i = 0; i < AN_MAX && k < 0; i++) if (!cn[i].live) k = i;
+    if (k >= 0 && voices_live() < cap && voices_used() < NV - AN_SPARE)
+        for (i = NV - 1; i >= 0; i--)
+            if (!vo[i].used) { *ci = k; return i; }
+    for (i = 0; may_free && i < NV; i++) {
+        const voice_t *v = &vo[i];
+        int r;
+        if (!v->used || v->m != R_ANS || v->die) continue;
+        r = cn[(v->an - 1u) % AN_MAX].rv ? 0 : !v->gate ? 1 : 2;
+        if (rev && r > 1) continue;
+        if (best < 0 || r < br || (r == br && v->vage < vo[best].vage)) { best = i; br = r; }
+    }
+    if (best < 0) return -2;
+    vo[best].die = 1; vo[best].gate = 0; vo[best].dg = 1.0f;
+    return -1;
+}
+static int an_own(int vi)               /* (RAGA MEOW's "its own last one: a fresh note on it") answer voice vi's last
+                                         * answer, sounding still (not fading out, its sound as it is now): its place in
+                                         * the list; -1 none */
+{
+    int i;
+    for (i = 0; i < AN_MAX; i++) {
+        const cn_t *c = &cn[i];
+        const voice_t *v = &vo[c->slot % NV];
+        if (c->live && !c->rv && c->vi == vi && v->used && v->m == R_ANS && v->an == i + 1 && !v->die &&
+            v->model == TA[vi].model)
+            return i;
+    }
+    return -1;
+}
+static void an_again(int ci, int note, int vel)   /* the new note on its voice's last one: its key, its gate again; a
+                                         * string's ring damped to a quarter and plucked anew (as a hand stops it and
+                                         * plays); another's envelope on from where it is, its velocity half the way */
+{
+    voice_t *v = &vo[cn[ci].slot % NV];
+    v->n = (uint8_t)note;
+    v->base = key_pitch(note) + K.tune;
+    v->gate = 1;
+    v->age = 0.0f;
+    v->vage = ++vo_age;
+    if (MD_PLUCKED(v->model)) {
+        int i;
+        for (i = 0; i < KSN; i++) ksbuf[v->slot][i] *= 0.25f;
+        v->vel = vel_gain(vel);
+        v->g = 1.0f;
+        ks_pluck(v, v->vel);
+    } else
+        v->vel += (vel_gain(vel) - v->vel) * 0.5f;
+}
+static void an_start(int slot, int ci, int note, int vel)   /* cloud note ci on voice slot: voice_init's, with its own
+                                         * sound (TA), the maqam's tuning (K's, as every note not a lead sound's), no
+                                         * ornament, no glide */
+{
+    voice_t *v = &vo[slot % NV];
+    const tone_t *t = &TA[cn[ci].vi % DAB_NANS + (cn[ci].rv ? DAB_NANS : 0)];
+    v->used = 1; v->die = 0; v->dg = 1.0f; v->m = R_ANS; v->n = (uint8_t)note; v->gate = 1; v->oct = 0; v->slot = (uint8_t)(slot % NV);
+    v->tr = 0; v->fam = SF_N; v->an = (uint8_t)(ci + 1);
+    v->model = t->model; v->vel = vel_gain(vel); v->g = 0.0f; v->pp = 1.0f; v->vage = ++vo_age;
+    v->gl = 0.0f; v->oo = 0.0f; v->ot = 0.0f; v->okk = 0.6f; v->orn = ORN_OFF; v->shake = -1.0f; v->ostep = 0; v->otime = 0;
+    v->up = v->down = 0.0f; v->oph = 0.0f;
+    v->vamt = 0.0f; v->age = 0.0f; v->kexc = 0; v->kpick = 0; v->pick = 0;
+    v->s1 = v->s2 = v->s3 = v->s4 = 0.0f; v->kprev = 0.0f; v->kexl = 0.0f; v->kw = 0;
+    v->ph1 = AN.rs; v->ph2 = AN.rs * 2654435761u;   /* (its own dice: the engine's noise untouched) */
+    v->base = key_pitch(note) + K.tune;
+    if (MD_PLUCKED(t->model)) {
+        float f = 440.0f * fm_exp2f((v->base - 69.0f) * (1.0f / 12.0f)), L = SR / f - 0.5f;
+        int i;
+        while (L > (float)(KSN - 4)) L *= 0.5f;
+        v->klen = L < 2.0f ? 2.0f : L;
+        for (i = 0; i < KSN; i++) ksbuf[v->slot][i] = 0.0f;
+        v->g = 1.0f;
+        ks_pluck(v, v->vel);
+    }
+}
+#ifdef PLAT_HOST
+static int an_ms, an_his;               /* (the tests': the note's onset after his, ms (-1: an arpeggio's); his key) */
+#endif
+static int an_play(int vi, int note, int vel, int rev, uint32_t len, int last)   /* one of the cloud's notes now (an
+                                         * answer, an arpeggio's, an echo), sounding len samples: an answer on its voice's
+                                         * last one still sounding (a fresh note on it), else on a voice nothing sounds on;
+                                         * 1 done (played, or no voice for it: not played); 0 (not its last try) one of
+                                         * the cloud's own let go for it: the next block */
+{
+    int ci = -1, s = 0;
+    cn_t *c;
+    vi %= DAB_NANS;
+    if (!rev && !AN.hold)
+        ci = an_own(vi);
+    if (ci >= 0) {                      /* (its own last one: the new note on it) */
+        c = &cn[ci];
+        an_again(ci, note, vel);
+        c->g = 1.0f;
+        c->at = AN.clk; c->len = len; c->off = AN.clk + len;
+    } else {
+        ci = 0;
+        s = an_take(rev, vi, !last, &ci);
+        if (s == -1 && !last) return 0;
+        if (s < 0) {                    /* (no spare voice: not played) */
+            st.an_drop++;
+#ifdef PLAT_HOST
+            AN.adrop += !rev;
+#endif
+            return 1;
+        }
+        c = &cn[ci];
+        c->slot = (uint8_t)s; c->vi = (uint8_t)vi; c->rv = (uint8_t)(rev != 0); c->live = 1;
+        c->g = rev ? AN.rev : 1.0f;
+        c->at = AN.clk; c->len = len;
+        c->off = AN.clk + len + (rev ? (uint32_t)AN_CUT + 2u : 0u);   /* (an answer: let go there, ringing on; an echo:
+                                         * its cut done there, its voice free at the next block) */
+#ifdef PLAT_HOST
+        AN.eover += rev && vo[s].used;
+#endif
+        an_start(s, ci, note, vel);
+        an_target(c, AN.clk, &c->gl, &c->gr);   /* (new: its gains at once where it sounds) */
+        c->gl1 = c->gl; c->gr1 = c->gr;
+        AN.n++;
+    }
+    st.answers++;
+#ifdef PLAT_HOST
+    if (rev) AN.echoes++;
+    else {
+        AN.cnt[c->vi]++;
+        AN.lnote[c->vi] = (int16_t)note;
+        AN.lms[c->vi] = (int16_t)an_ms;
+        AN.lkey[c->vi] = (int16_t)an_his;
+        AN.lvel[c->vi] = (uint8_t)vel;
+    }
+    if (!scale_has(note)) AN.outside++;
+#endif
+    if (!rev && AN.rev > 0.0f && AN.nq < AQN) {   /* (its reversed echo, a quarter of a beat on) */
+        AN.q[AN.nq].at = AN.clk + (uint32_t)(0.25f * an_beat());
+        AN.q[AN.nq].note = (uint8_t)note;
+        AN.q[AN.nq].vel = (uint8_t)vel;
+        AN.q[AN.nq].vi = (uint8_t)(vi % DAB_NANS);
+        AN.q[AN.nq].his = (uint8_t)note;
+        AN.q[AN.nq++].rev = 1;
+    }
+    return 1;
+}
+static void an_key(int note, int vel)   /* a key of the core's, his (its keys, MIDI in), down (vel) or up (0): ON, each
+                                         * voice answers it with CHANCE at its onset (the queue full: in an echo's place,
+                                         * else not) */
+{
+    int i, j;
+    for (i = 0; i < AN.nk && AN.key[i] != note; i++)
+        ;
+    if (!vel) {                         /* (let go: no longer held) */
+        if (i < AN.nk) {
+            for (j = i; j < AN.nk - 1; j++) { AN.key[j] = AN.key[j + 1]; AN.kvel[j] = AN.kvel[j + 1]; }
+            AN.nk--;
+        }
+        return;
+    }
+    if (i == AN.nk) {
+        if (AN.nk >= 8) {               /* (the oldest gone) */
+            for (j = 0; j < 7; j++) { AN.key[j] = AN.key[j + 1]; AN.kvel[j] = AN.kvel[j + 1]; }
+            AN.nk = 7;
+        }
+        AN.key[AN.nk] = (uint8_t)note;
+        AN.kvel[AN.nk++] = (uint8_t)vel;
+    }
+    if (AN.on != DAB_ANS_ON) return;
+    {
+        float b = an_beat();
+        int n = an_key_of(note);
+        for (i = 0; i < DAB_NANS; i++)
+            if (an_rnd() < AN.chance) {
+                uint32_t d = (uint32_t)(0.25f * b * (float)(i + 1));
+                int k = AN.nq;
+                if (k >= AQN)
+                    for (k = 0; k < AQN && !AN.q[k].rev; k++)
+                        ;
+                if (k >= AQN) {
+                    st.an_drop++;
+#ifdef PLAT_HOST
+                    AN.adrop++;
+#endif
+                    continue;
+                }
+                if (k == AN.nq) AN.nq++;
+                else st.an_drop++;      /* (the echo it takes the place of) */
+                AN.q[k].at = AN.clk + d;
+                AN.q[k].note = (uint8_t)an_pitch(n);
+                AN.q[k].vel = (uint8_t)an_vel(vel);
+                AN.q[k].vi = (uint8_t)i;
+                AN.q[k].rev = 0;
+                AN.q[k].his = (uint8_t)n;
+            }
+    }
+}
+static int an_held(uint8_t *c, int *vel)   /* (ARP) the notes held on the core: his keys down, and what REC holds there;
+                                         * low to high, one each, eight at most (as the cloud answers them); their
+                                         * velocity (his keys' mean; none down: 90) */
+{
+    int t = AN.core & 7, w, n = 0, i, vs = 0;
+    for (w = 0; w < 4 && n < 8; w++) {
+        uint32_t b = keyDn[t][w] | heldK[t][w];
+        for (i = 0; b && i < 32 && n < 8; i++, b >>= 1)
+            if (b & 1u) c[n++] = (uint8_t)an_key_of(w * 32 + i);
+    }
+    for (i = 0; i < AN.nk; i++) vs += AN.kvel[i];
+    *vel = AN.nk ? vs / AN.nk : 90;
+    return n;
+}
+static int an_clock(void)               /* (ARP) its arpeggios step now (their clock runs, as the arpeggios') */
+{
+    int t = AN.core & 7, w;
+    if (AN.on != DAB_ANS_ARP) return 0;
+    for (w = 0; w < 4; w++) if (keyDn[t][w] | heldK[t][w]) return 1;
+    return 0;
+}
+static uint32_t an_pt(uint32_t k, int npb, uint32_t s)   /* (ARP) point k of a voice's: npb a beat, s its shift */
+{
+    return (k / (uint32_t)npb) * BEAT + ((k % (uint32_t)npb) * BEAT + s) / (uint32_t)npb;
+}
+static uint32_t an_point(uint32_t clock, int npb, int i)   /* (ARP) voice i's next point after clock (BEAT a beat):
+                                         * npb a beat, each voice's moved on by its onset (a quarter, a half, three
+                                         * quarters of a beat, as its answers: at 8THS voices 1 and 3 on the 16ths
+                                         * between, voice 2 on the 8ths; at 16THS all on the 16ths) */
+{
+    uint32_t s = (uint32_t)(((i + 1) * npb) & 3) * (BEAT / 4u);
+    uint32_t k = (clock / BEAT) * (uint32_t)npb + (clock % BEAT) * (uint32_t)npb / BEAT;
+    k = k ? k - 1u : 0u;
+    while (an_pt(k, npb, s) <= clock) k++;
+    return an_pt(k, npb, s);
+}
+static void an_arp(void)                /* (ARP) while notes are held on the core, each voice plays them on the clock's
+                                         * points, its own order (voice 1 up, voice 2 down, voice 3 wandering), CHANCE
+                                         * gating each; let go, the arpeggios end (their tails ringing) */
+{
+    uint8_t c[8];
+    int vel, n = AN.on == DAB_ANS_ARP ? an_held(c, &vel) : 0, i, npb = AN.npb;
+    uint32_t clock = running ? beatFix : uaClock;
+    float step;
+    if (!n) {
+        AN.arun = 0;
+        return;
+    }
+    if (npb != 1 && npb != 2 && npb != 3 && npb != 4 && npb != 6 && npb != 8) npb = 2;
+    step = an_beat() / (float)npb;
+    if (!AN.arun || AN.arunRun != running || AN.anpb != npb) {   /* (the first held, another clock, another ARP RATE:
+                                         * each voice from its next point; the first held: up from the lowest, down from
+                                         * the highest, wandering from the middle) */
+        if (!AN.arun)
+            for (i = 0; i < DAB_NANS; i++) AN.aidx[i] = (int8_t)(i == 0 ? -1 : i == 1 ? n : n / 2);
+        AN.arun = 1; AN.arunRun = running; AN.anpb = (uint8_t)npb;
+        for (i = 0; i < DAB_NANS; i++) AN.anext[i] = an_point(clock, npb, i);
+    }
+    for (i = 0; i < DAB_NANS; i++) {
+        int k;
+        if ((int32_t)(clock - AN.anext[i]) < 0) continue;
+        AN.anext[i] = an_point(clock, npb, i);
+        k = AN.aidx[i];
+        if (i == 0) k = k + 1 >= n ? 0 : k + 1;   /* (up) */
+        else if (i == 1) k = k - 1 < 0 ? n - 1 : k - 1;   /* (down) */
+        else {                          /* (wandering: a step either way, now and then two, turning back at the ends; one
+                                         * note held: that one) */
+            float u = an_rnd();
+            k += u < 0.4f ? -1 : u < 0.8f ? 1 : u < 0.9f ? 2 : -2;
+            if (n < 2) k = 0;
+            else if (k < 0) k = -k > n - 1 ? n - 1 : -k;
+            else if (k >= n) k = 2 * (n - 1) - k < 0 ? 0 : 2 * (n - 1) - k;
+        }
+        k = k < 0 ? 0 : k >= n ? n - 1 : k;
+        AN.aidx[i] = (int8_t)k;
+        if (an_rnd() < AN.chance) {
+#ifdef PLAT_HOST
+            an_ms = -1;
+            an_his = c[k];
+            AN.lph[i] = clock;
+#endif
+            an_play(i, an_pitch(c[k]), an_vel(vel), 0, (uint32_t)(0.6f * step), 1);
+        }
+    }
+}
+static void an_block(int n)             /* (each block, before its notes) the cloud's notes ending, the answers due, ARP's
+                                         * steps, the gains of this block; its lines empty */
+{
+    int i, j;
+    uint8_t cl = 0;
+    AN.clk += (uint32_t)n;
+    AN.hold = AN.hold > (uint32_t)n ? AN.hold - (uint32_t)n : 0u;
+    for (i = 0; i < AN_MAX; i++) {      /* each of its notes: ended (its voice silent, or another's now: his, the guard's),
+                                         * its time's end (an answer let go, ringing on; an echo's cut done: free) */
+        cn_t *c = &cn[i];
+        voice_t *v = &vo[c->slot % NV];
+        if (!c->live) continue;
+        if (!v->used || v->m != R_ANS || v->an != i + 1) { c->live = 0; AN.n--; continue; }
+        if ((int32_t)(AN.clk - c->off) >= 0) {
+            if (c->rv) { v->used = 0; c->live = 0; AN.n--; continue; }
+            v->gate = 0;
+        }
+    }
+    for (j = 0; j < AN.nq;)             /* the answers whose onset has come (one waiting for a voice of the cloud's let go
+                                         * for it: an eighth of a beat at most) */
+        if ((int32_t)(AN.clk - AN.q[j].at) >= 0) {
+            float b = an_beat();
+            int r = AN.q[j].rev;
+#ifdef PLAT_HOST
+            an_ms = (int)(0.25f * b * (float)(AN.q[j].vi + 1) * (1000.0f / SR) + 0.5f);
+            an_his = AN.q[j].his;
+#endif
+            if (an_play(AN.q[j].vi, AN.q[j].note, AN.q[j].vel, r, (uint32_t)((r ? 0.75f : 0.5f) * b),
+                        (int32_t)(AN.clk - AN.q[j].at) >= (int32_t)(0.125f * b)))
+                AN.q[j] = AN.q[--AN.nq];
+            else
+                j++;
+        } else
+            j++;
+    an_arp();
+    for (i = 0; i < AN_MAX; i++) {      /* the gains: this block from where the last ended to where this one ends (an
+                                         * answer's glide, some 5 ms: CLOUD turned; an echo's swell and cut as they are) */
+        cn_t *c = &cn[i];
+        float l, r;
+        if (!c->live) continue;
+        an_target(c, AN.clk + (uint32_t)n, &l, &r);
+        c->gl = c->gl1;
+        c->gr = c->gr1;
+        if (!c->rv) {
+            l = fm_fabsf(l - c->gl) <= 0.001f * fm_maxf(l, c->gl) ? l : c->gl + (l - c->gl) * AN_GL;
+            r = fm_fabsf(r - c->gr) <= 0.001f * fm_maxf(r, c->gr) ? r : c->gr + (r - c->gr) * AN_GL;
+        }
+        c->gl1 = l;
+        c->gr1 = r;
+        if (!vo[c->slot % NV].die) cl |= (uint8_t)(1u << c->vi);
+    }
+    if (AN.n)
+        for (i = 0; i < n; i++) anL[0][i] = anR[0][i] = 0.0f;
+    st.cloud = cl;
+    st.an_voices = AN.n;
+}
+static void an_reset(void)              /* (stopped, a panic) no answer waits, no key held, ARP from its start */
+{
+    AN.nq = 0;
+    AN.nk = 0;
+    AN.arun = 0;
+}
+static void an_quiet(void)              /* (ANSWER OFF) nothing waits; its notes let go, ringing out */
+{
+    int i;
+    an_reset();
+    for (i = 0; i < NV; i++)
+        if (vo[i].used && vo[i].m == R_ANS && vo[i].gate) vo[i].gate = 0;
 }
 
 /* ------------------------------------------------- automatic accompaniment --- */
@@ -2220,6 +2771,8 @@ static void key_on(int manual, int note, int vel, int norec)   /* (norec: heard,
     if ((!arp_keys(manual) || plain) && !norec)
         trk_key(t, note, vel);          /* (recording: what is played goes into its track; the arpeggio's keys: its notes) */
     BSET(keyDn[manual], note);
+    if (AN.on && manual == AN.core && !norec && !SF_DRUM(tfam[t]))   /* (0.28) a key of the picked track's: ANSWER's */
+        an_key(note, vel);
     if (BGET(heldK[manual], note)) {    /* (a note tried for a step on a held note: the key has it now, it ends when let
                                          * go) */
         BCLR(heldK[manual], note);
@@ -2264,7 +2817,7 @@ static void orn_settle(int t, int note)  /* a held note: its ornament was at its
     int i;
     for (i = 0; i < NV; i++) {
         voice_t *v = &vo[i];
-        if (!v->used || v->tr != t || v->n != note || !v->gate) continue;
+        if (!v->used || v->tr != t || v->n != note || !v->gate || v->m == R_ANS) continue;
         if (v->orn == ORN_TRILL) { v->orn = ORN_OFF; v->ot = 0.0f; v->otime = 0x7FFFFFFF; }
         if (v->shake >= 0.0f) { v->shake = -1.0f; v->ot = 0.0f; }
     }
@@ -2280,6 +2833,8 @@ static void key_off(int manual, int note)
         return;
     }
     BCLR(keyDn[manual], note);
+    if (AN.nk && manual == AN.core)     /* (0.28) ANSWER: no longer held (REC's hold: still, an_held) */
+        an_key(note, 0);
     if (BGET(heldK[manual], note)) {    /* HOLD keeps it: it sounds on (recorded until the hold lets it go) */
         if (manual < DAB_NTRK && ARPK(&AR[t], note) && arp_keys(manual)) { BCLR(AR[t].down, note); AR[t].nDown--; }   /* (in
                                          * the arpeggio's set still) */
@@ -3231,7 +3786,7 @@ static void track_sound(int t, int f, int x, int again)   /* (again: the same, a
         keepL[i] = t == PART_LEFT ? heldK[DAB_NTRK][i] : 0u;
         keepA[i] = AR[t].held[i] & heldK[t][i];
     }
-    for (i = 0; i < NV; i++) if (vo[i].used && vo[i].tr == t && vo[i].gate) vo[i].gate = 0;
+    for (i = 0; i < NV; i++) if (vo[i].used && vo[i].tr == t && vo[i].gate && vo[i].m != R_ANS) vo[i].gate = 0;
     for (n = 0; n < 128; n++) {
         if (BGET(heldK[t], n)) BCLR(heldK[t], n);
         if (t == PART_LEFT && BGET(heldK[DAB_NTRK], n)) { BCLR(heldK[DAB_NTRK], n); lower_hold(n, 4, 0); }
@@ -3444,7 +3999,8 @@ static uint32_t shed_wait, took;
 static void take(const msg_t *m)
 {
     int i, k;
-    if (dirty && m->t != M_PAR && m->t != M_TPAR && m->t != M_NTUNE && m->t != M_DRUM && m->t != M_MOVE) { dirty = 0; derive(); }
+    if (dirty && m->t != M_PAR && m->t != M_TPAR && m->t != M_NTUNE && m->t != M_DRUM && m->t != M_MOVE && m->t != M_ANS &&
+        m->t != M_ANSV) { dirty = 0; derive(); }
     switch (m->t) {
     case M_KEY: if (m->b) key_on(m->a >> 8 & 15, m->a & 255, m->b, m->a >> 12 & 1); else key_off(m->a >> 8 & 15, m->a & 255); break;
     case M_PAR:
@@ -3604,8 +4160,42 @@ static void take(const msg_t *m)
         hold_move(m->a >> 8 & 15, m->a & 255, m->b, 0);
         if (m->f != 0.0f) st.hold_ver++;   /* (the last of them: the panel's lights may look again) */
         break;
+    case M_ANS: {                       /* (0.28) ANSWER's settings (dabke_answer): a, the core | ANSWER << 4 | ARP RATE <<
+                                         * 8; b, CHANCE | REVERSES << 7; f, REVERB AMT; g, CLOUD */
+        int core = m->a & 7, mode = m->a >> 4 & 3, npb = m->a >> 8 & 15;
+        if (core != AN.core) {          /* (another core: the keys held on the last one are not his here) */
+            AN.core = (uint8_t)core;
+            AN.nk = 0;
+            AN.arun = 0;
+        }
+        if (!mode && AN.on) an_quiet();   /* (OFF: nothing waits; its notes let go, ringing out) */
+        if (mode != DAB_ANS_ARP) AN.arun = 0;
+        AN.on = (uint8_t)(mode > DAB_ANS_ARP ? DAB_ANS_OFF : mode);
+        AN.npb = (uint8_t)(npb == 1 || npb == 2 || npb == 3 || npb == 4 || npb == 6 || npb == 8 ? npb : 2);
+        AN.chance = clampf((float)(m->b & 127) * 0.01f, 0.0f, 1.0f);
+        AN.rev = clampf((float)(m->b >> 7 & 127) * 0.01f, 0.0f, 1.0f);
+        AN.amt = m->f == m->f ? clampf(m->f, 0.0f, 1.0f) : 0.3f;
+        AN.cloud = m->g == m->g ? clampf(m->g, 0.0f, 1.0f) : 0.7f;
+        break;
+    }
+    case M_ANSV:                        /* (0.28) an answer voice's sound and its gain (dabke_answer_voice): b, its
+                                         * instrument | 256 for its own knobs (sh_an) */
+        if (m->a >= 0 && m->a < DAB_NANS) {
+            int md = m->b & 255, j;
+            AN.model[m->a] = (uint8_t)(md < MD_COUNT ? md : MD_QANUN);
+            AN.vg[m->a] = m->f == m->f ? clampf(m->f, 0.0f, 4.0f) : 1.0f;
+            AN.plain[m->a] = (uint8_t)!(m->b & 256);
+            for (j = 0; j < 7; j++) {   /* (in their ranges: a number that is none, its instrument's own) */
+                static const float LO[7] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.001f, 0.01f}, HI[7] = {1.0f, 1.0f, 40.0f, 1.0f, 1.0f, 2.0f, 4.0f};
+                float x = sh_an[m->a][j];
+                AN.kn[m->a][j] = x == x ? clampf(x, LO[j], HI[j]) : MD_DEF[AN.model[m->a]][j];
+            }
+            an_tone(m->a);
+        }
+        break;
     default:                                                /* panic */
         for (i = 0; i < NV; i++) vo[i].used = 0;
+        an_reset();                                         /* (0.28: ANSWER: nothing waits, no key held) */
         for (i = 0; i < 128; i++) lowerHeld[i] = 0;
         for (i = 0; i < DAB_NTRK; i++) for (k = 0; k < DAB_LOOP_N / 8; k++) kt[i].snd[k] = 0;
         drnV[0] = drnV[1] = -1;
@@ -3636,11 +4226,15 @@ static void take(const msg_t *m)
 static float vtmp[2][BS];
 static float bus2[DAB_NTRK][BS];
 static uint32_t seed2 = 0x1B873593u;
-static inline __attribute__((always_inline)) float noise_c(int core)
+static uint32_t seedA[2] = {0x6C078965u, 0x5D588B65u};   /* (0.28) ANSWER's own noise, each core's: its notes never
+                                         * take a number from his (their breath, their strings' picks his as without it) */
+static inline __attribute__((always_inline)) float noise_c(int core)   /* (core: 0 or 1; 0.28: + 2, ANSWER's own) */
 {
-    uint32_t x = core ? seed2 : seed;
+    uint32_t x = core & 2 ? seedA[core & 1] : core ? seed2 : seed;
     x ^= x << 13; x ^= x >> 17; x ^= x << 5;
-    if (core) seed2 = x; else seed = x;
+    if (core & 2) seedA[core & 1] = x;
+    else if (core) seed2 = x;
+    else seed = x;
     return (float)(int32_t)x * (1.0f / 2147483648.0f);
 }
 static C1_CODE float svf_f1(float fc)    /* (svf_f, in the second core's RAM too) */
@@ -3650,10 +4244,31 @@ static C1_CODE float svf_f1(float fc)    /* (svf_f, in the second core's RAM too
     return 2.0f * c1_sinf(3.14159265f * fc / SR);
 }
 #define DIE_K 0.37f                     /* (a note the guard lets go: its level x this a block, -60 dB in some 5 ms) */
+C1_INLINE const cn_t *an_of(const voice_t *v) { return &cn[(v->an - 1u) % AN_MAX]; }   /* (0.28: ANSWER's note's place
+                                         * in its list: bounded, a misread on the second core reads in it) */
+C1_INLINE int an_out(voice_t *v, const float *vt, int n, int core)   /* (0.28) ANSWER's note into the cloud's lines (this
+                                         * core's), each side by its gain, along a line through the block (cn: an_block);
+                                         * let go by the guard: faded out as any (DIE_K). 0: it has ended */
+{
+    const cn_t *c = an_of(v);
+    float *L = anL[core & 1], *R = anR[core & 1], inN = 1.0f / (float)n, d0 = 1.0f, d1 = 1.0f, a, b, da, db;
+    int i;
+    if (v->die) {
+        d0 = v->dg;
+        d1 = d0 * DIE_K;
+        v->dg = d1;
+    }
+    a = c->gl * d0; b = c->gr * d0;
+    da = (c->gl1 * d1 - a) * inN; db = (c->gr1 * d1 - b) * inN;
+    for (i = 0; i < n; i++) { L[i] += vt[i] * a; R[i] += vt[i] * b; a += da; b += db; }
+    return !v->die || v->dg > 0.0003f;
+}
 static C1_CODE int render_voice(voice_t *v, int n, float vibS, int core)
 {
     float *vt = vtmp[core & 1];
-    const tone_t *t = &TT[v->tr & 7];
+    const tone_t *t = v->m == R_ANS ? &TA[an_of(v)->vi % DAB_NANS + (an_of(v)->rv ? DAB_NANS : 0)] : &TT[v->tr & 7];
+                                        /* (0.28: ANSWER's, its own sound) */
+    int nc = v->m == R_ANS ? (core & 1) | 2 : core;   /* (0.28: its noise: ANSWER's own) */
     float inN = 1.0f / (float)n, g0 = v->g, g1, a0, da, pitch, pp0, f, dt, dt2, sec = (float)n / SR, lpF = t->lpF;
     uint32_t d1, d2, p1 = v->ph1, p2 = v->ph2;
     int lead = v->fam == SF_LEAD, bassv = v->fam == SF_BASS, plucked = MD_PLUCKED(v->model) && !bassv, i, live;
@@ -3663,7 +4278,8 @@ static C1_CODE int render_voice(voice_t *v, int n, float vibS, int core)
     /* the pitch: the key with its quarter tones, the glide, the ornament, vibrato and the bend */
     v->age += sec;
     if (v->gl != 0.0f) { v->gl -= v->gl * KT[v->tr & 7].glideK; if (v->gl < 0.002f && v->gl > -0.002f) v->gl = 0.0f; }
-    pitch = v->base + v->gl + pitchS[v->tr & 7];
+    pitch = v->base + v->gl;
+    if (v->m != R_ANS) pitch += pitchS[v->tr & 7];   /* (0.28: ANSWER's in the maqam, no track's PITCH) */
     {
         float kb = key_pitch(v->n) + (float)v->oct + (lead ? KT[v->tr & 7].tune : K.tune);   /* (a key's tuning may change
                                          * while it sounds) */
@@ -3674,7 +4290,7 @@ static C1_CODE int render_voice(voice_t *v, int n, float vibS, int core)
         orn_block(v, n);
         if (v->age > KT[v->tr & 7].vibDelay) v->vamt += (1.0f - v->vamt) * 0.04f;
         pitch += v->oo + vibST[v->tr & 7] * v->vamt + bendST[v->tr & 7];
-    } else if (!bassv) pitch += vibS * 0.35f;
+    } else if (!bassv && v->m != R_ANS) pitch += vibS * 0.35f;   /* (0.28: ANSWER's plain, no vibrato) */
     if (leant) pitch += lead ? pbendST[v->tr & 7] + vibPT[v->tr & 7] : pbendS + vibP;
     f = 440.0f * c1_exp2f((pitch - 69.0f) * (1.0f / 12.0f));
     if (f > 16000.0f) f = 16000.0f;
@@ -3690,7 +4306,8 @@ static C1_CODE int render_voice(voice_t *v, int n, float vibS, int core)
         if (v->gate) { g1 = g0 + (1.0f - g0) * K.bassAtk; v->pp = 0.45f + (v->pp - 0.45f) * K.bassDecN; }
         else g1 = g0 * K.bassRelN;
     } else if (plucked) {
-        float rs = v->gate ? t->rings : (t->rings < 0.25f ? t->rings : 0.25f);
+        float rs = v->gate || v->m == R_ANS ? t->rings : (t->rings < 0.25f ? t->rings : 0.25f);   /* (0.28: ANSWER's
+                                         * let go rings out its own ring, never damped) */
         g1 = g0 * c1_expf(-6.9f * sec / rs);
         v->kloss = c1_expf(-6.9f / (rs * f));
         if (v->gate && lead && tpar[v->tr & 7][S_PICKING] != 0.0f && v->m == R_KEY) {   /* tremolo picking: struck again
@@ -3739,7 +4356,7 @@ static C1_CODE int render_voice(voice_t *v, int n, float vibS, int core)
             y = buf[ri & (KSN - 1u)] * (1.0f - fr) + buf[(ri + 1u) & (KSN - 1u)] * fr;
             x = (y + v->kprev) * 0.5f * loss;
             v->kprev = y;
-            if (v->kexc > 0) { v->kexc--; v->kexl += (noise_c(core) * v->kexa - v->kexl) * br; x += v->kexl; }
+            if (v->kexc > 0) { v->kexc--; v->kexl += (noise_c(nc) * v->kexa - v->kexl) * br; x += v->kexl; }
             buf[w] = x + DN;
             w = (w + 1u) & (KSN - 1u);
             s1 += bpF * s2; s3 = y - s1 - bq * s2; s2 += bpF * s3 + DN;
@@ -3761,7 +4378,7 @@ static C1_CODE int render_voice(voice_t *v, int n, float vibS, int core)
                 if (v->model == MD_MIJWIZ || v->model == MD_ACCORDION) s = (pulse_s(p1, dt, pw) + pulse_s(p2, dt2, pw)) * 0.5f;
                 else s = saw_s(p1, dt) + (v->model == MD_ZURNA ? 0.35f : 0.3f) * saw_s(p2, dt2);
                 p1 += d1; p2 += d2;
-                if (nz != 0.0f) s += nz * noise_c(core);
+                if (nz != 0.0f) s += nz * noise_c(nc);
                 s1 += bpF * s2; h = s - s1 - bq * s2; s2 += bpF * h + DN;
                 s = s * dm + s2 * bm;
                 s = clip3(s * dr) * dn;
@@ -3771,7 +4388,7 @@ static C1_CODE int render_voice(voice_t *v, int n, float vibS, int core)
             break;
         case MD_NEY:
             for (i = 0; i < n; i++) {
-                float s = sin_ph(p1) + 0.12f * sin_ph(p1 << 1) + 0.05f * sin_ph(p1 * 3u), h, b = noise_c(core);
+                float s = sin_ph(p1) + 0.12f * sin_ph(p1 << 1) + 0.05f * sin_ph(p1 * 3u), h, b = noise_c(nc);
                 p1 += d1;
                 s1 += bpF * s2; h = b - s1 - bq * s2; s2 += bpF * h + DN;   /* breath, tuned to the note */
                 s += s2 * nz * 0.6f + b * nz * 0.04f;
@@ -3800,7 +4417,7 @@ static C1_CODE int render_voice(voice_t *v, int n, float vibS, int core)
             for (i = 0; i < n; i++) {
                 float s = saw_s(p1, dt) + 0.8f * saw_s(p2, dt2), h;
                 p1 += d1; p2 += d2;
-                if (nz != 0.0f) s += nz * noise_c(core);
+                if (nz != 0.0f) s += nz * noise_c(nc);
                 if (dr > 1.05f) s = clip3(s * 0.6f * dr) * dn;
                 s3 += lpF * s4; h = s - s3 - lq * s4; s4 += lpF * h + DN;
                 vt[i] = s3 * a0; a0 += da;
@@ -3810,6 +4427,7 @@ static C1_CODE int render_voice(voice_t *v, int n, float vibS, int core)
     }
     v->ph1 = p1; v->ph2 = p2;
     v->s1 = s1; v->s2 = s2; v->s3 = s3; v->s4 = s4;
+    if (v->m == R_ANS) return an_out(v, vt, n, core);   /* (0.28: ANSWER's: into the cloud's lines) */
     {
         float *o = core ? bus2[v->tr & 7] : bus[v->tr & 7];
         if (v->die) {               /* (0.25) the guard let it go: faded out in some 5 ms (never a click), then it ends */
@@ -3936,6 +4554,9 @@ static inline float tap(const float *b, uint32_t w, uint32_t mask, float d)
     return b[ri & mask] * (1.0f - fr) + b[(ri + 1u) & mask] * fr;
 }
 
+#ifdef PLAT_HOST
+static double hostTE[DAB_NTRK];         /* (0.28, the tests: each track's energy into the mix, post_chain) */
+#endif
 static float volS[DAB_NTRK], sndS[DAB_NTRK], rsndS[DAB_NTRK];   /* each track's volume and shares of the delay and the
                                          * reverb as the last block mixed them */
 enum { EQ_LSH, EQ_PEAK, EQ_HSH };
@@ -4294,10 +4915,28 @@ static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busO
             }
             panMm[t] = m; panSs[t] = s;
         }
+#ifdef PLAT_HOST
+        for (i = 0; i < n; i++) hostTE[t] += (double)(x[i] * v) * (double)(x[i] * v);   /* (0.28, the tests: each track's
+                                          * sound as it joins the mix, its energy: ANSWER never makes it quieter) */
+#endif
         for (i = 0; i < n; i += 4) { float a = x[i] < 0.0f ? -x[i] : x[i]; if (a > pk) pk = a; }   /* (how loud it is now:
                                           * the MIXER's live bar) */
         pk *= v;
         st.tlevel[t] = pk > st.tlevel[t] ? pk : st.tlevel[t] * 0.995f;
+    }
+    if (AN.n) {                          /* (0.28) ANSWER's cloud (its notes' lines, each in its place in the field): its
+                                          * dry sound after the effects, where the bass's and the drums' join (its middle
+                                          * there, its sides as a PAN's side line: the mix out's MV_PAN), its own send into
+                                          * the reverb (REVERB AMT). No cloud: nothing of this */
+        float ra = AN.amt * 0.5f;
+        if (!(mv & MV_PANS))
+            for (i = 0; i < n; i++) gm[7][i] = gm[8][i] = 0.0f;
+        for (i = 0; i < n; i++) {
+            float l = anL[0][i], r = anR[0][i];
+            gm[2][i] += (l + r) * 0.5f;
+            gm[8][i] += (l - r) * 0.5f;
+            gm[4][i] += (l + r) * ra;
+        }
     }
     eq_block();
     {                                    /* the MIDImix's master: a quarter of the way each block, along a line through it */
@@ -4340,8 +4979,9 @@ static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busO
         dbE = (balE0 - bE) / (float)n; dbP = (balP0 - bP) / (float)n; dbB = (balB0 - bB) / (float)n;
     }
 
-    if (mv & MV_PANS) {                  /* (0.27) a PAN at work: the mix out with its side lines and the spread sounds'
-                                          * balances (dabke_out.h) */
+    if ((mv & MV_PANS) || AN.n) {        /* (0.27) a PAN at work: the mix out with its side lines and the spread sounds'
+                                          * balances (dabke_out.h); (0.28) ANSWER's cloud: its side line (no PAN at work:
+                                          * the balances 0, the tracks' side line empty) */
 #define MV_PAN 1
 #include "dabke_out.h"
 #undef MV_PAN
@@ -4393,8 +5033,9 @@ static uint8_t c2Inject;                /* (the simulator's checks: the next job
                                          * 3 number not a number in what it made, 4 dropped as a late one is) */
 #endif
 static inline __attribute__((always_inline)) uint32_t arg_sum(uint32_t a) { return ((a & 0x0FFFFFFFu) * 0x9E3779B1u) >> 28; }
-static int v_units(const voice_t *v) { return v->fam == SF_BASS ? 11 : v->fam == SF_LEFT ? 28 : 26; }   /* (a note's
-                                         * work, as render_units counts it) */
+static int v_units(const voice_t *v) { return v->m == R_ANS ? AN_U[v->model % MD_COUNT] : v->fam == SF_BASS ? 11 : v->fam == SF_LEFT ? 28 : 26; }
+                                        /* (a note's work, as render_units counts it; 0.28: ANSWER's, its note's and its
+                                         * place in the cloud's lines) */
 static C1_CODE void voices_job(uint32_t arg)   /* the second core's: the notes in arg's low 16 bits, the block's length in
                                          * bits 16..21, 22..27 none, their sum in 28..31; the notes again in c2Msh (and
                                          * inverted in c2Mshn) */
@@ -4409,6 +5050,11 @@ static C1_CODE void voices_job(uint32_t arg)   /* the second core's: the notes i
         return;
     }
     for (k = 0; k < DAB_NTRK; k++) for (j = 0; j < len; j++) bus2[k][j] = 0.0f;
+    for (j = 0; j < NV; j++)            /* (0.28) ANSWER's notes among them: the cloud's lines here, empty first */
+        if ((m >> j & 1u) && vo[j].m == R_ANS) {
+            for (k = 0; k < len; k++) anL[1][k] = anR[1][k] = 0.0f;
+            break;
+        }
     for (j = 0; j < NV; j++)
         if (m >> j & 1u) {
             voice_t *v = &vo[j];
@@ -4435,7 +5081,7 @@ static int v_sane(const voice_t *v)     /* a note's state after a doubt: every n
           fm_fabsf(v->shake) < 1e7f && fm_fabsf(v->oph) < 2.0f && fm_fabsf(v->base) < 256.0f && fm_fabsf(v->s1) < 1e4f &&
           fm_fabsf(v->s2) < 1e4f && fm_fabsf(v->s3) < 1e4f && fm_fabsf(v->s4) < 1e4f && fm_fabsf(v->kprev) < 64.0f &&
           fm_fabsf(v->kexl) < 64.0f && fm_fabsf(v->kloss) < 2.0f && fm_fabsf(v->klen) < (float)KSN &&
-          fm_fabsf(v->kexa) < 4.0f && v->slot < NV))
+          fm_fabsf(v->kexa) < 4.0f && v->slot < NV && (v->m != R_ANS || (v->an >= 1 && v->an <= AN_MAX))))
         return 0;
     if (MD_PLUCKED(v->model) && v->fam != SF_BASS)
         for (i = 0; i < KSN; i++) if (!(fm_fabsf(ksbuf[v->slot][i]) < 64.0f)) return 0;
@@ -4445,13 +5091,14 @@ static int v_sane(const voice_t *v)     /* a note's state after a doubt: every n
 static void voices_run(int n, float vibS, uint32_t *busOn)   /* the block's notes, on one core or two */
 {
     uint32_t m0 = 0u, m1 = 0u, i;
-    int w0 = 0, w1 = 0;
-    for (i = 0; i < NV; i++)
-        if (vo[i].used) {
-            int w = v_units(&vo[i]);
-            if (twoCores && !c2Quit && w1 + U_JOB < w0) { m1 |= 1u << i; w1 += w; }   /* (the lighter core takes it) */
-            else { m0 |= 1u << i; w0 += w; }
-        }
+    int w0 = 0, w1 = 0, pass;
+    for (pass = 0; pass < (AN.n ? 2 : 1); pass++)   /* (0.28: his notes first, split as without ANSWER's; then its) */
+        for (i = 0; i < NV; i++)
+            if (vo[i].used && (vo[i].m == R_ANS) == pass) {
+                int w = v_units(&vo[i]);
+                if (twoCores && !c2Quit && w1 + U_JOB < w0) { m1 |= 1u << i; w1 += w; }   /* (the lighter core takes it) */
+                else { m0 |= 1u << i; w0 += w; }
+            }
     if (m1) {                           /* the second core's share, handed over first */
         uint32_t arg = m1 | (uint32_t)n << 16, got;
         int sent, w = 0, k;
@@ -4466,7 +5113,7 @@ static void voices_run(int n, float vibS, uint32_t *busOn)   /* the block's note
         sent = plat_cpu2_run(voices_job, got);
         for (i = 0; i < NV; i++)
             if (m0 >> i & 1u) {
-                *busOn |= 1u << (vo[i].tr & 7);
+                if (vo[i].m != R_ANS) *busOn |= 1u << (vo[i].tr & 7);   /* (0.28: ANSWER's in the cloud's lines) */
                 if (!PLAT_FAR(render_voice)(&vo[i], n, vibS, 0)) vo[i].used = 0;
             }
         if (sent) {                     /* (the first core's wait at the join, timed: the readout's WAIT) */
@@ -4496,7 +5143,7 @@ static void voices_run(int n, float vibS, uint32_t *busOn)   /* the block's note
         }
         for (k = 0; k < DAB_NTRK; k++) {   /* its tracks' lines into the mix's: numbers, or silent this block */
             int any = 0;
-            for (i = 0; i < NV; i++) if ((m1 >> i & 1u) && (vo[i].tr & 7) == (uint32_t)k) any = 1;
+            for (i = 0; i < NV; i++) if ((m1 >> i & 1u) && vo[i].m != R_ANS && (vo[i].tr & 7) == (uint32_t)k) any = 1;
             if (!any) continue;
             if (!line_sane(bus2[k], n)) {   /* (silent this block: COMBO's) */
                 for (i = 0; i < (uint32_t)n; i++) bus2[k][i] = 0.0f;
@@ -4505,6 +5152,15 @@ static void voices_run(int n, float vibS, uint32_t *busOn)   /* the block's note
             }
             *busOn |= 1u << k;
             for (i = 0; i < (uint32_t)n; i++) bus[k][i] += bus2[k][i];
+        }
+        {                               /* (0.28) ANSWER's notes made there: the cloud's lines into the first core's,
+                                         * numbers, or silent this block */
+            int an2 = 0;
+            for (i = 0; i < NV; i++) if ((m1 >> i & 1u) && vo[i].m == R_ANS) an2 = 1;
+            if (an2 && line_sane(anL[1], n) && line_sane(anR[1], n))
+                for (i = 0; i < (uint32_t)n; i++) { anL[0][i] += anL[1][i]; anR[0][i] += anR[1][i]; }
+            else if (an2)
+                c2Bad = 1;
         }
         if (c2Bad) {                    /* a doubt: its notes checked (a state not a number: it ends), one core from now */
             for (i = 0; i < NV; i++) if ((m1 >> i & 1u) && vo[i].used && !v_sane(&vo[i])) vo[i].used = 0;
@@ -4517,7 +5173,7 @@ static void voices_run(int n, float vibS, uint32_t *busOn)   /* the block's note
     }
     for (i = 0; i < NV; i++)            /* (one core: every note here, as up to 0.24) */
         if (m0 >> i & 1u) {
-            *busOn |= 1u << (vo[i].tr & 7);
+            if (vo[i].m != R_ANS) *busOn |= 1u << (vo[i].tr & 7);   /* (0.28: ANSWER's in the cloud's lines) */
             if (!PLAT_FAR(render_voice)(&vo[i], n, vibS, 0)) vo[i].used = 0;
         }
     st.cores = (uint8_t)(twoCores && !c2Quit ? 2 : 1);
@@ -4544,7 +5200,7 @@ static void block(int32_t *lr, int n, float gain)
         uint32_t clock;
         int any = 0;
         for (k = 0; k < DAB_NTRK; k++) any |= AR[k].n || AR[k].nSnd;
-        if (any) {
+        if (any || (AN.on == DAB_ANS_ARP && an_clock())) {   /* (0.28: ANSWER's arpeggios on the same clock) */
             if (!running) { uint32_t whole; uaAcc += par[P_TEMPO] / 60.0f / SR * (float)n * (float)BEAT; whole = (uint32_t)uaAcc; uaClock += whole; uaAcc -= (float)whole; }
             clock = running ? beatFix : uaClock;
             for (k = 0; k < DAB_NTRK; k++) if (AR[k].n || AR[k].nSnd) arp_step(k, clock, n);
@@ -4601,6 +5257,8 @@ static void block(int32_t *lr, int n, float gain)
         }
     }
     (void)k;                             /* (the buses: left empty by the last block's mix) */
+    if (AN.on || AN.n || AN.nq)          /* (0.28) ANSWER: its notes ending, its answers due, ARP's steps, its gains */
+        an_block(n);
     voices_run(n, vibS, &busOn);        /* (0.25: on one core or two) */
     for (i = 0; i < NV; i++) {
         const voice_t *v = &vo[i];
@@ -4670,17 +5328,32 @@ static int base_units(void)             /* what the render costs before its note
         u += move_units();
     return u;
 }
+static int plan_units(int ans, int extra, int *pw0, int *pw1)   /* (render_units') what the render costs, its notes in, as
+                                         * voices_run splits them (his first, 0.28); ans 0: ANSWER's notes fading out left
+                                         * out, and one of extra units more of its own (the gate's plan) */
+{
+    int i, pass, b = base_units(), w0 = 0, w1 = 0, two = twoCores && !c2Quit;
+    for (pass = 0; pass < (AN.n || extra ? 2 : 1); pass++) {
+        for (i = 0; i < NV; i++)
+            if (vo[i].used && (vo[i].m == R_ANS) == pass && (ans || !vo[i].die || vo[i].m != R_ANS)) {
+                int w = v_units(&vo[i]);
+                if (two && w1 + U_JOB < w0) w1 += w;
+                else w0 += w;
+            }
+        if (pass && extra) {
+            if (two && w1 + U_JOB < w0) w1 += extra;
+            else w0 += extra;
+        }
+    }
+    *pw0 = w0;
+    *pw1 = w1;
+    return w1 ? b + (w0 > w1 + U_JOB ? w0 : w1 + U_JOB) : b + w0;
+}
 static int render_units(void)           /* what the render costs, its notes in (0.25: on two cores, the longer of the two
                                          * shares and the job's own work: the notes split as voices_run splits them) */
 {
-    int i, b = base_units(), u, w0 = 0, w1 = 0, two = twoCores && !c2Quit;
-    for (i = 0; i < NV; i++)
-        if (vo[i].used) {
-            int w = v_units(&vo[i]);
-            if (two && w1 + U_JOB < w0) w1 += w;
-            else w0 += w;
-        }
-    u = w1 ? b + (w0 > w1 + U_JOB ? w0 : w1 + U_JOB) : b + w0;
+    int b = base_units(), u, w0, w1;
+    u = plan_units(1, 0, &w0, &w1);
     st.cost = (uint16_t)u;              /* (the readout: the plan's cost; the first core's share; the second's job) */
     st.cost1 = (uint16_t)(b + w0);
     st.cost2 = (uint16_t)(w1 ? w1 + U_JOB : 0);
@@ -4707,6 +5380,13 @@ static void guard(uint32_t n)           /* before a render of n frames: the note
         if (shed_one(-1, 3)) continue;  /* (a note that is not a part's goes first) */
         if (voices_live() <= guard_parts || !shed_one(-1, 4)) break;
     }
+    if (AN.n) {                         /* (0.28) ANSWER's notes, each counted by its own units (its instrument's): the
+                                         * plan with them past the budget, they go, before any of his, each fading out in
+                                         * 5 ms */
+        int w0, w1;
+        while ((float)plan_units(0, 0, &w0, &w1) > budget / per && an_shed1())
+            ;
+    }
     st.voice_cap = (uint8_t)guard_cap;
 }
 static void shed_to(int cap)            /* notes go until cap are left, in the shed order (0.25) */
@@ -4717,18 +5397,32 @@ static void shed_to(int cap)            /* notes go until cap are left, in the s
 void dabke_render(int32_t *lr, uint32_t n, float gain)
 {
     uint32_t off, t0;
+    int anGone;
     took = 0;
     guard(n);                           /* (before the keys come in, and again before each block) */
     while (q_r != q_w) { take(&q[q_r]); q_r = (q_r + 1u) % QN; took++; }
     if (dirty) { dirty = 0; derive(); }
     t0 = plat_ticks24();                /* (the notes' and effects' time, not the messages') */
     shed_wait = shed_wait > n ? shed_wait - n : 0u;
-    if (overloads != overloads_seen) {      /* a render ran out of time: three fewer notes at once, now */
+    anGone = 0;
+    if ((AN.on || AN.n) && (load_pct >= AN_LOAD || overloads != overloads_seen)) {   /* (0.28) ANSWER: the load up to
+                                         * its line (under the guard's 80), or a render out of time: its notes let go,
+                                         * all of them, none new for half a second, so his never reach the guard */
+        anGone = an_shed_all();
+        AN.hold = (uint32_t)(SR * 0.5f);
+    }
+    if (overloads != overloads_seen) {      /* a render ran out of time: three fewer notes at once, now (0.28: ANSWER's
+                                         * notes were sounding: they went, his cap as it was) */
         overloads_seen = overloads; calm = 0;
-        voice_cap = voice_cap > VOICE_FLOOR + 3 ? voice_cap - 3 : VOICE_FLOOR;
-        shed_to(voice_cap);
+        if (!anGone) {
+            voice_cap = voice_cap > VOICE_FLOOR + 3 ? voice_cap - 3 : VOICE_FLOOR;
+            shed_to(voice_cap);
+        }
     } else if (load_pct >= 80u) {           /* nearly out of time, by the platform's reading: two fewer, before it is heard */
         calm = 0;
+        if (!shed_wait && anGone)           /* (0.28) ANSWER's notes were sounding: they went first; his cap as it was,
+                                         * the load read again after the guard's wait */
+            shed_wait = 4410u;
         if (!shed_wait) {
             int used = voices_used();
             if (used < voice_cap) voice_cap = used;
@@ -4806,11 +5500,81 @@ int dabke_host_move(int t, int what)    /* (0.27, dabke.h) */
     return (int)(v * 1000.0f + (v < 0.0f ? -0.5f : 0.5f));
 }
 #endif
-void dabke_load(int pct) { load_pct = (uint8_t)(pct < 0 ? 0 : pct > 255 ? 255 : pct); }
+#ifdef PLAT_HOST
+static int hostLoad = -1;               /* (0.28, the tests: the platform's load as if this %; -1 as it reads) */
+void dabke_host_load(int pct) { hostLoad = pct; }
+int dabke_host_answer(int i, int what)  /* (0.28) ANSWER's, for the tests: voice i's notes (0), its last's onset after his
+                                         * note (1, ms; -1 an arpeggio's), its key (2), its velocity (3), its place in the
+                                         * field as set (4, x 100), its newest sounding: its level (5, x 1000), an echo's
+                                         * (6), its side (7, x 100: left -, right +; 0 none), its last arpeggio note's
+                                         * place in its 8th (8, %), his key it answered (9); and the cloud's
+                                         * (i any): echoes (20), notes outside the maqam (21), answers not played (22),
+                                         * echoes started on a voice sounding (23), its notes now (24), its voices
+                                         * sounding (25, a bit each), the notes ARP holds (26), not played or let go (27),
+                                         * played (28), paused by the load (29), his let go with one of its own sounding
+                                         * (30), ARP's clock now (31, % of a beat) */
+{
+    int k, best = -1;
+    uint8_t c[8];
+    i = i < 0 ? 0 : i % DAB_NANS;
+    switch (what) {
+    case 0: return (int)AN.cnt[i];
+    case 1: return AN.lms[i];
+    case 2: return AN.lnote[i];
+    case 3: return AN.lvel[i];
+    case 4: return (int)(AN_PAN[i] * 100.0f + (AN_PAN[i] < 0.0f ? -0.5f : 0.5f));
+    case 5:
+    case 6:
+    case 7:
+        for (k = 0; k < AN_MAX; k++)        /* (its newest sounding answer, or echo) */
+            if (cn[k].live && cn[k].vi == i && cn[k].rv == (what != 5) && vo[cn[k].slot].used && !vo[cn[k].slot].die &&
+                (best < 0 || (int32_t)(cn[k].at - cn[best].at) > 0))
+                best = k;
+        if (best < 0) return what == 7 ? 0 : -1;
+        if (what == 7) return cn[best].gl1 > cn[best].gr1 ? -100 : cn[best].gr1 > cn[best].gl1 ? 100 : 0;
+        return (int)(fm_sqrtf((cn[best].gl1 * cn[best].gl1 + cn[best].gr1 * cn[best].gr1) * 0.5f) * 1000.0f + 0.5f);
+    case 8: return (int)((AN.lph[i] % (BEAT / 2u)) * 100u / (BEAT / 2u));   /* (its place in its 8th, %) */
+    case 9: return AN.lkey[i];
+    case 20: return (int)AN.echoes;
+    case 21: return (int)AN.outside;
+    case 22: return (int)AN.adrop;
+    case 23: return (int)AN.eover;
+    case 24: return AN.n;
+    case 25: return st.cloud;
+    case 26: return an_held(c, &k);
+    case 27: return (int)st.an_drop;
+    case 28: return (int)st.answers;
+    case 29: return AN.hold != 0;
+    case 30: return (int)AN.hisfirst;
+    case 31: return (int)(((running ? beatFix : uaClock) % BEAT) * 100u / BEAT);
+    default: return 0;
+    }
+}
+#endif
+void dabke_load(int pct)
+{
+#ifdef PLAT_HOST
+    if (hostLoad >= 0) pct = hostLoad;
+#endif
+    load_pct = (uint8_t)(pct < 0 ? 0 : pct > 255 ? 255 : pct);
+}
 
 void dabke_key(int manual, int note, int vel) { post(M_KEY, ((manual & 31) << 8) | (note & 255), vel < 0 ? 0 : vel > 127 ? 127 : vel, 0, 0, 0); }
 void dabke_arp(int track, int what, float v) { post(M_ARP, track & 7, what, v, 0, 0); }
 void dabke_move(int track, float pan, int speed, float depth) { post(M_MOVE, track & 7, speed, pan, depth, 0); }
+void dabke_answer(int core, int mode, int npb, int chance, int rev, int amt, int cloud)   /* (0.28) */
+{
+    chance = chance < 0 ? 0 : chance > 100 ? 100 : chance;
+    rev = rev < 0 ? 0 : rev > 100 ? 100 : rev;
+    post(M_ANS, (core & 7) | (mode & 3) << 4 | (npb & 15) << 8, chance | rev << 7, (float)amt * 0.01f, (float)cloud * 0.01f, 0);
+}
+void dabke_answer_voice(int i, int model, float gain, const float *kn)   /* (0.28) */
+{
+    int j;
+    if (i < 0 || i >= DAB_NANS) return;
+    for (j = 0; j < 7; j++) sh_an[i][j] = kn ? kn[j] : 0.0f;
+    post(M_ANSV, i, (model & 255) | (kn ? 256 : 0), gain, 0, 0);
+}
 void dabke_moves(const float *pan, const uint8_t *speed, const float *depth)
 {
     int i;
@@ -4900,7 +5664,7 @@ int dabke_sound_drums(int f) { return f >= SF_KICK && f < SF_N ? GN[f - SF_KICK]
 int dabke_host_voices(int t)            /* (the tests: the voices of track t sounding with their key or hold) */
 {
     int i, c = 0;
-    for (i = 0; i < NV; i++) if (vo[i].used && vo[i].tr == t && vo[i].gate) c++;
+    for (i = 0; i < NV; i++) if (vo[i].used && vo[i].tr == t && vo[i].gate && vo[i].m != R_ANS) c++;
     return c;
 }
 int dabke_host_drone(void) { return (int)(droneG * 1000.0f); }   /* (the drone's level now, x 1000) */
@@ -4939,7 +5703,7 @@ int dabke_host_ins(int t, int what) { float v = (what == 2 ? midDb[t & 7] : what
 int dabke_host_vfam(int t)              /* (the family of a note sounding on track t: -1 none) */
 {
     int i;
-    for (i = 0; i < NV; i++) if (vo[i].used && vo[i].tr == t && vo[i].gate) return vo[i].fam;
+    for (i = 0; i < NV; i++) if (vo[i].used && vo[i].tr == t && vo[i].gate && vo[i].m != R_ANS) return vo[i].fam;
     return -1;
 }
 #endif
@@ -5017,6 +5781,19 @@ void dabke_init(void)
      * memory is empty at power-on; the simulator's reboot keeps it, so it is said here) */
     q_r = q_w;
     for (i = 0; i < NV; i++) vo[i].used = 0;
+    {                                   /* (0.28) ANSWER as it starts: OFF, nothing waits, nothing of it sounds; ARP RATE
+                                         * 8THS, CHANCE 30 %, REVERSES OFF, REVERB AMT 30 %, CLOUD 70; QANUN, OUD, ORGAN */
+        uint8_t *z = (uint8_t *)&AN;
+        uint32_t b;
+        for (b = 0; b < sizeof AN; b++) z[b] = 0;
+        z = (uint8_t *)cn;
+        for (b = 0; b < sizeof cn; b++) z[b] = 0;
+        AN.npb = 2; AN.chance = 0.3f; AN.amt = 0.3f; AN.cloud = 0.7f; AN.rs = 0x2545F491u;
+        AN.model[0] = MD_QANUN; AN.model[1] = MD_OUD; AN.model[2] = MD_ORGAN;
+        for (b = 0; b < DAB_NANS; b++) { AN.vg[b] = 1.0f; AN.plain[b] = 1; an_tone((int)b); }
+        seedA[0] = 0x6C078965u; seedA[1] = 0x5D588B65u;
+        st.cloud = 0; st.an_voices = 0;
+    }
     for (i = 0; i < 128; i++) { lowerHeld[i] = 0; recOpen[i] = 0; }
     nLower = 0; nAcc = 0; bassNote = -1; holding = 0; chordRoot = -1; accId = -1;
     droneNote = -1; drnV[0] = drnV[1] = -1;
