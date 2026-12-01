@@ -20,6 +20,12 @@ the first instrument: a voice OFF never plays (since 0.31 the knob stops at its 
 right). Since 0.31 notes REC holds while ANSWER is ARP stay the cloud's whatever track you pick next, and keys played on
 top change nothing, until that hold is let go (REC there again, or each held note's lit key pressed again); a newer such
 hold takes its place (the cloud keeps the one frozen last), and once it is let go the cloud follows the picked track again. Since
+0.33 the picked track's own ARP counts as notes held: while its arpeggio runs (keys down, LATCH, or REC) the cloud plays
+its set (up to 0.32 a LATCHed arpeggio with its keys let go gave the cloud nothing). Not locked by such a REC hold, the
+cloud follows the picked track: pick another and it plays that track's notes (none: its arpeggios end, yours play on);
+pick it again and it plays its set again. Since 0.33 a render that runs over 90 % of its time (the FM-1 reads each one so,
+not only a late one) takes the cloud's newest note alone, and nothing rests: its next note plays as ever (up to 0.32 all
+of its notes went, and none started for half a second). Since
 0.32 the VOICES row's fourth knob is DELAY: TOGETHER as it starts (every voice with your note; ARP's voices on the same
 points), SMALL, MEDIUM, WIDE (the quarter, half and three quarters of a beat it had before), stopping at its ends. It lives on the EDIT page after the MIXER (EDIT, then EDIT again: ANSWER, ANSWER MIX, ANSWER VOICES),
 and it only plays on voices your own notes do not need: your notes are never cut for it. Since 0.29 it starts a note

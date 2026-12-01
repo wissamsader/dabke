@@ -299,7 +299,8 @@ void dabke_moves(const float *pan, const uint8_t *speed, const float *depth);   
  * played backwards, then cut in 8 ms), at REVERSES' level. CLOUD its level, REVERB AMT its own send into the reverb.
  * HIS NOTES ARE NEVER CUT BY IT (the owner, 12-01): it plays only on voices nothing of his needs, inside the cap, the
  * load's guard and the shed order letting its notes go first, before any of his; an answer that finds no spare voice is
- * not played. ANSWER OFF: none of it runs, the sound 0.27's to the bit */
+ * not played. ANSWER OFF: none of it runs, the sound 0.27's to the bit. (0.33, RAGA MEOW 0.37's) ARP spells the core's
+ * own arpeggio's set too while it runs (keys down, LATCH, REC); an overload read takes its newest note alone, no rest */
 #define DAB_NANS 3                      /* its voices */
 #define DAB_AN_OFF 255                  /* (0.30) a voice OFF (dabke_answer_voice's model): it never plays */
 enum { DAB_ANS_OFF, DAB_ANS_ON, DAB_ANS_ARP };

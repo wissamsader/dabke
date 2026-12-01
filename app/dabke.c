@@ -405,6 +405,7 @@ static struct {
                                          * it, the plan's time at the tests' speed, smoothed as the platform smooths) */
     uint32_t why[4];                    /* (0.29, the tests': answers not played: paused by the load, its line, the
                                          * guard's budget, no spare voice) */
+    uint32_t hooked;                    /* (0.33, the tests': its notes an overload read let go) */
     uint32_t cnt[DAB_NANS], echoes, outside, adrop, eover, hisfirst, cut, varied;   /* (the tests': each voice's notes; echoes;
                                          * notes outside the maqam; answers not played; echoes started on a voice
                                          * sounding; his notes let go while one of the cloud's sounded; the cloud's cut
@@ -1297,6 +1298,23 @@ static int an_shed1(void)               /* (0.28) the shed order's first: one of
     st.an_drop++;
     return 1;
 }
+static int an_shed_newest(void)         /* (0.33, RAGA MEOW 0.37's) the newest of ANSWER's notes let go, fading out as any
+                                         * note the guard lets go: 1; 0 none sounding */
+{
+    int i, best = -1;
+    for (i = 0; i < NV; i++) {
+        const voice_t *v = &vo[i];
+        if (!v->used || v->m != R_ANS || v->die) continue;
+        if (best < 0 || (int32_t)(v->vage - vo[best].vage) > 0) best = i;
+    }
+    if (best < 0) return 0;
+    vo[best].die = 1; vo[best].gate = 0; vo[best].dg = 1.0f;
+    st.an_drop++;
+#ifdef PLAT_HOST
+    AN.hooked++;
+#endif
+    return 1;
+}
 static int an_shed_all(void)            /* (0.28, the load's guard) every note of ANSWER's let go: how many */
 {
     int k = 0;
@@ -1872,15 +1890,24 @@ static void an_freeze(int t, int on)    /* (0.31) REC on track t (after it): hel
     else if (!on && AN.ht == t + 1)
         AN.ht = 0;
 }
+static int an_arpset(int t, uint32_t *m);   /* (0.33) track t's arpeggio's set while it runs, into m (a bit a note; 0:
+                                         * only counted): its notes, 0 none */
 static int an_held(uint8_t *c, int *vel)   /* (ARP) the notes held on the core: his keys down, and what REC holds there;
                                          * (0.31) the cloud's hold: its held notes alone, as they are (keys played on top
                                          * of it, on any track, change nothing); low to high, one each, eight at most (as
                                          * the cloud answers them); their velocity (his keys' mean; none down, or the
-                                         * hold's: 90) */
+                                         * hold's: 90). (0.33, RAGA MEOW 0.37's: the owner's 12-02 "you should be playing
+                                         * now the sitar and the answer") and its own arpeggio's set while it runs,
+                                         * whatever keeps it (keys down, LATCH, REC; up to 0.32 a LATCHed arpeggio with its
+                                         * keys let go gave the cloud nothing) */
 {
     int t = AN.core & 7, w, n = 0, i, vs = 0, h = an_hold_trk(), s = h >= 0 ? h : t;
+    uint32_t m[4];
+    for (w = 0; w < 4; w++)
+        m[w] = h >= 0 ? heldK[h][w] : keyDn[t][w] | heldK[t][w];
+    an_arpset(s, m);
     for (w = 0; w < 4 && n < 8; w++) {
-        uint32_t b = h >= 0 ? heldK[h][w] : keyDn[t][w] | heldK[t][w];
+        uint32_t b = m[w];
         for (i = 0; b && i < 32 && n < 8; i++, b >>= 1)
             if (b & 1u) {
                 int k = w * 32 + i;
@@ -1897,7 +1924,7 @@ static int an_clock(void)               /* (ARP) its arpeggios step now (their c
     if (AN.on != DAB_ANS_ARP) return 0;
     if (an_hold_trk() >= 0) return 1;   /* (0.31: the cloud's hold) */
     for (w = 0; w < 4; w++) if (keyDn[t][w] | heldK[t][w]) return 1;
-    return 0;
+    return an_arpset(t, 0) > 0;         /* (0.33: its own arpeggio running) */
 }
 static uint32_t an_pt(uint32_t k, int npb, uint32_t s)   /* (ARP) point k of a voice's: npb a beat, s its shift */
 {
@@ -2437,6 +2464,14 @@ typedef struct {
 static arp_t AR[DAB_NTRK];
 #define ARPK(a, n) BGET((a)->down, n)
 static int arp_lat(int t) { const arp_t *a = &AR[t & 7]; return a->on && a->latch && a->n && !a->nDown; }
+static int an_arpset(int t, uint32_t *m)   /* (0.33, ANSWER's) */
+{
+    const arp_t *a = &AR[t & 7];
+    int i;
+    if (!a->on || !a->n) return 0;
+    for (i = 0; m && i < a->n; i++) BSET(m, a->notes[i]);
+    return a->n;
+}
 static void trk_key(int manual, int note, int vel);
 static int arp_rate(int t)
 {
@@ -5544,12 +5579,17 @@ void dabke_render(int32_t *lr, uint32_t n, float gain)
                                          * load alone surely is past its line, never before it would without the cloud) */
     }
     anGone = 0;
-    if ((AN.on || AN.n) && (an_meas() >= (float)AN_LOAD || overloads != overloads_seen)) {   /* (0.28) ANSWER: the load
-                                         * up to the line where its notes go (AN_LOAD, under the guard's 80), or a render
-                                         * out of time: its notes let go, all of them, none new for half a second */
+    if ((AN.on || AN.n) && an_meas() >= (float)AN_LOAD) {   /* (0.28) ANSWER: the load up to the line where its notes go
+                                         * (AN_LOAD, under the guard's 80): its notes let go, all of them, none new for
+                                         * half a second */
         anGone = an_shed_all();
         AN.hold = (uint32_t)(SR * 0.5f);
-    }
+    } else if (overloads != overloads_seen && AN.n)   /* (0.33, RAGA MEOW 0.37's: the owner's 12-02 "it plays the sitar
+                                         * answer and then it cuts") a render over 90 % of its time (the FM-1 reads each
+                                         * so, not only a late one): its newest note alone goes and nothing rests: its next
+                                         * answer or point finds room again (up to 0.32 all of them, and none new for half a
+                                         * second) */
+        anGone = an_shed_newest();
     if (overloads != overloads_seen) {      /* a render ran out of time: three fewer notes at once, now (0.28: ANSWER's
                                          * notes were sounding: they went, his cap as it was; 0.29: or sounded in it) */
         overloads_seen = overloads; calm = 0;
@@ -5709,6 +5749,7 @@ int dabke_host_answer(int i, int what)  /* (0.28) ANSWER's, for the tests: voice
     case 37: return (int)(an_meas() + 0.5f);
     case 38: return (int)(AN.pend * 10.0f + 0.5f);
     case 39: return (int)AN.varied;     /* (0.30: its notes not his key, an echo not its answer's) */
+    case 40: return (int)AN.hooked;     /* (0.33: its notes an overload read let go) */
     default: return 0;
     }
 }

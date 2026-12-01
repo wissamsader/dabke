@@ -1,0 +1,160 @@
+# (0.33, RAGA MEOW 0.37's: the owner's 12-02 on his FM-1, a track with its own ARP on, ANSWER ARP: "you should be
+# playing now the sitar and the answer, and it's not on track 4"; "if I lock (REC), it stays there; if I didn't lock and
+# I choose track 4 and turn on the ARP or play, the answer should play with that"; "it plays the sitar answer and then it
+# cuts") ANSWER follows what the picked track sounds. ARP spells its notes: his keys down, what REC holds there, and its
+# own arpeggio's set while it runs, whatever keeps it: keys down, LATCH, REC (up to 0.32 a LATCHed arpeggio with its
+# keys let go gave the cloud nothing). Not locked, the cloud follows the picked track: another track picked, that
+# track's notes (none: the cloud's arpeggios end, his arpeggio plays on); picked again, its set again; its ARP off: none.
+# A hold REC made while ANSWER is ARP is the lock (0.31: app/tests/answer_voices.txt). An overload read (a render over 90
+# % of its time, as the FM-1 reads each one, not only a late one) takes the cloud's newest note alone and rests nothing:
+# its next point plays (up to 0.32 every note of it, and none new for half a second). From the repository's root:
+#   app/build/host/dabke_host app/tests/answer_follow.txt OUTDIR
+# (an_held: the notes ARP holds; anN_n, anN_key, an_all, an_hooked: since an_mark; an_hold: paused by the load. Bayati
+# on D: keys 9 D, 12 F, 16 A)
+wait 900
+reverb0
+listen
+loadpct fm1
+# the tempo at 90 (ALGO), the lead's ornaments off, the drone off (as app/tests/answer.txt)
+turn ALGO -25
+wait 60
+expect tempo 90
+tap LFO
+wait 30
+turn K4 -20
+wait 30
+tap LFO
+tap LFO
+wait 30
+turn K1 -5
+wait 30
+tap HOME
+wait 30
+# ANSWER ARP (the EDIT page's ANSWER row), VOICE 1 the QANUN, 2 and 3 OFF
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+turn K1 2
+wait 50
+said ANSWER ARP
+tap EDIT
+tap EDIT
+wait 50
+expect row 5
+turn K2 -30 10
+turn K3 -30 10
+wait 50
+expect c_av1 10
+expect c_av2 255
+expect c_av3 255
+tap HOME
+wait 50
+# ---- track 1 (picked), its ARP on and LATCHed: D and A pressed and let go, its arpeggio plays on; the cloud plays its
+# set: three notes a second (8THS at 90)
+tap ARP
+wait 30
+expect arp 1
+press ARP
+wait 20
+tap SEL
+turn K1 1
+wait 30
+release ARP
+wait 30
+key 9 down 90
+key 16 down 90
+wait 300
+key 9 up
+key 16 up
+wait 200
+expect tarp_lat 1
+expect arp_n 2
+expect an_held 2
+an_mark
+wait 2000
+expect an1_n >4
+expect an1_n <8
+expect an2_n 0
+expect an3_n 0
+expect an_voices 1
+expect an_varied 0
+# ---- not locked: track 3 picked (nothing on it): the cloud follows it, nothing to spell; track 1's arpeggio plays on
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect track 3
+expect an_held 0
+expect tarp_n0 2
+an_mark
+wait 1000
+expect an_all 0
+# a key on track 3: the cloud spells it (F), as ever
+key 12 down 90
+wait 50
+expect an_held 1
+wait 1000
+expect an1_n >1
+expect an1_key 65
+key 12 up
+wait 50
+expect an_held 0
+# track 1 picked again: its LATCHed arpeggio's set again
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+expect an_held 2
+an_mark
+wait 1000
+expect an1_n >1
+# ---- an overload read with the cloud sounding: its newest note alone goes, nothing rests; its next point plays
+overload
+wait 10
+expect an_hooked 1
+expect an_hold 0
+an_mark
+wait 1000
+expect an1_n >1
+expect an_why_hold 0
+# ---- its ARP off: the set gone, the cloud's arpeggios end
+tap ARP
+wait 60
+expect arp 0
+expect an_held 0
+an_mark
+wait 1000
+expect an_all 0
+# ---- ON: each key he plays answered, an arpeggio's own steps never (a LATCHed one too), as ever (the EDIT page as it
+# was left: its ANSWER VOICES row; four more: ANSWER)
+tap EDIT
+wait 50
+expect row 5
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+turn K1 -1
+wait 50
+said ANSWER ON
+tap HOME
+wait 50
+tap ARP
+wait 30
+expect arp 1
+an_mark
+key 9 down 90
+wait 200
+key 9 up
+wait 2000
+expect tarp_lat 1
+expect an1_n 1
+tap ARP
+wait 60
+expect arp 0
