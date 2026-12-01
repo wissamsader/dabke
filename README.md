@@ -15,7 +15,8 @@ ANSWER (since 0.28) is a note cloud that answers what you play on the picked tra
 (QANUN, OUD and ORGAN as it starts), answer each note with a CHANCE, a quarter, a half and three quarters of a beat after it,
 on the left, near the centre and on the right, always in the maqam. ARP plays the notes you hold, REVERSES adds a reversed
 echo after each answer. It lives on the EDIT page after the MIXER (EDIT, then EDIT again: ANSWER, ANSWER MIX, ANSWER VOICES),
-and it only plays on voices your own notes do not need: your notes are never cut for it.
+and it only plays on voices your own notes do not need: your notes are never cut for it. Since 0.29 it starts a note
+while the processor's measured load, with that note, stays under 70 %, so it plays along with the rhythm running.
 
 Made by [STUDIOMORPHIK](https://studiomorphik.com).
 

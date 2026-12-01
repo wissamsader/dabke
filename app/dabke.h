@@ -340,7 +340,10 @@ int dabke_host_move(int track, int what);   /* (0.27: track's PAN as it sounds (
                                          * its DEPTH as set (3), x 1000; its SPEED (4); the chop's place in its beat, of
                                          * 4096 (5); MOVE at work this block, 0 or 1 (6)) */
 int dabke_host_answer(int i, int what); /* (0.28: ANSWER's, for the tests: dabke.c's list) */
-void dabke_host_load(int pct);          /* (0.28: the platform's load as if pct %, the tests'; -1: as it reads) */
+void dabke_host_load(int pct);          /* (0.28: the platform's load as if pct %, the tests'; -1: as it reads; 0.29: -2
+                                         * as the FM-1 would read it, the plan's time at the tests' speed, smoothed) */
+void dabke_host_over(int pts);          /* (0.29: the FM-1's reading this many points over the plan's time, as -2 reads
+                                         * it: its other work) */
 int dabke_host_maqam(int what);       /* (the maqamat: 0 lines it cannot read, 1 those not as 0.17 had them, 2 how many) */
 int dabke_host_maqam_try(const char *notes, int *root, int *scale, int *flat);
 void dabke_host_c2(int what);           /* (the next job of the second core: 1 a guard word read wrong, 2 its argument read

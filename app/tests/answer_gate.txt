@@ -1,0 +1,359 @@
+# ANSWER's gate on what is real (0.29; the owner's FM-1, 12-01: with the rhythm running, Dabke Syria at 140, a melody on
+# track 1 and a held chord, 0.28's cloud barely played: CLOUD DROPPED 496 to 810 over two takes of 9 s, the readout
+# LOAD 44 % measured but BUDGET 425, COST 261: its gate was the plan's 70 % of the budget, each note at its heaviest and a
+# unit at its slowest of late, and the rhythm alone came near it). Now a cloud note starts while the load as measured,
+# at its peak of late, with its notes started lately and this one's cost, stays under 65 % of a render's time; and the
+# plan with it in the guard's budget, its own share of the plan under a quarter of the budget. Here his kind of jam:
+# PLAY (Dabke Syria, 140, its bass and backing), track 1 POLY, a chord REC holds (D F A), a melody of quarter notes on
+# top; the processor as the FM-1's (BUDGET 426: "cpu 183"), the load as the FM-1 would read it (the plan's time:
+# "loadpct fm1"; here 55 to 61 %, heavier than the FM-1's 44 %). Nine seconds of each: ANSWER ON at CHANCE 30 % (it
+# starts so), ON at 100 %, ARP at 8THS and 100 %: the cloud plays at least four in five of the notes it chose to answer
+# (CLOUD PLAYED against CLOUD DROPPED), ARP's voices on every point of theirs; none of his let go (DROPPED 0), no render
+# late. From the repository's root:
+#   app/build/host/dabke_host app/tests/answer_gate.txt OUTDIR
+# (an_all: the cloud's notes played since an_mark; an_drop: not played or let go; anN_n: voice N's; shed: his notes the
+# guard let go; late: renders past their time, as the plan has them at this speed)
+wait 900
+listen
+loadpct fm1
+cpu 183
+# track 1 POLY (the SOUND page, K2)
+tap ENV
+wait 30
+turn K2 2
+wait 30
+expect ch1 2
+tap HOME
+wait 30
+# ANSWER ON (the EDIT page's fourth row), CHANCE 30 % as it starts
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+turn K1 1
+wait 50
+said ANSWER ON
+expect c_achance 30
+tap HOME
+wait 50
+# the rhythm: Dabke Syria at 140; the chord held by REC
+tap PLAY
+wait 1000
+expect running 1
+expect tempo 140
+key 9 down 100
+key 12 down 100
+key 16 down 100
+wait 100
+tap REC
+wait 60
+said TRACK 1 FROZEN
+key 9 up
+key 12 up
+key 16 up
+wait 500
+# ---- ON, CHANCE 30 %: nine seconds of his melody (21 notes)
+an_mark
+key 21 down 90
+wait 300
+key 21 up
+wait 129
+key 19 down 100
+wait 300
+key 19 up
+wait 129
+key 17 down 110
+wait 300
+key 17 up
+wait 129
+key 19 down 90
+wait 300
+key 19 up
+wait 129
+key 21 down 100
+wait 300
+key 21 up
+wait 129
+key 23 down 110
+wait 300
+key 23 up
+wait 129
+key 21 down 90
+wait 300
+key 21 up
+wait 129
+key 19 down 100
+wait 300
+key 19 up
+wait 129
+key 17 down 110
+wait 300
+key 17 up
+wait 129
+key 14 down 90
+wait 300
+key 14 up
+wait 129
+key 17 down 100
+wait 300
+key 17 up
+wait 129
+key 19 down 110
+wait 300
+key 19 up
+wait 129
+key 21 down 90
+wait 300
+key 21 up
+wait 129
+key 19 down 100
+wait 300
+key 19 up
+wait 129
+key 17 down 110
+wait 300
+key 17 up
+wait 129
+key 19 down 90
+wait 300
+key 19 up
+wait 129
+key 21 down 100
+wait 300
+key 21 up
+wait 129
+key 23 down 110
+wait 300
+key 23 up
+wait 129
+key 21 down 90
+wait 300
+key 21 up
+wait 129
+key 19 down 100
+wait 300
+key 19 up
+wait 129
+key 17 down 110
+wait 300
+key 17 up
+wait 129
+expect an_all >14
+expect an_drop <2
+expect shed 0
+expect late 0
+where
+said DROPPED 0
+where
+said CLOUD PLAYED
+# ---- ON, CHANCE 100 %
+tap EDIT
+wait 50
+expect row 3
+turn K3 35
+wait 50
+said CHANCE 100 %
+tap HOME
+wait 50
+an_mark
+key 14 down 90
+wait 300
+key 14 up
+wait 129
+key 17 down 100
+wait 300
+key 17 up
+wait 129
+key 19 down 110
+wait 300
+key 19 up
+wait 129
+key 21 down 90
+wait 300
+key 21 up
+wait 129
+key 19 down 100
+wait 300
+key 19 up
+wait 129
+key 17 down 110
+wait 300
+key 17 up
+wait 129
+key 19 down 90
+wait 300
+key 19 up
+wait 129
+key 21 down 100
+wait 300
+key 21 up
+wait 129
+key 23 down 110
+wait 300
+key 23 up
+wait 129
+key 21 down 90
+wait 300
+key 21 up
+wait 129
+key 19 down 100
+wait 300
+key 19 up
+wait 129
+key 17 down 110
+wait 300
+key 17 up
+wait 129
+key 14 down 90
+wait 300
+key 14 up
+wait 129
+key 17 down 100
+wait 300
+key 17 up
+wait 129
+key 19 down 110
+wait 300
+key 19 up
+wait 129
+key 21 down 90
+wait 300
+key 21 up
+wait 129
+key 19 down 100
+wait 300
+key 19 up
+wait 129
+key 17 down 110
+wait 300
+key 17 up
+wait 129
+key 19 down 90
+wait 300
+key 19 up
+wait 129
+key 21 down 100
+wait 300
+key 21 up
+wait 129
+key 23 down 110
+wait 300
+key 23 up
+wait 129
+expect an_all >55
+expect an_drop <7
+expect shed 0
+expect late 0
+# ---- ARP, 8THS, CHANCE 100 %: each voice on every point of its own (nine seconds at 140: 42 a voice), as he plays
+tap EDIT
+wait 50
+expect row 3
+turn K1 1
+wait 50
+said ANSWER ARP
+tap HOME
+wait 50
+an_mark
+key 21 down 90
+wait 300
+key 21 up
+wait 129
+key 19 down 100
+wait 300
+key 19 up
+wait 129
+key 17 down 110
+wait 300
+key 17 up
+wait 129
+key 14 down 90
+wait 300
+key 14 up
+wait 129
+key 17 down 100
+wait 300
+key 17 up
+wait 129
+key 19 down 110
+wait 300
+key 19 up
+wait 129
+key 21 down 90
+wait 300
+key 21 up
+wait 129
+key 19 down 100
+wait 300
+key 19 up
+wait 129
+key 17 down 110
+wait 300
+key 17 up
+wait 129
+key 19 down 90
+wait 300
+key 19 up
+wait 129
+key 21 down 100
+wait 300
+key 21 up
+wait 129
+key 23 down 110
+wait 300
+key 23 up
+wait 129
+key 21 down 90
+wait 300
+key 21 up
+wait 129
+key 19 down 100
+wait 300
+key 19 up
+wait 129
+key 17 down 110
+wait 300
+key 17 up
+wait 129
+key 14 down 90
+wait 300
+key 14 up
+wait 129
+key 17 down 100
+wait 300
+key 17 up
+wait 129
+key 19 down 110
+wait 300
+key 19 up
+wait 129
+key 21 down 90
+wait 300
+key 21 up
+wait 129
+key 19 down 100
+wait 300
+key 19 up
+wait 129
+key 17 down 110
+wait 300
+key 17 up
+wait 129
+expect an1_n >39
+expect an2_n >39
+expect an3_n >39
+expect an_all >120
+expect an_drop <13
+expect shed 0
+expect late 0
+where
+said DROPPED 0
+where
+said CLOUD DROPPED
+# all stopped: nothing of the cloud left
+tap REC
+wait 60
+tap PLAY
+wait 3000
+expect an_voices 0

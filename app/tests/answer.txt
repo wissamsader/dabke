@@ -18,10 +18,14 @@
 # anN_g its newest answer's level x 1000; anN_eg, anN_eside its echo's level and side; anN_ph its last arpeggio note's
 # place in its beat, %; an_voices: the cloud's notes now; an_cloud: its voices sounding, a bit each; an_held: the notes
 # ARP holds; an_all, an_echoes, an_outside, an_drop, an_hisfirst: since an_mark; lr_db10: the output's last 186 ms,
-# left over right, tenths of a dB. Bayati on D: keys 9 D, 11 Eh, 12 F, 14 G, 16 A, 17 Bb, 19 C, 21 D)
+# left over right, tenths of a dB; 0.29: an_why_hold, an_why_line, an_why_budget, an_why_voice, answers not played and
+# why, since an_mark; an_peak, the load as the cloud reads it at its peak of late, %. Bayati on D: keys 9 D, 11 Eh, 12 F, 14 G, 16 A, 17 Bb, 19 C, 21 D)
 wait 900
 reverb0
 listen
+# (0.29) the load as the FM-1 would read it (the plan's time), the guard's and ANSWER's: not the computer's, which a busy
+# computer makes jump
+loadpct fm1
 # ---- as it starts: OFF, 8THS, CHANCE 30 %, REVERSES OFF, REVERB AMT 30 %, CLOUD 70; QANUN, OUD, ORGAN
 expect c_aver 1
 expect c_answer 0
@@ -510,7 +514,8 @@ expect track 1
 wait 3000
 # ---- his notes before the cloud's: everything stopped (the rhythm the loop started too), the processor as if three
 # times as slow (eleven notes fit), his chord of four (POLY): every one of his sounding, the cloud with what is left
-# under its 70 % of the budget, none of his let go for it; the readout's DROPPED 0 (his)
+# under its line (0.29: the load as measured, here as the FM-1 would read it, with its notes, under 70 %), none of his
+# let go for it; the readout's DROPPED 0 (his)
 settle
 wait 2000
 expect running 0
@@ -550,22 +555,37 @@ expect voices0 1
 expect an_all 0
 expect an_hold 1
 key 9 up
-loadpct -1
-wait 1000
+loadpct fm1
+# (0.29) the load back down: its peak of late (75) falls back 10 points a second, the cloud's notes start again once
+# that peak, with them, is under its line (70 %): the pause over (half a second), the first answer (a quarter of a beat
+# on) not yet, the others played
+wait 400
+an_mark
+key 9 down 100
+wait 600
+key 9 up
+expect an_hold 0
+expect an_why_line >0
+expect an_all 2
+wait 2000
 an_mark
 key 9 down 100
 wait 600
 key 9 up
 expect an_all 3
+expect an_peak <40
 wait 3000
-# ---- the readout: the cloud's notes in VOICES, beside them CLOUD and CLOUD DROPPED (his DROPPED his own)
+# ---- the readout: the cloud's notes in VOICES, beside them CLOUD, CLOUD PLAYED (0.29: its notes played since the start)
+# and CLOUD DROPPED (his DROPPED his own)
 key 9 down 100
 wait 560
 expect an_voices 3
 where
 said VOICES 4 DROPPED 0
 where
-said CLOUD 3 CLOUD DROPPED
+said CLOUD 3 CLOUD PLAYED
+where
+said CLOUD DROPPED
 key 9 up
 wait 3000
 # ---- kept over a power-off

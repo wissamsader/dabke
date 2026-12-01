@@ -8642,19 +8642,20 @@ static void speak(void)                  /* a screen reader that starts listenin
                                               * the second core's busy share and the first's wait at the join (% of a
                                               * render's time, measured); the plan for each core (units) */
             const dabke_status_t *o = dabke_status();
-            static const char *const W[15] = {"LOAD ", " BUDGET ", " COST ", " VOICES ", " DROPPED ", " CORES ", " JOBS ",
+            static const char *const W[16] = {"LOAD ", " BUDGET ", " COST ", " VOICES ", " DROPPED ", " CORES ", " JOBS ",
                                               " DOUBTS ", " LATE ", " LOAD2 ", " WAIT ", " COST1 ", " COST2 ", " CLOUD ",
-                                              " CLOUD DROPPED "};   /* (0.28: ANSWER's notes sounding (in VOICES), its notes
-                                              * not played or let go for his (never in DROPPED: his alone)) */
-            int32_t n[15];
+                                              " CLOUD PLAYED ", " CLOUD DROPPED "};   /* (0.28: ANSWER's notes sounding (in
+                                              * VOICES), its notes not played or let go for his (never in DROPPED: his
+                                              * alone); 0.29: its notes played, beside them) */
+            int32_t n[16];
             uint32_t jb, hr, tr;
             dabke_cpu2_said(&jb, &hr, &tr);
             n[0] = o->load; n[1] = o->budget; n[2] = o->cost; n[3] = o->voices; n[4] = (int32_t)o->shed;
             n[5] = o->cores; n[6] = (int32_t)jb; n[7] = (int32_t)tr; n[8] = (int32_t)plat_xruns();
             n[9] = o->load2; n[10] = o->wait1; n[11] = o->cost1; n[12] = o->cost2;
-            n[13] = o->an_voices; n[14] = (int32_t)o->an_drop;
+            n[13] = o->an_voices; n[14] = (int32_t)o->answers; n[15] = (int32_t)o->an_drop;
             t[0] = 0;
-            for (k = 0; k < 15; k++) {
+            for (k = 0; k < 16; k++) {
                 text_cat(t, W[k]);
                 int_text(n[k], b);
                 text_cat(t, b);
@@ -8935,8 +8936,8 @@ static uint32_t host_state_hash(void)
     return h;
 }
 static int host_try_bad, host_try_root, host_try_scale, host_try_flat;   /* (maqam_try: the line read) */
-static int host_an[14];                  /* (0.28: ANSWER's counts as "an_mark" found them: each voice's notes, then the
-                                          * cloud's, dabke_host_answer's 20 ..) */
+static int host_an[18];                  /* (0.28: ANSWER's counts as "an_mark" found them: each voice's notes, then the
+                                          * cloud's, dabke_host_answer's 20 ..; 0.29: then why not played, 32 ..) */
 int app_expect(const char *what, int *got)
 {
     const dabke_status_t *s = dabke_status();
@@ -9533,6 +9534,23 @@ int app_expect(const char *what, int *got)
             ;
         if (!strcmp(what + 3, "beat"))
             *got = dabke_host_answer(0, 31);
+        else if (!strncmp(what + 3, "why_", 4)) {   /* (0.29) an_why_hold, an_why_line, an_why_budget, an_why_voice:
+                                              * answers not played since "an_mark", paused by the load, past the cloud's
+                                              * line, past the guard's budget, no spare voice */
+            static const char *const Y[4] = {"hold", "line", "budget", "voice"};
+            int j;
+            for (j = 0; j < 4 && strcmp(what + 7, Y[j]); j++)
+                ;
+            if (j >= 4)
+                return 0;
+            *got = dabke_host_answer(0, 32 + j) - host_an[14 + j];
+        } else if (!strcmp(what + 3, "peak"))   /* (0.29) an_peak, an_meas: the load as the cloud reads it (%), at its
+                                              * peak of late, now; an_pend: its notes on their way (tenths of a %) */
+            *got = dabke_host_answer(0, 36);
+        else if (!strcmp(what + 3, "meas"))
+            *got = dabke_host_answer(0, 37);
+        else if (!strcmp(what + 3, "pend"))
+            *got = dabke_host_answer(0, 38);
         else if (k >= 11)
             return 0;
         else
@@ -9880,11 +9898,14 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             host_an[k] = dabke_host_answer(k, 0);
         for (k = 0; k < 11; k++)
             host_an[3 + k] = dabke_host_answer(0, 20 + k);
+        for (k = 0; k < 4; k++)
+            host_an[14 + k] = dabke_host_answer(0, 32 + k);
         return 1;
     }
     if (!strcmp(cmd, "loadpct")) {       /* (0.28) loadpct PCT: the platform's load as if PCT % (the load's guard and
-                                          * ANSWER's line); -1: as it reads */
-        dabke_host_load(atoi(a));
+                                          * ANSWER's line); -1: as it reads; (0.29) "loadpct fm1": as the FM-1 would read
+                                          * it (the plan's time at the speed "cpu" sets), the guard's and ANSWER's */
+        dabke_host_load(!strcmp(a, "fm1") ? -2 : atoi(a));
         return 1;
     }
     return 0;

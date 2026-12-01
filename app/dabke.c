@@ -390,7 +390,18 @@ static struct {
     uint32_t hold;                      /* the load's pause: samples left (no new note meanwhile) */
     uint8_t n;                          /* its notes now (cn in use) */
     uint32_t rs;                        /* its own dice (the engine's noise and ornaments untouched) */
+    float pk, pend;                     /* (0.29) the load as measured at its peak of late (%: the highest reading, falling
+                                         * back AN_FALL points a second); the cost of its notes started lately that the
+                                         * reading has yet to take in (%: going as the platform's smoothing takes it in) */
+    float rec;                          /* (0.29) its own share of the reading (%: what its notes add to the plan, each
+                                         * render, smoothed as the platform smooths its reading): the guard reads his load
+                                         * without it */
+    uint8_t was;                        /* (0.29) its notes sounded in the last render (a render out of time: theirs) */
 #ifdef PLAT_HOST
+    float hq;                           /* (0.29, the host's own reading is the computer's: the load as the FM-1 would read
+                                         * it, the plan's time at the tests' speed, smoothed as the platform smooths) */
+    uint32_t why[4];                    /* (0.29, the tests': answers not played: paused by the load, its line, the
+                                         * guard's budget, no spare voice) */
     uint32_t cnt[DAB_NANS], echoes, outside, adrop, eover, hisfirst, cut;   /* (the tests': each voice's notes; echoes;
                                          * notes outside the maqam; answers not played; echoes started on a voice
                                          * sounding; his notes let go while one of the cloud's sounded; the cloud's cut
@@ -406,14 +417,27 @@ static struct {
                                          * dying 36 dB over it, played backwards) */
 #define AN_CUT (0.008f * SR)            /* (its cut: 8 ms; then its voice free at once) */
 #define AN_GL 0.15f                     /* (its gains' glide a block: some 5 ms) */
-#define AN_LOAD 70u                     /* (the load, %, at which its notes go and none start for half a second: under
-                                         * the guard's 80, so the cloud never brings his notes to it) */
+#define AN_LOAD 75u                     /* (the load, %, at which its notes go and none start for half a second: under
+                                         * the guard's 80; 0.28: 70, 0.29: 75, over its line (AN_LINE), the guard reading
+                                         * his load without the cloud's share) */
 static const uint8_t AN_U[MD_COUNT] = {33, 30, 19, 26, 20, 36, 19, 12, 20, 20, 20, 19, 19};   /* (one of its notes'
                                          * work in the load's units, each instrument's: its sound's at its heaviest knobs
                                          * (BUZZ, BREATH up) and its two gains into the cloud's lines; measured on the host
                                          * against his MIJWIZ note's 26, app/tests/answer_check.c prints it again) */
-#define AN_BUDGET 0.70f                 /* (its notes start only while the plan, with them, is under 70 % of the guard's
-                                         * budget, and the load under 70 %: COMBO's plan; past the budget they go first) */
+#define AN_LINE 70.0f                   /* (0.29) its notes start only while the load as measured (the platform's reading,
+                                         * at its peak of late), with the cost of its notes started lately and this one's,
+                                         * stays under 70 % of a render's time (COMBO's plan's line): under the one where
+                                         * they all go (AN_LOAD, 75), so a note of its own never brings the cloud to it,
+                                         * and the guard's (80) further; and only while the plan with it stays in the
+                                         * guard's budget (past it, it would go at once), its own share of the plan under
+                                         * AN_SHARE. Up to 0.28 the plan's 70 % of the budget (53 % of the time; each note
+                                         * at its heaviest, a unit at its slowest of late): the rhythm alone came near it,
+                                         * and the cloud barely played with it (the FM-1, 12-01) */
+#define AN_FALL 10.0f                   /* (0.29) the load's peak falling back: 10 points a second */
+#define AN_SHARE 0.25f                  /* (0.29) what the cloud's notes add to the plan (fading ones too), at most a
+                                         * quarter of the guard's budget (19 % of a render's time): his notes taking the
+                                         * whole budget at once while the cloud's fade out (5 ms), the render still in its
+                                         * time (94 % of it, the plan's unit at its slowest of late) */
 static const float AN_PAN[DAB_NANS] = {-0.7f, 0.15f, 0.7f};   /* (left, a little right of the centre, right) */
 
 static float par[P_COUNT];
@@ -1584,20 +1608,39 @@ static void an_target(const cn_t *c, uint32_t at, float *l, float *r)   /* its g
     *r = g * 1.4142136f * sin_turn(u);
 }
 static int plan_units(int ans, int extra, int *pw0, int *pw1);
+static float an_cost(int units);
+#ifdef PLAT_HOST
+#define AN_WHY(k) (AN.why[k]++)
+#else
+#define AN_WHY(k) ((void)0)
+#endif
 static int an_take(int rev, int vi, int may_free, int *ci)   /* a voice for one of the cloud's notes (answer voice vi's):
                                          * a free one, from the top (his take the lowest), under the voice cap and the
-                                         * load's guard, AN_SPARE left free, AN_MAX of its own at most, the plan with it
-                                         * under 70 % of the budget, the load under 70 % (AN.hold): its slot (>= 0; its
-                                         * place in the list in ci). None: -1 when one of its own was let go for it
-                                         * (may_free; no free voice: an answer lets go an echo, else one ringing on, else
-                                         * its oldest; an echo only an echo or one ringing on): the next block tries again;
-                                         * -2 none (never one of his: it is not played) */
+                                         * load's guard, AN_SPARE left free, AN_MAX of its own at most; the load as
+                                         * measured at its peak of late, with its notes started lately and this one,
+                                         * under AN_LINE (0.29), the plan with it in the guard's budget, the load under
+                                         * its line (AN.hold): its slot (>= 0; its place in the list in ci). None: -1 when
+                                         * one of its own was let go for it (may_free; no free voice: an answer lets go an
+                                         * echo, else one ringing on, else its oldest; an echo only an echo or one ringing
+                                         * on): the next block tries again; -2 none (never one of his: it is not played) */
 {
     int cap = voice_cap < guard_cap ? voice_cap : guard_cap, i, k = -1, best = -1, br = 0, w0, w1;
-    if (AN.hold)
+    int u = AN_U[AN.model[vi % DAB_NANS] % MD_COUNT];
+    if (AN.hold) {
+        AN_WHY(0);
         return -2;
-    if (plan_units(0, AN_U[AN.model[vi % DAB_NANS] % MD_COUNT], &w0, &w1) > (int)(AN_BUDGET * (float)st.budget))
-        return -2;                      /* (the budget's 70 % reached: not played) */
+    }
+    if (AN.pk + AN.pend + an_cost(u) > AN_LINE) {   /* (0.29: the load as measured, its peak, its notes on their way
+                                         * and this one past the line: not played) */
+        AN_WHY(1);
+        return -2;
+    }
+    if (plan_units(0, u, &w0, &w1) > (int)st.budget ||   /* (past the guard's budget: it would go at once; or the
+                                         * cloud's own past its share of it) */
+        (float)(plan_units(1, u, &w0, &w1) - plan_units(-1, 0, &w0, &w1)) > AN_SHARE * (float)st.budget) {
+        AN_WHY(2);
+        return -2;
+    }
     for (i = 0; i < AN_MAX && k < 0; i++) if (!cn[i].live) k = i;
     if (k >= 0 && voices_live() < cap && voices_used() < NV - AN_SPARE)
         for (i = NV - 1; i >= 0; i--)
@@ -1610,7 +1653,10 @@ static int an_take(int rev, int vi, int may_free, int *ci)   /* a voice for one 
         if (rev && r > 1) continue;
         if (best < 0 || r < br || (r == br && v->vage < vo[best].vage)) { best = i; br = r; }
     }
-    if (best < 0) return -2;
+    if (best < 0) {
+        AN_WHY(3);
+        return -2;
+    }
     vo[best].die = 1; vo[best].gate = 0; vo[best].dg = 1.0f;
     return -1;
 }
@@ -1715,6 +1761,7 @@ static int an_play(int vi, int note, int vel, int rev, uint32_t len, int last)  
         an_target(c, AN.clk, &c->gl, &c->gr);   /* (new: its gains at once where it sounds) */
         c->gl1 = c->gl; c->gr1 = c->gr;
         AN.n++;
+        AN.pend += an_cost(AN_U[vo[s].model % MD_COUNT]);   /* (0.29: on its way into the load's reading) */
     }
     st.answers++;
 #ifdef PLAT_HOST
@@ -5291,6 +5338,10 @@ static void block(int32_t *lr, int n, float gain)
 static float cpuR = CPU_R0;
 #ifdef PLAT_HOST
 static int cpuScale = 100;              /* (the tests: the FM-1 as if this % as slow as first assumed; not learned) */
+static int hostLoad = -1;               /* (0.28, the tests: the platform's load as if this %; -1 as it reads; 0.29: -2 as
+                                         * the FM-1 would read it, AN.hq, the guard's and ANSWER's) */
+static int hostOver;                    /* (0.29, the tests: the FM-1's reading this many points over the plan's time:
+                                         * its other work in each half, the USB audio's, the interrupts') */
 #endif
 static int move_units(void)             /* (0.27) what MOVE adds to a render, as measured on the host (app/tests/move_check.c
                                          * prints it): each sounding track its CHOP moves (its volume along a line in each
@@ -5330,10 +5381,11 @@ static int base_units(void)             /* what the render costs before its note
 }
 static int plan_units(int ans, int extra, int *pw0, int *pw1)   /* (render_units') what the render costs, its notes in, as
                                          * voices_run splits them (his first, 0.28); ans 0: ANSWER's notes fading out left
-                                         * out, and one of extra units more of its own (the gate's plan) */
+                                         * out, and one of extra units more of its own (the gate's plan); -1 (0.29): his
+                                         * notes alone */
 {
     int i, pass, b = base_units(), w0 = 0, w1 = 0, two = twoCores && !c2Quit;
-    for (pass = 0; pass < (AN.n || extra ? 2 : 1); pass++) {
+    for (pass = 0; pass < (ans >= 0 && (AN.n || extra) ? 2 : 1); pass++) {
         for (i = 0; i < NV; i++)
             if (vo[i].used && (vo[i].m == R_ANS) == pass && (ans || !vo[i].die || vo[i].m != R_ANS)) {
                 int w = v_units(&vo[i]);
@@ -5394,31 +5446,67 @@ static void shed_to(int cap)            /* notes go until cap are left, in the s
     while (voices_live() > cap)
         if (!shed_one(-1, 4)) break;
 }
+static float an_cost(int units)         /* (0.29) the time of units, % of a render's: a unit's time as the guard learned it
+                                         * on this FM-1 (its slowest of late; on the host the tests' speed) */
+{
+#ifdef PLAT_HOST
+    float r = CPU_R0 * (float)cpuScale * 0.01f;
+#else
+    float r = cpuR;
+#endif
+    return (float)units * r * (100.0f * SR / (256.0f * 24000000.0f));
+}
+static float an_meas(void)              /* (0.29) the load as measured, %: the platform's reading (the readout's LOAD); on
+                                         * the host the tests' (dabke_host_load), else as the FM-1 would read it (AN.hq) */
+{
+#ifdef PLAT_HOST
+    if (hostLoad >= 0) return (float)load_pct;
+    return AN.hq;
+#else
+    return (float)load_pct;
+#endif
+}
 void dabke_render(int32_t *lr, uint32_t n, float gain)
 {
     uint32_t off, t0;
-    int anGone;
+    float hl;
+    int anGone, had;
     took = 0;
     guard(n);                           /* (before the keys come in, and again before each block) */
     while (q_r != q_w) { take(&q[q_r]); q_r = (q_r + 1u) % QN; took++; }
     if (dirty) { dirty = 0; derive(); }
     t0 = plat_ticks24();                /* (the notes' and effects' time, not the messages') */
     shed_wait = shed_wait > n ? shed_wait - n : 0u;
+    had = AN.n != 0;
+    {                                   /* (0.29) the load as ANSWER reads it: its peak of late (falling back AN_FALL points
+                                         * a second); its notes started lately going into the reading as the platform's
+                                         * smoothing takes them in (some 16 renders; here twice as slowly: the reading
+                                         * comes from the main loop, now and then late). The guard reads his load: the
+                                         * reading less the cloud's share of it (AN.rec, at the render's end; with none,
+                                         * the reading as ever) */
+        float m = an_meas(), f = AN.pk - AN_FALL * (float)n * (1.0f / SR);
+        AN.pk = f > m ? f : m;
+        AN.pend *= fm_exp2f(-0.0931094f * (float)n * (1.0f / 512.0f));   /* ((15/16) a 512 frames) */
+        if (AN.pend < 0.01f) AN.pend = 0.0f;
+        hl = (float)load_pct - AN.rec;  /* (an integer reading less a share: the guard lets his notes go only when his
+                                         * load alone surely is past its line, never before it would without the cloud) */
+    }
     anGone = 0;
-    if ((AN.on || AN.n) && (load_pct >= AN_LOAD || overloads != overloads_seen)) {   /* (0.28) ANSWER: the load up to
-                                         * its line (under the guard's 80), or a render out of time: its notes let go,
-                                         * all of them, none new for half a second, so his never reach the guard */
+    if ((AN.on || AN.n) && (an_meas() >= (float)AN_LOAD || overloads != overloads_seen)) {   /* (0.28) ANSWER: the load
+                                         * up to the line where its notes go (AN_LOAD, under the guard's 80), or a render
+                                         * out of time: its notes let go, all of them, none new for half a second */
         anGone = an_shed_all();
         AN.hold = (uint32_t)(SR * 0.5f);
     }
     if (overloads != overloads_seen) {      /* a render ran out of time: three fewer notes at once, now (0.28: ANSWER's
-                                         * notes were sounding: they went, his cap as it was) */
+                                         * notes were sounding: they went, his cap as it was; 0.29: or sounded in it) */
         overloads_seen = overloads; calm = 0;
-        if (!anGone) {
+        if (!anGone && !AN.was) {
             voice_cap = voice_cap > VOICE_FLOOR + 3 ? voice_cap - 3 : VOICE_FLOOR;
             shed_to(voice_cap);
         }
-    } else if (load_pct >= 80u) {           /* nearly out of time, by the platform's reading: two fewer, before it is heard */
+    } else if (hl >= 80.0f) {               /* nearly out of time, by the platform's reading: two fewer, before it is heard
+                                         * (0.29: his load, the reading without ANSWER's share) */
         calm = 0;
         if (!shed_wait && anGone)           /* (0.28) ANSWER's notes were sounding: they went first; his cap as it was,
                                          * the load read again after the guard's wait */
@@ -5429,9 +5517,9 @@ void dabke_render(int32_t *lr, uint32_t n, float gain)
             voice_cap = voice_cap > VOICE_FLOOR + 2 ? voice_cap - 2 : VOICE_FLOOR;
             shed_to(voice_cap);
             shed_wait = 4410u;
-            if (voice_cap == VOICE_FLOOR && load_pct >= 88u) lite = 1;
+            if (voice_cap == VOICE_FLOOR && hl >= 88.0f) lite = 1;
         }
-    } else if (load_pct <= 50u) {           /* room again: one note back every five seconds */
+    } else if (hl <= 50.0f) {               /* room again: one note back every five seconds (0.29: his load) */
         lite = 0;
         if (voice_cap < NV && (calm += n) > 44100u * 5u) { calm = 0; voice_cap++; }
     } else calm = 0;
@@ -5449,10 +5537,25 @@ void dabke_render(int32_t *lr, uint32_t n, float gain)
         uint32_t ticks = plat_ticks24() - t0;
         float units = (float)render_units() * (float)n * (1.0f / 256.0f), r;
         st.voices = (uint8_t)voices_used();
+        AN.was = (uint8_t)(had || AN.n);    /* (0.29) */
+        if (AN.was || AN.rec > 0.0f) {      /* (0.29) the cloud's share of the reading: what its notes add to the plan,
+                                         * smoothed as the platform smooths (15/16 a 256 frames) */
+            int w0, w1, mu = plan_units(1, 0, &w0, &w1) - plan_units(-1, 0, &w0, &w1);
+            float a = fm_exp2f(-0.0931094f * (float)n * (1.0f / 256.0f));
+            AN.rec = AN.rec * a + an_cost(mu) * (1.0f - a);
+            if (AN.rec < 1e-4f) AN.rec = 0.0f;   /* (gone from the reading: a ten-thousandth of a point) */
+        }
         if ((float)ticks > (float)n * (24000000.0f / SR)) st.late++;
 #ifdef PLAT_HOST
-        (void)ticks; (void)units; (void)r;
+        (void)ticks; (void)r;
         if (units * CPU_R0 * (float)cpuScale * 0.01f > (float)n * (24000000.0f / SR)) st.late++;
+        {                               /* (0.29) the load as the FM-1 would read it: this render's plan at the tests'
+                                         * speed, smoothed as the platform smooths its reading (15/16 a 256 frames) */
+            float now = units * CPU_R0 * (float)cpuScale * 0.01f * 100.0f / ((float)n * (24000000.0f / SR)) +
+                        (float)hostOver,
+                  a = fm_exp2f(-0.0931094f * (float)n * (1.0f / 256.0f));
+            AN.hq = AN.hq * a + now * (1.0f - a);
+        }
 #else
         r = units > 1.0f ? (float)ticks / units : cpuR;
         cpuR = r > cpuR ? r : cpuR * 0.998f + r * 0.002f;
@@ -5501,7 +5604,6 @@ int dabke_host_move(int t, int what)    /* (0.27, dabke.h) */
 }
 #endif
 #ifdef PLAT_HOST
-static int hostLoad = -1;               /* (0.28, the tests: the platform's load as if this %; -1 as it reads) */
 void dabke_host_load(int pct) { hostLoad = pct; }
 int dabke_host_answer(int i, int what)  /* (0.28) ANSWER's, for the tests: voice i's notes (0), its last's onset after his
                                          * note (1, ms; -1 an arpeggio's), its key (2), its velocity (3), its place in the
@@ -5512,7 +5614,10 @@ int dabke_host_answer(int i, int what)  /* (0.28) ANSWER's, for the tests: voice
                                          * echoes started on a voice sounding (23), its notes now (24), its voices
                                          * sounding (25, a bit each), the notes ARP holds (26), not played or let go (27),
                                          * played (28), paused by the load (29), his let go with one of its own sounding
-                                         * (30), ARP's clock now (31, % of a beat) */
+                                         * (30), ARP's clock now (31, % of a beat); (0.29) answers not played: paused by
+                                         * the load (32), past its line (33), past the guard's budget (34), no spare voice
+                                         * (35); the load as it reads it, at its peak (36, %), now (37, %), its notes on
+                                         * their way (38, tenths of a %) */
 {
     int k, best = -1;
     uint8_t c[8];
@@ -5547,6 +5652,10 @@ int dabke_host_answer(int i, int what)  /* (0.28) ANSWER's, for the tests: voice
     case 29: return AN.hold != 0;
     case 30: return (int)AN.hisfirst;
     case 31: return (int)(((running ? beatFix : uaClock) % BEAT) * 100u / BEAT);
+    case 32: case 33: case 34: case 35: return (int)AN.why[what - 32];
+    case 36: return (int)(AN.pk + 0.5f);
+    case 37: return (int)(an_meas() + 0.5f);
+    case 38: return (int)(AN.pend * 10.0f + 0.5f);
     default: return 0;
     }
 }
@@ -5555,6 +5664,7 @@ void dabke_load(int pct)
 {
 #ifdef PLAT_HOST
     if (hostLoad >= 0) pct = hostLoad;
+    else if (hostLoad == -2) pct = (int)(AN.hq + 0.5f);
 #endif
     load_pct = (uint8_t)(pct < 0 ? 0 : pct > 255 ? 255 : pct);
 }
@@ -5669,6 +5779,7 @@ int dabke_host_voices(int t)            /* (the tests: the voices of track t sou
 }
 int dabke_host_drone(void) { return (int)(droneG * 1000.0f); }   /* (the drone's level now, x 1000) */
 int dabke_host_cpu(int pct) { if (pct > 0) cpuScale = pct; return guard_cap; }
+void dabke_host_over(int pts) { hostOver = pts; }   /* (0.29) */
 int dabke_host_orn(void)                /* (the lead's sounding voices with a trill or a shake going on) */
 {
     int i, c = 0;
