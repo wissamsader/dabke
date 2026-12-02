@@ -3,11 +3,11 @@
 /* DABKE's home page under the singer, and the step view, on RAGA MEOW's paper. Included by app.c after scene.c and the
  * label's pieces (the drawing helpers, the paper's inks, the dots and the glasses).
  *
- * The home page, under RAGA MEOW's top line and DABKE's scene: the eight tracks as lanes of steps, all at once, small
- * (six rows each): each lane its number (on red: the picked one), a short bar by it when what it plays is his, its steps
- * over its whole length (a block: something of his begins there; a low faint one: the rhythm's; a blue line on top: a
- * lock; red: the step playing, and a lane recording), faint when it is silent, its steps counted at the right. Under
- * them the rhythm (and the one added), the home page's rows as dots, the tempo with a metronome ticking on the beat.
+ * The home page, under RAGA MEOW's top line and DABKE's scene: (0.37) the eight tracks as a list, two columns of four,
+ * each a line: a bar for how loud it plays now, its number, its sound, what it does in a word at the right, else its
+ * job; the picked track's line on red. Under it the rhythm (and the one added), the home page's rows as dots, the tempo
+ * with a metronome ticking on the beat. (Up to 0.36 the tracks were lanes of steps, six rows each; the owner, 12-03:
+ * "the 1 to 8 tracks how they look are pretty useless for me ... too small and don't really use it")
  *
  * The step view (step mode on the home page): a label of its own, STEPS on its ribbon. The picked track alone: what its
  * steps play (a drum sound: its drums lane by lane; a note sound: its notes by pitch, as long as they sound), the row of
@@ -19,7 +19,9 @@
  * Drawn in bands, each redrawn alone when what it shows moves. */
 
 #define HM_SCENE_Y 17                    /* the home page: the scene, rows 17..128 */
-#define HM_LANE_Y 131                    /* its lanes, six rows each: 130..178 */
+#define HM_LIST_Y 131                    /* (0.37) its tracks' list, four lines of 12 rows: 131..178 */
+#define LIST_MS 150u                     /* (0.37) the list's lines drawn alone (their bars moving) this far apart at
+                                          * least */
 #define HM_FOOT_Y 184                    /* the rhythm, the dots, the tempo: 179..190 */
 #define PN_DIM K_DIM
 #define PN_LIVE K_RED                    /* what is picked, what is his in the step view */
@@ -158,93 +160,109 @@ static void track_icon(int t, int32_t x, int32_t y, uint16_t c)
     }
 }
 
-/* the lanes' numbers: small digits, 3 x 5 (too small for a face), a row of three bits each, top to bottom */
-static const uint16_t DIG35[10] = {0x7B6F, 0x2C97, 0x73E7, 0x73CF, 0x5BC9, 0x79CF, 0x79EF, 0x7249, 0x7BEF, 0x7BCF};
-static void digits(int32_t x, int32_t y, int v, int right, uint16_t c)   /* v from x (right: ending at x), its top at y */
-{
-    char t[12];
-    int n, i, r, k;
-    int_text(v, t);
-    for (n = 0; t[n]; n++)
-        ;
-    if (right)
-        x -= 4 * n - 1;
-    for (i = 0; i < n; i++, x += 4) {
-        uint16_t g = t[i] >= '0' && t[i] <= '9' ? DIG35[t[i] - '0'] : 0;
-        for (r = 0; r < 5; r++)
-            for (k = 0; k < 3; k++)
-                if (g >> (14 - 3 * r - k) & 1u)
-                    box(x + k, y + r, 1, 1, c);
-    }
-}
-
-/* ---- the lanes: the eight tracks, each the bar of its steps that is playing ---- */
-static void lane(int t, int32_t y)       /* a track's lane, five rows from y: its number (on red: picked), a short bar by
-                                          * it when what it plays is his, its steps over its whole length (a block: his; a
-                                          * low faint one: the rhythm's; a blue line on top: a lock; red: the step
-                                          * playing), faint while it is silent, red while it records; its steps counted */
+/* ---- (0.37) the tracks' list: 1 to 4 at the left, 5 to 8 at the right, each a line: a bar for how loud it plays now
+ * (as the MIXER's meters, -48 dB .. 0), its number, its sound, and at the right what it does in a word (RECORDING red;
+ * MUTED faint; FROZEN and LATCHED, its arpeggio's, teal; ARP; LOOP; YOUR STEPS, a drum sound's own), else its job,
+ * faint: tracks 1 to 4 on a note sound LEAD, DRONE, LEFT HAND, BASS LINE; a drum sound none, and tracks 5 to 8 none
+ * (their jobs are drums: a note sound there plays as one). The picked track's line on red; a silent one (muted, or
+ * another's SOLO) faint. A sound's name is never cut (the owner, 12-03, as COMBO 0.52's list): beside its job, the two
+ * too long for the line even small, the name stays whole and the job gives way; beside what it does, that stays and a
+ * name with its family in front loses the family ("LEFT HAND STRINGS": "STRINGS"); a ready sound's or a MY SOUND's name
+ * has none to lose: the word gives way ---- */
+#define LS_FAINT mixc(K_INK, K_PAPER, 0.5f)
+enum { LW_JOB, LW_REC, LW_MUTED, LW_FROZEN, LW_LATCHED, LW_ARP, LW_LOOP, LW_STEPS };
+static const char *const LW_WORD[8] = {"", "RECORDING", "MUTED", "FROZEN", "LATCHED", "ARP", "LOOP", "YOUR STEPS"};
+static int list_state(int t)             /* what track t does now (LW_*) */
 {
     const dabke_status_t *s = dabke_status();
-    int P = page_steps(), n = trk_nsteps(t), pk = picked() == t, his = trk_his(t), q = step_q();
-    int rec = s->rec_track == t, mute = mute_eff(t), cur = s->running ? (int)s->tstep[t] : -1, i;
-    int div = gview_div < 1 ? 4 : gview_div;
-    uint32_t has[11] = {0}, lk[11] = {0};
-    uint16_t ink = mute ? K_DIM : rec ? K_RED : pk ? K_INK : mixc(K_INK, K_PAPER, 0.3f);
-    uint16_t soft = mute ? mixc(K_DIM, K_PAPER, 0.4f) : pk ? K_GR : mixc(K_GR, K_PAPER, 0.3f);
-    if (n > 352)
-        n = 352;
-    if (pk)
-        box(1, y - 1, 9, 7, K_RED);
-    digits(4, y, t + 1, 0, pk ? K_PAPER : mute ? K_DIM : rec ? K_RED : K_INK);
-    if (his)                             /* what it plays is his: a short bar by its number */
-        box(11, y, 1, 5, rec ? K_RED : K_INK);
-    if (trk_loop(t)) {                   /* (a loop: its notes' steps, in one pass) */
-        for (i = 0; i < s->trk_n[t] && i < DAB_LOOP_N; i++) {
-            int p = (int)DAB_EV_POS(s->trk_ev[t][i]);
-            if (p < s->trk_len[t] && p / q < n)
-                has[p / q >> 5] |= 1u << (p / q & 31);
+    if (s->rec_track == t)
+        return LW_REC;
+    if (set.mute >> t & 1u)
+        return LW_MUTED;
+    if (s->frozen >> t & 1u)
+        return LW_FROZEN;
+    if (set.tarp >> t & 1u)
+        return s->tarp_lat >> t & 1u ? LW_LATCHED : LW_ARP;
+    if (trk_loop(t) && !(s->loop_off >> t & 1u))
+        return LW_LOOP;
+    if (trk_drum(t) && (s->dedit >> t & 1u))
+        return LW_STEPS;
+    return LW_JOB;
+}
+static const char *list_word(int t, int st)   /* the word at its line's right ("": none) */
+{
+    return st != LW_JOB ? LW_WORD[st] : trk_drum(t) || t >= PART_KICK ? "" : PART_NAME[t];
+}
+static int32_t list_room(const char *wd) { return 116 - 21 - (wd[0] ? text_wf(wd, 0) + 5 : 0); }   /* the name's, beside
+                                          * the word wd */
+static const char *list_text(int t, int st, char *b)   /* its line's name into b, its word returned ("": none), the name
+                                          * never cut (above) */
+{
+    const char *wd = list_word(t, st);
+    int f = set.tsnd[t][0], v = set.tsnd[t][1];
+    track_sound(t, b);
+    if (!wd[0] || text_wf(b, 0) <= list_room(wd))
+        return wd;
+    if (st != LW_JOB && f >= 0 && f < SF_N && !(f == SF_LEAD && tname(t) >= 0)) {   /* what it does stays: the name
+                                          * without its family */
+        v = v < 0 || v >= fam_size(f) ? 0 : v;
+        if (text_wf(FAM_LIST[f][v], 0) <= list_room(wd)) {
+            b[0] = 0;
+            text_cat(b, FAM_LIST[f][v]);
+            return wd;
         }
     }
-    for (i = 0; i < DAB_NLOCK; i++) {
-        uint32_t l = sq.lock[i];
-        if (l && DAB_LK_TRK(l) == t && (int)DAB_LK_STEP(l) < n)
-            lk[DAB_LK_STEP(l) >> 5] |= 1u << (DAB_LK_STEP(l) & 31);
-    }
-    for (i = 0; i < n; i++) {
-        int tr = trk_loop(t) ? (int)(has[i >> 5] >> (i & 31) & 1u) : step_trig(t, i);
-        int32_t x0 = 14 + (i * 210) / n, cw = 14 + ((i + 1) * 210) / n - x0 - (n <= 64 ? 1 : 0);
-        if (cw < 1)
-            cw = 1;
-        if (i && i % P == 0)             /* (a bar begins) */
-            box(x0 - 1, y, 1, 5, K_DIM);
-        if (tr == 1)
-            box(x0, y, cw, 5, i == cur ? K_RED : ink);
-        else if (tr == 2)
-            box(x0, y + 1, cw, 3, i == cur ? K_RED : soft);
-        else if (i == cur)
-            box(x0, y + 2, cw, 2, K_RED);
-        else if (n <= 32 || i % div == 0)
-            box(x0 + cw / 2, y + 2, 1, 1, i % div == 0 ? K_GR : K_DIM);
-        if (lk[i >> 5] >> (i & 31) & 1u)     /* a lock on it */
-            box(x0, y, cw, 1, K_LK);
-    }
-    digits(238, y, trk_nsteps(t), 1, pk ? K_INK : K_GR);   /* its length */
+    return "";                               /* the word gives way: the name whole */
 }
-static void lanes(void)
+static int list_bar(int t)               /* its bar, how loud it plays now: 1 .. 11 pixels (0: silent, muted) */
 {
+    float l = dabke_status()->tlevel[t], m;
+    if (mute_eff(t) || l <= 1e-5f)
+        return 0;
+    m = (6.0206f * fm_log2f(l) + 48.0f) * (1.0f / 48.0f);
+    m = m < 0.0f ? 0.0f : m > 1.0f ? 1.0f : m;
+    return m > 0.02f ? (int)(10.0f * m) + 1 : 0;
+}
+static void list_line(int t)
+{
+    int32_t x = t >> 2 ? 123 : 1, w = 116, y = HM_LIST_Y + (t & 3) * 12, sw;
+    int pk = picked() == t, st = list_state(t), bar = list_bar(t);
+    uint16_t ink = pk ? K_CREAM : mute_eff(t) ? LS_FAINT : K_INK;
+    uint16_t wc = st == LW_REC ? K_RED : st == LW_FROZEN || st == LW_LATCHED ? K_TEAL : st == LW_MUTED || st == LW_JOB ? LS_FAINT : K_INK;
+    const char *wd;
+    char b[48], n[2] = {(char)('1' + t), 0};
+    if (!in_strip(y - 2, y + 13))
+        return;
+    wd = list_text(t, st, b);
+    if (pk)
+        box(x, y, w, 12, K_RED);
+    if (bar)
+        box(x + 2, y + 11 - bar, 3, bar, pk ? K_CREAM : K_TEAL);
+    TX(n, x + 11, y + 10, 1, ink, 1, 0);
+    sw = wd[0] ? text_wf(wd, 0) + 5 : 0;
+    if (wd[0])
+        TX(wd, x + w - 3, y + 10, 0, pk ? K_CREAM : wc, 2, 0);
+    TXF(b, x + 18, y + 10, 1, ink, 0, w - 21 - sw);
+}
+static void track_list(void)
+{
+    int32_t y;
     int t;
+    for (y = HM_LIST_Y + 1; y < HM_LIST_Y + 47; y += 2)   /* (the two columns' dotted line) */
+        box(120, y, 1, 1, LS_FAINT);
     for (t = 0; t < DAB_NTRK; t++)
-        lane(t, HM_LANE_Y + t * 6);
+        list_line(t);
 }
 
-/* ---- under the lanes: the rhythm (and the one added) at the left, the home page's rows as dots, the tempo at the
+/* ---- under the list: the rhythm (and the one added) at the left, the home page's rows as dots, the tempo at the
  * right, its metronome's arm left and right on the beats ---- */
 static void home_foot(void)
 {
     const dabke_status_t *s = dabke_status();
     char b[56], t[24];
     float mx, by = (float)(HM_FOOT_Y + 4), sw;
-    if (!in_strip(HM_FOOT_Y - 5, HM_FOOT_Y + 7))
+    if (!in_strip(HM_FOOT_Y - 6, HM_FOOT_Y + 7))   /* (0.37: from row 178, its arm's tip's soft edge, which the list's
+                                              * last line drawn alone left out) */
         return;
     rhythm_name_copy(b, ui.r0);
     if (ui.r1 >= 0) {
@@ -266,23 +284,18 @@ static void home_foot(void)
     a_ell(mx + sw * 0.6f, by - 5.8f, 1.3f, 1.3f, s->running ? K_RED : K_INK);
 }
 
-/* the lanes' moving part (the steps playing) and the metronome's: a change, and each is drawn again */
-static uint32_t panel_body_sig(void)
+/* the list's moving part on its line r, tracks r+1 and r+5 (their bars and words; a sound, the picked track and MUTE
+ * redraw everything), and the metronome's: a change, and that is drawn again */
+static uint32_t list_sig(int r)
 {
-    const dabke_status_t *s = dabke_status();
-    uint32_t h = s->running;
-    int t;
-    if (s->running)
-        for (t = 0; t < DAB_NTRK; t++)
-            h = h * 131u + s->tstep[t];
-    return h;
+    return (uint32_t)list_bar(r) * 8u + (uint32_t)list_state(r) + ((uint32_t)list_bar(r + 4) * 8u + (uint32_t)list_state(r + 4)) * 128u;
 }
 static uint32_t panel_head_sig(void) { return dabke_status()->running ? 1u + (ui.beat_count & 1u) : 0u; }
 
 static void home_panel(void)             /* (not "panel": the device platform has a variable of that name) */
 {
-    if (in_strip(HM_LANE_Y - 1, HM_LANE_Y + 47))
-        lanes();
+    if (in_strip(HM_LIST_Y - 1, HM_LIST_Y + 48))   /* (its last line's last row, 178, the metronome's strip's first) */
+        track_list();
     home_foot();
 }
 

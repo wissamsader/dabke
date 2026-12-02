@@ -178,8 +178,8 @@ wait 30
 expect trk_n3 1
 expect trk_key3_0 29
 # the darbuka and tabl: SEQ records its drums live as the keys play them (all its keys: its seven drums up the keys),
-# each hit kept on the step it falls on; the track is his from the first hit (its lane's mark), the rhythm's own steps
-# to begin with
+# each hit kept on the step it falls on; the track is his from the first hit (YOUR STEPS on its line in the home page's
+# list; up to 0.36 its lane's mark), the rhythm's own steps to begin with
 listen
 press SEL
 tapkey w5

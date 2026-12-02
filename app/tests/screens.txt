@@ -1,12 +1,14 @@
-# Every page of DABKE, as pictures: the home page (the singer over the eight tracks' lanes; three frames a beat and a
-# half apart: he dances, the steps playing move), its four scenes, the step view, the knob pages. From the repository's root:
+# Every page of DABKE, as pictures: the home page (0.37: the singer at his keyboard over the eight tracks' list; three
+# frames a beat and a half apart: he dances, his hands on the keys held, the list's bars move; up to 0.36 the eight
+# tracks' lanes), its four scenes, the step view, the knob pages. From the repository's root:
 #   app/build/host/dabke_host app/tests/screens.txt OUTDIR
 wait 900
 expect scene 1
 shot home-start.png
 # the left hand on bass and backing (the rhythm page's fourth row: GLO, then GLO again for each next row), the rhythm
-# running, a left key and a lead key held (track 1 picked: the keys as set): tracks 3 and 4 show the rhythm's backing
-# and bass line (outlined, as tracks 5 to 8: the rhythm's)
+# running, a left key and a lead key held (track 1 picked: the keys as set): on the stage both keys lit, a hand on each;
+# in the list tracks 3 and 4 (LEFT HAND, BASS LINE) play the rhythm's backing and bass line, their bars moving as tracks 5
+# to 8's
 tap GLO
 tap GLO
 tap GLO
@@ -51,8 +53,8 @@ shot home-still.png
 tap PLAY
 wait 300
 expect running 1
-# the lead's loop recording (SEQ: its lane's number red, the bottom line), then its loop playing (SEQ again): his track
-# (its mark filled, its steps filled)
+# the lead's loop recording (SEQ: RECORDING in red on its line in the list), then its loop playing (SEQ again): LOOP on
+# its line
 tap SEQ
 tapkey 14
 tapkey 16
@@ -63,7 +65,8 @@ tap SEQ
 wait 1800
 expect loop0 2
 shot home-loop.png
-# SEL held and a white key on the home page: the tracks in turn, each lane lit in its turn, its sound in the top line
+# SEL held and a white key on the home page: the tracks in turn, each one's line on red in its turn, its sound in the top
+# line
 press SEL
 tapkey w0
 release SEL

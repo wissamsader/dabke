@@ -1,0 +1,223 @@
+# (0.37) The home page: the singer at his keyboard on the stage, the eight tracks as a list under him (the owner, 12-03,
+# his pick: the singer at the keyboard, the tracks as a list; up to 0.36 a carpet and the tracks' lanes). The list: a
+# line a track, its word at the right: what it does now (RECORDING, MUTED, FROZEN, LATCHED, ARP, LOOP, YOUR STEPS), else
+# its job (tracks 1 to 4 on a note sound: LEAD, DRONE, LEFT HAND, BASS LINE; none on a drum sound, none on tracks 5 to
+# 8); the picked track's line on red; a track muted from the MIDImix MUTED, its bar down. A sound's name is never cut:
+# beside its job, the two too long for the line, the job gives way; beside what it does, a name with its family in
+# front loses the family, a ready sound's name the word. The stage: the keys held lit on his keyboard, his hands on
+# them (the lowest held in its left half, the highest in its right). From the repository's root:
+#   app/build/host/dabke_host app/tests/home_list.txt OUTDIR
+# (listT: the word on track T+1's line, 0 its job, 1 RECORDING, 2 MUTED, 3 FROZEN, 4 LATCHED, 5 ARP, 6 LOOP, 7 YOUR
+# STEPS, -1 none; list_redT: its line drawn on red; list_barT: its bar, how loud it plays, 0..11; list_cutT: its name
+# cut; list_wholeT: its name whole (0: without its family); list_cuts: every sound on every track beside every word, the
+# names cut; kb_litK: key K drawn lit on the stage's keyboard; kb_handK: a hand drawn on key K. Keys: 0 F3; 2, 9, 21, 26
+# white; 8 black)
+wait 900
+expect scene 1
+expect page 0
+expect track 1
+# ---- as it starts: tracks 1, 2 and 4 their jobs; track 3's name whole and its job given way (LEFT HAND STRINGS and
+# LEFT HAND too long for the line together); the drum tracks no word; no name cut, here or with any sound on any track
+# beside any word; track 1's line on red alone
+expect list0 0
+expect list1 0
+expect list2 -1
+expect list_whole2 1
+expect list3 0
+expect list4 -1
+expect list7 -1
+expect list_cuts 0
+expect list_cut0 0
+expect list_cut1 0
+expect list_cut2 0
+expect list_cut3 0
+expect list_cut4 0
+expect list_cut5 0
+expect list_cut6 0
+expect list_cut7 0
+expect list_red0 1
+expect list_red1 0
+expect list_red3 0
+expect list_red4 0
+expect list_red7 0
+# ---- the stage's keyboard: nothing held, nothing lit; keys 9 and 21 held: both lit, a hand on each
+expect kb_lit9 0
+expect kb_lit21 0
+key 9 down
+key 21 down
+wait 60
+expect kb_lit9 1
+expect kb_lit21 1
+expect kb_lit12 0
+expect kb_hand9 1
+expect kb_hand21 1
+expect list_bar0 >0
+shot home-list-keys.png
+# a lower key and a higher one: the hands go to them, the lowest held in the left half, the highest in the right
+key 2 down
+key 26 down
+wait 60
+expect kb_lit2 1
+expect kb_lit26 1
+expect kb_hand2 1
+expect kb_hand9 0
+expect kb_hand26 1
+expect kb_hand21 0
+# a black key alone: lit, a hand on it; let go: nothing lit, no hand on it
+key 2 up
+key 9 up
+key 21 up
+key 26 up
+key 8 down
+wait 60
+expect kb_lit8 1
+expect kb_hand8 1
+expect kb_lit9 0
+expect kb_lit26 0
+key 8 up
+wait 60
+expect kb_lit8 0
+expect kb_hand26 0
+wait 1500
+# ---- the tracks picked in turn (SEL held and a white key): the picked one's line on red alone
+press SEL
+tapkey w1
+release SEL
+wait 60
+expect track 2
+expect list_red1 1
+expect list_red0 0
+press SEL
+tapkey w6
+release SEL
+wait 60
+expect track 7
+expect list_red6 1
+expect list_red1 0
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+expect list_red0 1
+expect list_red6 0
+# ---- track 1's arpeggio (ARP tapped): ARP; its LATCH on (ARP held, SEL: its second row, K1) and a chord let go: LATCHED;
+# ARP off: its job again
+tap ARP
+wait 30
+expect arp 1
+expect list0 5
+press ARP
+wait 20
+tap SEL
+turn K1 1
+wait 30
+release ARP
+wait 30
+key 7 down
+key 11 down
+wait 200
+key 7 up
+key 11 up
+wait 500
+expect tarp_lat 1
+expect list0 4
+tap ARP
+wait 60
+expect arp 0
+expect list0 0
+wait 1500
+# ---- the kick his (step mode: EDIT held a second; a hit written on step 5): YOUR STEPS
+press SEL
+tapkey w4
+release SEL
+wait 30
+expect track 5
+press EDIT
+wait 1100
+release EDIT
+wait 30
+expect seq 1
+tapkey w4
+wait 60
+expect his4 1
+press EDIT
+wait 1100
+release EDIT
+wait 30
+expect seq 0
+expect list4 7
+expect list_red4 1
+press SEL
+tapkey w0
+release SEL
+wait 30
+expect track 1
+# ---- the rhythm running, SEQ on track 1: RECORDING while it records, then LOOP
+tap PLAY
+wait 400
+expect running 1
+tap SEQ
+tapkey 9
+tapkey 12
+wait 100
+expect rec_track 0
+expect list0 1
+shot home-list-recording.png
+tap SEQ
+wait 1800
+expect rec_track -1
+expect list0 6
+# ---- track 3, REC: a chord frozen, FROZEN; its line on red
+press SEL
+tapkey w2
+release SEL
+wait 30
+expect track 3
+key 9 down
+key 12 down
+key 16 down
+wait 100
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 400
+expect list2 3
+expect list_red2 1
+expect list_red0 0
+# (FROZEN kept, the name without its family: STRINGS)
+expect list_whole2 0
+expect list_cut2 0
+# ---- MUTE on the MIDImix (strip 7's MUTE button, note 19): track 7 MUTED, its bar down; again: no word again (a drum
+# sound)
+midi 90 13 7F
+midi 80 13 00
+wait 60
+expect mute 64
+expect list6 2
+expect list_bar6 0
+shot home-list-muted.png
+midi 90 13 7F
+midi 80 13 00
+wait 60
+expect mute 0
+expect list6 -1
+# ---- a note sound on a drum track (his 0.16 flash, DKB7: the lead's organ on track 6): no job word on its line (the
+# drums' DARBUKA, TABL is not its job); track 1, its loop: LOOP
+flash_load app/tests/dkb7.bin
+reboot
+wait 900
+expect tfam5 0
+expect list5 -1
+expect list0 6
+expect list_cut0 0
+expect list_cut1 0
+expect list_cut2 0
+expect list_cut3 0
+expect list_cut4 0
+expect list_cut5 0
+expect list_cut6 0
+expect list_cut7 0
+shot home-list-dkb7.png

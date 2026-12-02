@@ -4,8 +4,8 @@
  * a moustache, a white robe), deadpan: he barely moves and claps on the beat while everything around him moves with
  * the sound. Nothing bends or warps: whole pieces move, appear or change (the hands, the head as one piece, a glint,
  * the tassels, the lights, the dancers' legs, the confetti, the reels' spokes). Four scenes, HOME SCENE on the
- * ornaments page: the portrait (first), the stage, the dancers, the cassette. Included by app.c (its drawing helpers
- * and its ui). */
+ * ornaments page: the portrait (first), the stage, the dancers, the cassette. On the stage (0.37) he plays a keyboard:
+ * the FM-1's own keys, lit as they are played, his hands on them. Included by app.c (its drawing helpers and its ui). */
 
 #define C_SKIN RGB(196, 140, 98)
 #define C_SKIN2 RGB(156, 100, 66)
@@ -25,6 +25,7 @@
 #define C_YEL2 RGB(240, 190, 86)
 #define C_RED2 RGB(168, 22, 34)
 #define C_RED3 RGB(150, 20, 30)
+#define C_LIT RGB(255, 186, 64)          /* (0.37) the stage's keyboard: a key played */
 
 static float sc_u = 1.0f;                /* the pattern's scale while a figure is drawn */
 
@@ -394,6 +395,24 @@ static void dancer(float x, float gy, int pose, int kind, float dip)
         half_disc_fill(x, hy - 0.5f, 4.6f, RGB(30, 20, 20));
 }
 
+/* (0.37) the stage's keyboard: the FM-1's 27 keys, F3 up, along the picture's last KB_KEYS rows, its sixteen white keys
+ * 15 pixels apart, each black key on the line after its white one (KB_AFTER: which); the middle of key k across the
+ * screen */
+#define KB_KEYS 15
+static const uint8_t KB_WHITE[16] = PLAT_WHITE_KEYS, KB_BLACK[11] = PLAT_BLACK_KEYS;
+static const uint8_t KB_AFTER[11] = {0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14};
+static float key_mid(int k)
+{
+    int i;
+    for (i = 0; i < 16; i++)
+        if (KB_WHITE[i] == k)
+            return (float)i * 15.0f + 7.5f;
+    for (i = 0; i < 11; i++)
+        if (KB_BLACK[i] == k)
+            return (float)(KB_AFTER[i] + 1) * 15.0f;
+    return 120.0f;
+}
+
 static void scene(int32_t x0, int32_t y0, int32_t w0, int32_t h0)
 {
     const dabke_status_t *s = dabke_status();
@@ -482,29 +501,85 @@ static void scene(int32_t x0, int32_t y0, int32_t w0, int32_t h0)
         break;
     }
     case 1: {                                /* the stage: string lights and a light curtain, flashing on the kick and the
-                                              * dum; the carpet, its edge lit by the dum */
-        float pump = fm_maxf(pump_of(D_KICK, 160.0f), pump_of(D_DUM, 160.0f));
-        int flash = pump > 0.35f;
-        box(x0, y0, w0, h0, C_NIGHT);
-        box(x0, y0 + 60, w0, h0 - 60, C_NIGHT2);
+                                              * dum; (0.37) him behind a keyboard: its keys the FM-1's, lit as they are
+                                              * played, his hands on the lowest played in its left half and the highest in
+                                              * its right (none played: they keep the beat); its eight buttons lit as each
+                                              * track plays, its screen the tracks' levels; a mic on a boom at his mouth;
+                                              * his dance from the shoulders up. (Up to 0.36: on a carpet, clapping, a mic
+                                              * on a stand) */
+        static const uint16_t BTN[8] = {RGB(232, 64, 52), RGB(255, 186, 64), RGB(80, 190, 120), RGB(244, 238, 226),
+                                        RGB(232, 64, 52), RGB(255, 186, 64), RGB(80, 190, 120), RGB(90, 150, 230)};
+        float pump = fm_maxf(pump_of(D_KICK, 160.0f), pump_of(D_DUM, 160.0f)), u = 1.7f, cx = x + w / 2.0f;
+        float cy = y + 36.0f, py = y + h - 30.0f, ky = y + h - (float)KB_KEYS, lh = cx - 36.0f, rh = cx + 36.0f, sh, v;
+        uint32_t keys = ui.keys;
+        int flash = pump > 0.35f, j;
+        box(x0, y0, w0, 60, C_NIGHT);        /* (the night down to the keyboard: what it hides is not drawn) */
+        box(x0, y0 + 60, w0, (int32_t)py - y0 - 60, C_NIGHT2);
         for (k = 0; k < 3; k++) {            /* the light curtain at each side */
             strand(x + 8.0f + (float)k * 12.0f, y + 12.0f + (float)(k & 1) * 4.0f, 8 - (k & 1), bi, flash, k);
             strand(x + w - 9.0f - (float)k * 12.0f, y + 12.0f + (float)(k & 1) * 4.0f, 8 - (k & 1), bi, flash, k + 1);
         }
         bulbs(x, y + 2.0f, w, bi, flash);
-        trap(y + h - 14.0f, y + h, x + 30.0f, x + w - 30.0f, x, x + w, C_CARPET, 0, -1);
-        box(x0 + 30, y0 + h0 - 14, w0 - 60, pump > 0.2f ? 2 : 1, pump > 0.2f ? RGB(255, 236, 160) : C_GOLD);
-        if (moving)
-            dance(&pz, 1.55f, 1);
+        if (moving)                          /* him: his hands on the keys, so no clap, no handkerchief, no kick */
+            dance(&pz, u, 0);
         else
             pz = STILL;
-        sc_hem = y + h - 9.0f;               /* (his feet show: he steps and kicks) */
-        singer(x + w / 2.0f, y + 40.0f, 1.55f, clap, nod, glint, sing, tassel, brow, 0.0f, &pz);
-        sc_hem = 0.0f;
-        seg(x + w / 2.0f + 52.0f, y + h, x + w / 2.0f + 52.0f, y + 74.0f, RGB(120, 120, 132), 2);   /* the mic stand */
-        seg(x + w / 2.0f + 52.0f, y + 74.0f, x + w / 2.0f + 32.0f, y + 64.0f, RGB(120, 120, 132), 2);
-        ellipse(x + w / 2.0f + 30.0f, y + 62.0f, 3.2f, 4.6f, RGB(70, 70, 82));                   /* the mic */
-        ellipse(x + w / 2.0f + 30.0f, y + 60.0f, 2.4f, 2.6f, RGB(150, 150, 160));
+        pz.arms = 0;
+        pz.kerchief = -1;
+        pz.feet = 0;
+        pz.bx *= 0.4f;
+        pz.by = pz.by < -2.0f ? -2.0f : pz.by;
+        singer(cx, cy, u, clap, nod, glint, sing, tassel, brow, 400.0f, &pz);   /* (his hands below the picture: the
+                                              * keyboard's are drawn over it) */
+        sh = cy + pz.by + 15.0f * u;
+        seg(x + w - 44.0f, py, x + w - 44.0f, y + 50.0f, RGB(120, 120, 132), 2);   /* the mic on its boom */
+        seg(x + w - 44.0f, y + 50.0f, cx + 16.0f, cy + 15.0f, RGB(120, 120, 132), 2);
+        ellipse(cx + 13.0f, cy + 15.0f, 3.6f, 2.8f, RGB(70, 70, 82));
+        ellipse(cx + 11.5f, cy + 15.0f, 2.2f, 2.2f, RGB(150, 150, 160));
+        box(x0, (int32_t)py, w0, (int32_t)(ky - py) - 1, RGB(30, 28, 34));   /* the keyboard (its keys' bed below) */
+        box(x0, (int32_t)py, w0, 1, RGB(96, 94, 108));
+        for (k = 0; k < 8; k++)              /* its buttons: a track's lit while it plays */
+            disc(x + 14.0f + (float)k * 10.0f, py + 7.0f, 2.6f,
+                 !mute_eff(k) && s->tlevel[k] > 0.02f ? BTN[k] : RGB(70, 66, 76));
+        box((int32_t)cx - 22, (int32_t)py + 3, 44, 9, RGB(36, 96, 90));   /* its screen: the tracks' levels (-48 dB .. 0) */
+        for (k = 0; k < 8; k++) {
+            v = s->tlevel[k] > 1e-5f ? fm_clampf((6.0206f * fm_log2f(s->tlevel[k]) + 48.0f) / 48.0f, 0.0f, 1.0f) : 0.0f;
+            if (v > 0.02f && !mute_eff(k))
+                box((int32_t)cx - 20 + k * 5, (int32_t)(py + 11.0f - 7.0f * v), 4, (int32_t)(7.0f * v) + 1,
+                    RGB(150, 236, 200));
+        }
+        for (k = 0; k < 4; k++) {            /* its knobs */
+            float kx = x + w - 70.0f + (float)k * 14.0f;
+            disc(kx, py + 7.0f, 3.6f, RGB(80, 78, 90));
+            seg(kx, py + 7.0f, kx + (k & 1 ? 2.0f : -2.0f), py + 4.5f, RGB(200, 198, 210), 1);
+        }
+        box(x0, (int32_t)ky - 1, w0, (int32_t)(y + h - ky) + 1, RGB(40, 30, 26));   /* its keys, those played lit */
+        for (k = 0; k < 16; k++)
+            box(x0 + k * 15 + 1, (int32_t)ky, 13, (int32_t)(y + h - ky),
+                keys >> KB_WHITE[k] & 1u ? C_LIT : RGB(240, 232, 214));
+        for (k = 0; k < 11; k++)
+            box(x0 + (KB_AFTER[k] + 1) * 15 - 4, (int32_t)ky, 8, 9, keys >> KB_BLACK[k] & 1u ? C_LIT : RGB(30, 24, 22));
+        for (k = 0; k < 13; k++)             /* his hands: on the lowest key down in the left half, the highest in the
+                                              * right; none down, each keeps the beat in turn */
+            if (keys >> k & 1u) {
+                lh = key_mid(k);
+                break;
+            }
+        for (k = 26; k >= 13; k--)
+            if (keys >> k & 1u) {
+                rh = key_mid(k);
+                break;
+            }
+        for (k = 0; k < 2; k++) {
+            float hx = k ? rh : lh, hy = ky + 1.0f - ((!keys && moving && ((bi + k) & 1)) ? 4.0f : 0.0f);
+            float ax = cx + (k ? 17.0f : -17.0f) * u, ay = sh + 3.0f * u - (k ? pz.shr : pz.shl) * u, wv = 3.6f;
+            trap(ay - 3.0f, hy - 2.0f, ax - wv - 1.5f, ax + wv + 1.5f, hx - wv - 0.5f, hx + wv + 0.5f, C_ROBE2, 0, -1);
+            trap(ay - 2.0f, hy - 3.0f, ax - wv + 0.5f, ax + wv - 0.5f, hx - wv + 1.5f, hx + wv - 1.5f, C_ROBE, 0, -1);
+            ellipse(hx, hy, 5.2f, 3.6f, C_SKIN2);   /* (its sleeve, then the hand, four fingers on the key) */
+            ellipse(hx, hy - 0.5f, 4.6f, 3.0f, C_SKIN);
+            for (j = 0; j < 4; j++)
+                box((int32_t)(hx - 4.0f) + j * 2 + (j > 1), (int32_t)hy + 2, 1, 4, C_SKIN2);
+        }
         confetti(x, y, w, h);
         break;
     }

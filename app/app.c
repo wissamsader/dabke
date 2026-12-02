@@ -3,7 +3,7 @@
  * Copyright (C) 2026 Charles Vestal (the parts from fm1-base's template) */
 /* DABKE's UI: the Arabic wedding keyboard behind the FM-1's panel. COMBO's frame (its pages, knob rows, saving, the USB
  * port's turns, the MIDImix ring and lights), with DABKE's own pages: the maqam, the sound, the ornaments, the rhythm,
- * and the singer over the eight tracks' lanes on the home page (scene.c, panel.c). The sound is dabke.h's engine: every
+ * and the singer over the eight tracks' list on the home page (scene.c, panel.c). The sound is dabke.h's engine: every
  * change the UI makes goes through its calls. Part of the unity build (device/unity.c, host/plat_host.c), after the
  * platform: gfx.c, announce.c and lib/touch.c are in scope.
  *
@@ -248,8 +248,8 @@ static const choice_t CHOICE[NCH] = {
     [C_USB] = {"USB PORT", 2, NOENG, 1, N_USB},
     [C_MAQAM] = {"MAQAM", 0, NOENG, 2, 0},
     [C_ROOT] = {"ROOT", 12, NOENG, 2, NOTE_NAME},
-    [C_PANEL] = {"HOME PANEL", 4, NOENG, 0, N_PANEL},   /* (no longer used: the home page is the tracks' lanes; kept so
-                                                          * the settings stay as they were) */
+    [C_PANEL] = {"HOME PANEL", 4, NOENG, 0, N_PANEL},   /* (no longer used: the home page is the tracks' list, up to
+                                                          * 0.36 their lanes; kept so the settings stay as they were) */
     [C_ARPPAT] = {"ARP PATTERN", DAB_ARP_NPAT, P_ARPPAT, 0, N_ARPPAT},
     [C_ARPREP] = {"ARP REPEAT", 4, P_ARPREP, 0, N_ARPREP},
     [C_ARPSWING] = {"ARP SWING", 6, P_ARPSWING, 0, N_ARPSW},
@@ -764,7 +764,8 @@ static struct {
     uint8_t mix_seen, mix_all;
     uint8_t usb_host, usb_nomidi;
     uint32_t usb_since, touched_at, full_at;
-    uint32_t head_sig, body_sig;         /* the home panel's moving parts as last drawn */
+    uint32_t head_sig, list_sig[4];      /* the home panel's moving parts as last drawn: the metronome, the list's lines */
+    uint32_t list_at;                    /* (0.37) the list's lines drawn alone last */
     uint8_t loop_off_seen, frz_drawn;    /* the loops SEQ stopped, the frozen tracks, as last drawn */
 } ui;
 static float t_now;                      /* (seconds and milliseconds now, a frame's) */
@@ -3343,7 +3344,8 @@ static void mv_turn(int what, int n)     /* the EFFECTS page's MOVE knob turned 
 }
 /* (0.28) ANSWER (dabke.h; fm1-organ/docs/answer-1201.md; RAGA MEOW 0.29's design and words): the EDIT page's three rows
  * after the MIXER (EDIT, then EDIT again: STEPS, SCENE, MIXER, then ANSWER, ANSWER MIX, ANSWER VOICES; or SELECT). ANSWER:
- * ANSWER (OFF, ON, ARP), ARP RATE (QUARTERS .. 32NDS, 8THS as it starts), CHANCE (30 %), REVERSES (OFF). ANSWER MIX: REVERB
+ * ANSWER (OFF, ON, ARP), ARP RATE (QUARTERS .. 32NDS, 8THS as it starts), CHANCE (30 %), ATTACK (0.35, where REVERSES
+ * was: 5 MS). ANSWER MIX: REVERB
  * DECAY (the reverb's SIZE, the whole song's, said as its time), REVERB AMT (the cloud's own send into the reverb, 30 %),
  * CLOUD (its level, 70), MAIN (the picked track's LEVEL: the core's). ANSWER VOICES: each voice's sound, any of DABKE's
  * (the owner, 12-01: "whatever I'm playing it can answer with the instrument that I want"): the thirteen instruments
@@ -3351,8 +3353,8 @@ static void mv_turn(int what, int n)     /* the EFFECTS page's MOVE knob turned 
  * then the MY SOUNDs kept; VOICE 1 QANUN, VOICE 2 OUD, VOICE 3 ORGAN as it starts. Kept with the jam: in MOVE's spare
  * room (mv_t rsv, zeros in 0.27's), so the sequencer's object and every jam stay as long as ever and a 0.27 put back keeps
  * its MOVE: rsv[1] ANSWER | ARP RATE << 2 | 0x80 (ANSWER's here: 0.28; without it, a session or a jam from before: ANSWER
- * OFF, the rest at its starts), rsv[2..5] CHANCE, REVERSES, REVERB AMT, CLOUD, rsv[0], rsv[6], rsv[7] the three voices'
- * sounds (an instrument MD_*, AN_READY + a ready sound, AN_OWN + a MY SOUND's place) */
+ * OFF, the rest at its starts), rsv[2..5] CHANCE, ATTACK (REVERSES' up to 0.34), REVERB AMT, CLOUD, rsv[0], rsv[6],
+ * rsv[7] the three voices' sounds (an instrument MD_*, AN_READY + a ready sound, AN_OWN + a MY SOUND's place) */
 enum { A_ON, A_RATE, A_CHANCE, A_REV, A_AMT, A_CLOUD, A_V1, A_V2, A_V3, A_DLY, A_N };
 #define AN_HERE 0x80u                    /* (rsv[1]: ANSWER's values are here) */
 #define AN_READY 32                      /* (a voice's sound: AN_READY + a ready sound, AN_OWN + a MY SOUND's place) */
@@ -3525,7 +3527,7 @@ static void an_send(void)                /* ANSWER to the engine: its settings w
     for (i = 0; i < DAB_NANS; i++)
         an_voice_send(i);
 }
-static void an_value_words(int k, int v, char *b)   /* "ON", "8THS", "30 %", "OFF" (REVERSES at 0), "70", "QANUN" */
+static void an_value_words(int k, int v, char *b)   /* "ON", "8THS", "30 %", "5 MS" (ATTACK), "70", "QANUN" */
 {
     char n[8];
     b[0] = 0;
@@ -3538,18 +3540,21 @@ static void an_value_words(int k, int v, char *b)   /* "ON", "8THS", "30 %", "OF
         text_cat(b, W[v & 3]);
         return;
     }
-    case A_REV: {                        /* (0.35) the answer's ATTACK: "5 MS" (its start as ever) .. "2.0 S" */
-        int ms = (int)(5.0f * fm_exp2f(8.64386f * (float)v * 0.01f) + 0.5f);
-        if (ms < 1000) {
-            int_text(ms, b);
-            text_cat(b, " MS");
-        } else {
-            int_text(ms / 1000, b);
-            text_cat(b, ".");
-            int_text(ms / 100 % 10, n);
-            text_cat(b, n);
+    case A_REV: {                        /* (0.35) the answer's ATTACK: "5 MS" (its start as ever) .. "2.0 S"; (0.37) in
+                                          * RAGA MEOW 0.44's format (its ATTACK's: from a second, to the nearest tenth;
+                                          * up to 0.36 the tenth cut) */
+        float ms = 5.0f * fm_exp2f(8.64386f * (float)v * 0.01f);
+        int_text((int32_t)(ms < 1000.0f ? ms + 0.5f : ms / 100.0f + 0.5f), b);
+        if (ms >= 1000.0f) {
+            char *p = b;
+            while (*p)
+                p++;
+            p[1] = 0;
+            p[0] = p[-1];
+            p[-1] = '.';
             text_cat(b, " S");
-        }
+        } else
+            text_cat(b, " MS");
         return;
     }
     case A_CHANCE:
@@ -3587,7 +3592,7 @@ static int an_k(int id) { return id == K_ANSWER ? A_ON : id == K_ARATE ? A_RATE 
                                  ? A_REV : id == K_AAMT ? A_AMT : id == K_ACLOUD ? A_CLOUD : id >= K_AV1 && id <= K_AV3
                                  ? A_V1 + id - K_AV1 : id == K_ADLY ? A_DLY : -1; }   /* (an id's place among ANSWER's kept values; -1 none) */
 static void an_turn(int id, int n)       /* one of ANSWER's knobs turned n clicks: ANSWER and ARP RATE a step a click (to
-                                          * their ends), CHANCE, REVERSES, REVERB AMT and CLOUD two a click (as every knob
+                                          * their ends), CHANCE, ATTACK, REVERB AMT and CLOUD two a click (as every knob
                                           * of a hundred of DABKE's), the voices' instruments round and round; REVERB
                                           * DECAY the reverb's SIZE (a click a step, as SIZE), MAIN the picked track's LEVEL
                                           * (as the MIXER's); said */
@@ -5989,8 +5994,8 @@ void app_input_only(void) { input(); }
 
 /* ================================================================ drawing ===== */
 /* The screen is drawn in strips (the canvas is at most 240 x 144), each in screen coordinates: everything when
- * something shown changes, the moving parts (the scene, the lanes, a page's picture) 25 or 15 times a second. Every
- * page is RAGA MEOW's label (fm1-organ/LOGIC.md, 11-24): its paper, ink and red, its top line, its frame with the
+ * something shown changes, the moving parts (the scene, the tracks' list, a page's picture) 25 or 15 times a second.
+ * Every page is RAGA MEOW's label (fm1-organ/LOGIC.md, 11-24): its paper, ink and red, its top line, its frame with the
  * page's name on a red ribbon and a dot a row, its picture, its four glasses; the shapes there have soft edges (each
  * pixel by how much of it the shape covers). The home page's scene (scene.c) keeps DABKE's own colours and pixels. */
 static int32_t reg_y0, reg_y1;
@@ -6701,6 +6706,16 @@ static void plock(int32_t x, int32_t y, uint16_t c)   /* a lock's mark: a small 
     box(x + 1, y + 1, 1, 2, c);
     box(x + 3, y + 1, 1, 2, c);
 }
+static const char *glass_label(int id, const char *label, int arp)   /* a knob's name under its glass (label: its
+                                          * name as knob_value gives it) */
+{
+    if (arp && label[0] == 'A' && label[1] == 'R' && label[2] == 'P' && label[3] == ' ')
+        label += 4;
+    if (id == K_ARATE || id == K_AAMT || id == K_ADECAY || id == K_AREV)   /* (0.28: ANSWER's, shorter on a glass, as
+                                          * RAGA MEOW's; 0.37 its ATTACK's, RAGA MEOW 0.44's: up to 0.36 "ANSWER ATT") */
+        label = id == K_ARATE ? "ARP RATE" : id == K_AAMT ? "REV AMT" : id == K_AREV ? "ATTACK" : "DECAY";
+    return label;
+}
 static void glasses(const uint16_t *ids, int arp)   /* the row's four, K1 to K4: a glass each, as full as its knob is
                                           * turned, its name and value under it ("--" and an empty glass: it does
                                           * nothing here now); a lock's value blue, a padlock by the glass where the
@@ -6719,10 +6734,7 @@ static void glasses(const uint16_t *ids, int arp)   /* the row's four, K1 to K4:
             continue;
         knob_value(id, v, &label);
         na = v[0] == '-' && v[1] == '-' && !v[2];
-        if (arp && label[0] == 'A' && label[1] == 'R' && label[2] == 'P' && label[3] == ' ')
-            label += 4;
-        if (id == K_ARATE || id == K_AAMT || id == K_ADECAY)   /* (0.28: ANSWER's, shorter on a glass, as RAGA MEOW's) */
-            label = id == K_ARATE ? "ARP RATE" : id == K_AAMT ? "REV AMT" : "DECAY";
+        label = glass_label(id, label, arp);
         glass(cx, 186.0f, na ? 0.0f : knob_fill(id), 24.0f);
         TXF(label, (int32_t)cx, 226, 0, K_FAINT, 1, 58);
         TXF(v, (int32_t)cx, 238, 1, na ? mixc(K_INK, K_PAPER, 0.55f) : kv_locked ? K_LK : K_INK, 1, 58);
@@ -6843,8 +6855,9 @@ static void fresh_page(void)             /* START FRESH (SAVE held at the start)
 #include "panel.c"
 
 static void home_page(void)              /* RAGA MEOW's top line; DABKE's singer (scene.c, its own colours and pixels), the
-                                          * eight tracks' lanes under him, the rhythm, the dots and the tempo; the home
-                                          * page's row on the four glasses. In step mode: the step view, a label of its own */
+                                          * eight tracks' list under him (0.37; up to 0.36 their lanes), the rhythm, the
+                                          * dots and the tempo; the home page's row on the four glasses. In step mode: the
+                                          * step view, a label of its own */
 {
     top_line(1);
     if (ui.seq) {
@@ -7694,9 +7707,9 @@ static void knob_value(int id, char *b, const char **label)   /* a knob's name a
     int pid = strip_id(id);
     b[0] = 0;
     kv_locked = 0;
-    if (id >= K_ANSWER && id <= K_ADLY) {    /* (0.28) ANSWER's: "ANSWER ON", "ANSWER ARP RATE 8THS", "CHANCE 30 %", "REVERSES
-                                              * OFF", "REVERB DECAY 1.6 S", "REVERB AMT 30 %", "CLOUD 70", "MAIN 80", "VOICE 1
-                                              * QANUN" (on a glass the shorter: glass_word) */
+    if (id >= K_ANSWER && id <= K_ADLY) {    /* (0.28) ANSWER's: "ANSWER ON", "ANSWER ARP RATE 8THS", "CHANCE 30 %",
+                                              * "ANSWER ATTACK 5 MS" (0.35), "REVERB DECAY 1.6 S", "REVERB AMT 30 %",
+                                              * "CLOUD 70", "MAIN 80", "VOICE 1 QANUN" (on a glass the shorter: glass_word) */
         if (id == K_ADECAY) {
             *label = "REVERB DECAY";
             an_decay_words(b);
@@ -8337,6 +8350,19 @@ static void pic_mixer(void)              /* (the EDIT page's last row) the MIXER
             TX("S", (int32_t)cx + 6, 166, 0, faint, 1, 0);
     }
 }
+static void an_foot(char *b)             /* the ANSWER picture's last line: "CHANCE 100 %  ATTACK 5 MS" (0.37: RAGA MEOW
+                                          * 0.44's word; up to 0.36 REVERSES, though K4 was the answer's ATTACK from
+                                          * 0.35) */
+{
+    char v[32];
+    b[0] = 0;
+    text_cat(b, "CHANCE ");
+    an_value_words(A_CHANCE, an_get(A_CHANCE), v);
+    text_cat(b, v);
+    text_cat(b, "  ATTACK ");
+    an_value_words(A_REV, an_get(A_REV), v);
+    text_cat(b, v);
+}
 static void pic_answer(void)             /* (0.28: the EDIT page's ANSWER rows, RAGA MEOW 0.29's) the cloud: the core (the
                                           * picked track) in the middle, its three answer voices where they sound in the
                                           * field (left, a little right of the centre, right), each its instrument, lit red
@@ -8375,13 +8401,7 @@ static void pic_answer(void)             /* (0.28: the EDIT page's ANSWER rows, 
         an_sound_name(an_sound(i), v);
         TXF(v, X[i], 146, 0, on ? K_INK : mixc(K_INK, K_PAPER, 0.5f), 1, 66);
     }
-    b[0] = 0;
-    text_cat(b, "CHANCE ");
-    an_value_words(A_CHANCE, an_get(A_CHANCE), v);
-    text_cat(b, v);
-    text_cat(b, "  REVERSES ");
-    an_value_words(A_REV, an_get(A_REV), v);
-    text_cat(b, v);
+    an_foot(b);
     TX(b, 120, 172, 0, K_INK, 1, 216);
 }
 static void page_frame(int pg)           /* a page: RAGA MEOW's label, its name on the ribbon, a dot a row, its picture, the
@@ -8752,7 +8772,7 @@ static void fresh_frame(void)            /* the START FRESH page's frame: its bu
 void app_frame(void)
 {
     const dabke_status_t *s;
-    int full, anim, home;
+    int full, anim, home, k;
     ms_now = plat_ms();
     t_now = (float)(ms_now % 3600000u) * 0.001f;
     if (ui.fresh) {
@@ -8812,8 +8832,9 @@ void app_frame(void)
     }
     /* a whole redraw is 115 KB to the screen, about 21 ms the main loop waits for: twenty a second at most, in two
      * strips (the canvas holds 144 rows). Between them only what moves: the home page's scene 25 times a second, its
-     * lanes and its metronome when they move; a page's picture 15 times a second (as RAGA MEOW's); the step view's
-     * row of steps when the step playing moves */
+     * list's lines when they move (their bars, how loud each track plays: those lines alone, LIST_MS apart at least)
+     * and its metronome; a page's picture 15 times a second (as RAGA MEOW's); the step view's row of steps when the
+     * step playing moves */
     home = ui.page == PG_HOME && !ui.save && !arp_panel_up();
     full = ui.ver != ui.drawn_ver && ms_now - ui.full_at >= 50u;
     anim = ms_now - ui.anim_at >= (home && !ui.seq ? 40u : 66u);
@@ -8822,7 +8843,8 @@ void app_frame(void)
         ui.full_at = ms_now;
         ui.anim_at = ms_now;
         ui.head_sig = panel_head_sig();
-        ui.body_sig = panel_body_sig();
+        for (k = 0; k < 4; k++)
+            ui.list_sig[k] = list_sig(k);
         ui.seq_sig = seq_sig();
         strip(0, 120);
         strip(120, 120);
@@ -8836,14 +8858,26 @@ void app_frame(void)
             strip(SQ_ROW_Y - 2, SQ_ROW_H + 8);
         }
     } else if (home) {
-        uint32_t hs = panel_head_sig(), bs = panel_body_sig();
-        if (bs != ui.body_sig) {             /* the steps playing in the lanes */
-            ui.body_sig = bs;
-            strip(HM_LANE_Y - 1, 49);
+        uint32_t hs = panel_head_sig();
+        if (ms_now - ui.list_at >= LIST_MS) {   /* the tracks' list: the lines whose bar or word moved, at once (up to 0.36
+                                              * the lanes, all of them, when a step moved) */
+            int r0 = -1, r1 = -1;
+            for (k = 0; k < 4; k++) {
+                uint32_t ls = list_sig(k);
+                if (ls != ui.list_sig[k]) {
+                    ui.list_sig[k] = ls;
+                    r0 = r0 < 0 ? k : r0;
+                    r1 = k;
+                }
+            }
+            if (r0 >= 0) {
+                ui.list_at = ms_now;
+                strip(HM_LIST_Y + r0 * 12, (r1 - r0 + 1) * 12);
+            }
         }
         if (hs != ui.head_sig) {             /* the metronome */
             ui.head_sig = hs;
-            strip(HM_FOOT_Y - 5, 12);
+            strip(HM_FOOT_Y - 6, 13);
         }
         if (anim) {                          /* the scene, every time */
             ui.anim_at = ms_now;
@@ -8983,6 +9017,20 @@ static uint32_t host_state_hash(void)
     return h;
 }
 static int host_try_bad, host_try_root, host_try_scale, host_try_flat;   /* (maqam_try: the line read) */
+static uint16_t host_drawn(int32_t x, int32_t y)   /* (0.37) the colour at x, y as the screen draws it now: a strip one
+                                          * row high, kept off the screen */
+{
+    cv_begin(240, 1, K_PAPER);
+    cv_oy = -y;
+    reg_y0 = y;
+    reg_y1 = y + 1;
+    clip_all();
+    inks(0.0f);
+    paper_on = 1;
+    body();
+    cv_oy = 0;
+    return swap16(cv_px[x < 0 ? 0 : x > 239 ? 239 : x]);
+}
 static int host_an[22];                  /* (0.28: ANSWER's counts as "an_mark" found them: each voice's notes, then the
                                           * cloud's, dabke_host_answer's 20 ..; 0.29: then why not played, 32 ..; 0.30: its
                                           * notes not his key, 39; 0.33: its notes an overload read let go, 40; 0.36: the
@@ -9050,6 +9098,70 @@ int app_expect(const char *what, int *got)
         *got = set.par[P_TEMPO];
     else if (!strcmp(what, "scene"))
         *got = set.ch[C_SCENE];
+    else if (!strncmp(what, "list", 4) && what[4] >= '0' && what[4] <= '7') {   /* (0.37) the home page's tracks' list:
+                                              * listT, the word on track T+1's line (0 its job, 1 RECORDING, 2 MUTED, 3
+                                              * FROZEN, 4 LATCHED, 5 ARP, 6 LOOP, 7 YOUR STEPS; -1 none); list_redT: its
+                                              * line drawn on red (1), the picked one; list_barT: its bar, how loud it
+                                              * plays (0..11); list_cutT: its name cut (1: never); list_wholeT: its name
+                                              * whole (0: without its family, beside what it does); list_cuts: every
+                                              * sound on every track beside every word, the names cut (0: none) */
+        int t = what[4] - '0', st = list_state(t);
+        char b[48];
+        *got = list_text(t, st, b)[0] ? st : -1;
+    } else if (!strcmp(what, "list_cuts")) {   /* (before list_cutT: its name begins the same) */
+        int t, f, v, st, i, n = 0;
+        for (t = 0; t < DAB_NTRK; t++) {
+            uint8_t f0 = set.tsnd[t][0], v0 = set.tsnd[t][1], nm0 = set.ts[t].name;
+            for (f = 0; f < SF_N; f++)
+                for (v = 0; v < fam_size(f) + (f == SF_LEAD ? NPRESET + NKEPT : 0); v++) {
+                    char b[48];
+                    set.tsnd[t][0] = (uint8_t)f;
+                    set.tsnd[t][1] = (uint8_t)(v < fam_size(f) ? v : 0);
+                    i = v - fam_size(f);     /* (a lead's: its instrument's own, a ready sound, a MY SOUND) */
+                    set.ts[t].name = i < 0 ? NONAME : i < NPRESET ? (uint8_t)i : (uint8_t)(SOUND_OWN + i - NPRESET);
+                    for (st = LW_JOB; st <= LW_STEPS; st++) {
+                        const char *wd = list_text(t, st, b);
+                        n += text_wf(b, 0) > list_room(wd);
+                    }
+                }
+            set.tsnd[t][0] = f0;
+            set.tsnd[t][1] = v0;
+            set.ts[t].name = nm0;
+        }
+        *got = n;
+    } else if (!strncmp(what, "list_cut", 8) || !strncmp(what, "list_whole", 10)) {
+        int t = atoi(what + (what[5] == 'c' ? 8 : 10)) & 7;
+        char b[48], f[48];
+        const char *wd = list_text(t, list_state(t), b);
+        track_sound(t, f);
+        *got = what[5] == 'c' ? text_wf(b, 0) > list_room(wd) : same_text(b, f);
+    }
+    else if (!strncmp(what, "glass_cut", 9)) {   /* (0.37) glass_cutK: knob K+1's name under its glass cut on the page
+                                              * now (1: never) */
+        int id = kctl(atoi(what + 9) & 3);
+        char v[40];
+        const char *label = "";
+        if (id != K_NONE)
+            knob_value(id, v, &label);
+        *got = text_wf(glass_label(id, label, 0), 0) > 58;
+    }
+    else if (!strncmp(what, "list_red", 8)) {
+        int t = atoi(what + 8) & 7;
+        *got = host_drawn((t >> 2 ? 123 : 1) + 114, HM_LIST_Y + (t & 3) * 12) == K_RED;
+    } else if (!strncmp(what, "list_bar", 8))
+        *got = list_bar(atoi(what + 8) & 7);
+    else if (!strncmp(what, "kb_lit", 6)) {  /* (0.37) kb_litK: key K drawn lit on the stage's keyboard (its lowest row of
+                                              * a white key, its last of a black one); kb_handK: a hand drawn on key K (its
+                                              * skin there, a row under the keys' top) */
+        int k = atoi(what + 6);
+        int32_t ky = HM_SCENE_Y + 112 - KB_KEYS, bl = 0, i;
+        for (i = 0; i < 11; i++)
+            bl |= KB_BLACK[i] == k;
+        *got = host_drawn((int32_t)key_mid(k), ky + (bl ? 8 : KB_KEYS - 1)) == C_LIT;
+    } else if (!strncmp(what, "kb_hand", 7)) {
+        uint16_t c = host_drawn((int32_t)key_mid(atoi(what + 7)), HM_SCENE_Y + 112 - KB_KEYS + 1);
+        *got = c == C_SKIN || c == C_SKIN2;
+    }
     else if (!strcmp(what, "seq"))           /* step mode; the page of steps shown; the step held (-1 none) */
         *got = ui.seq;
     else if (!strcmp(what, "spage"))
@@ -9839,6 +9951,29 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             host_fail_n++;
         } else
             printf("  ok shown \"%s\"\n", ui.msg);
+        return 1;
+    }
+    if (!strcmp(cmd, "answer_line")) {   /* answer_line TEXT: (0.37) the ANSWER picture's last line is TEXT, the
+                                          * picture on the screen (the EDIT page's ANSWER rows) */
+        char x[64] = "", want[96];
+        const char *w = plat_host_line + 11;
+        int k = 0, up = !ui.fresh && !arp_panel_up() && !ui.save && ui.page == PG_EDIT && ui.row[PG_EDIT] >= ANS_ROW;
+        while (*w == ' ')
+            w++;
+        while (w[k] && w[k] != '\n' && w[k] != '\r' && k < 95) {
+            want[k] = w[k];
+            k++;
+        }
+        while (k > 0 && want[k - 1] == ' ')
+            k--;
+        want[k] = 0;
+        if (up)
+            an_foot(x);
+        if (strcmp(x, want)) {
+            printf("FAIL answer_line \"%s\", wanted \"%s\"%s\n", x, want, up ? "" : " (the ANSWER picture is not up)");
+            host_fail_n++;
+        } else
+            printf("  ok answer_line \"%s\"\n", x);
         return 1;
     }
     if (!strcmp(cmd, "held")) {          /* held TEXT: the held step's line on the screen is TEXT (no step held: "") */

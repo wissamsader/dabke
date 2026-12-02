@@ -341,6 +341,16 @@ turn K4 50
 wait 50
 said ANSWER ATTACK 2.0 S
 expect c_arev 100
+# (0.37) its picture says ATTACK too, RAGA MEOW 0.44's word (up to 0.36 REVERSES there); the reader the row's words
+answer_line CHANCE 100 %  ATTACK 2.0 S
+expect glass_cut3 0
+where
+wait 50
+unsaid REVERSES
+where
+wait 50
+said ANSWER: ANSWER ON, ANSWER ARP RATE 8THS, CHANCE 100 %, ANSWER ATTACK 2.0 S.
+shot answer-attack-max.png
 an_mark
 key 9 down 100
 wait 250
@@ -355,6 +365,14 @@ wait 3000
 turn K4 -50
 wait 50
 said ANSWER ATTACK 5 MS
+answer_line CHANCE 100 %  ATTACK 5 MS
+where
+wait 50
+unsaid REVERSES
+where
+wait 50
+said ANSWER: ANSWER ON, ANSWER ARP RATE 8THS, CHANCE 100 %, ANSWER ATTACK 5 MS.
+shot answer-attack-min.png
 an_mark
 key 9 down 100
 wait 250
