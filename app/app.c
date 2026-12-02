@@ -8983,9 +8983,10 @@ static uint32_t host_state_hash(void)
     return h;
 }
 static int host_try_bad, host_try_root, host_try_scale, host_try_flat;   /* (maqam_try: the line read) */
-static int host_an[20];                  /* (0.28: ANSWER's counts as "an_mark" found them: each voice's notes, then the
+static int host_an[22];                  /* (0.28: ANSWER's counts as "an_mark" found them: each voice's notes, then the
                                           * cloud's, dabke_host_answer's 20 ..; 0.29: then why not played, 32 ..; 0.30: its
-                                          * notes not his key, 39; 0.33: its notes an overload read let go, 40) */
+                                          * notes not his key, 39; 0.33: its notes an overload read let go, 40; 0.36: the
+                                          * kept voice's notes started past the cloud's gates, 41, the kept voice let go, 42) */
 int app_expect(const char *what, int *got)
 {
     const dabke_status_t *s = dabke_status();
@@ -9604,6 +9605,14 @@ int app_expect(const char *what, int *got)
             *got = dabke_host_answer(0, 39) - host_an[18];
         else if (!strcmp(what + 3, "hooked"))   /* (0.33) an_hooked: its notes an overload read let go, since "an_mark" */
             *got = dabke_host_answer(0, 40) - host_an[19];
+        else if (!strcmp(what + 3, "kstart"))   /* (0.36) an_kstart: the kept voice's notes started past the cloud's own
+                                              * gates, an_kgone: the kept voice let go, since "an_mark"; an_kept: a voice
+                                              * kept now */
+            *got = dabke_host_answer(0, 41) - host_an[20];
+        else if (!strcmp(what + 3, "kgone"))
+            *got = dabke_host_answer(0, 42) - host_an[21];
+        else if (!strcmp(what + 3, "kept"))
+            *got = dabke_host_answer(0, 43);
         else if (k >= 11)
             return 0;
         else
@@ -9955,6 +9964,8 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             host_an[14 + k] = dabke_host_answer(0, 32 + k);
         host_an[18] = dabke_host_answer(0, 39);
         host_an[19] = dabke_host_answer(0, 40);
+        host_an[20] = dabke_host_answer(0, 41);
+        host_an[21] = dabke_host_answer(0, 42);
         return 1;
     }
     if (!strcmp(cmd, "overload")) {      /* (0.33) overload: the FM-1's main loop read a render over 90 % of its time

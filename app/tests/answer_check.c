@@ -27,6 +27,10 @@
  *     The cloud's own share of the plan at most a quarter of the budget: his notes taking the budget at once while the
  *     cloud's fade, the render in its time. The busy jam's proofs (above) with the load as the FM-1 would read it, the
  *     guard's and the cloud's, as fast as assumed and two, three and four and a half times as slow
+ *   - (0.36) THE KEPT VOICE (the owner's 12-03: "the answer cut when i play multiple notes on track 7 while the others
+ *     tracks are playing"): ARP spelling, the cloud's last note sounding is kept, past his cap, never past the parts'
+ *     line (2b: the busy jam; 2h: his jam of that night, the budget dipping, renders over 90 %, his notes on top): the
+ *     cloud plays its points, his notes no fewer and none earlier than without it, none late
  * run_tests.sh builds and runs it (BASE: fm1-base):
  *   cc -O1 -std=c99 -w -DPLAT_HOST -I app -I BASE/include app/tests/answer_check.c -o OUT/answer_check -lm
  * The reference (0.27's engine, backups/release-0.27-before-answer-1201/dabke.c), printed by:
@@ -203,7 +207,8 @@ static int cmp_note(const void *a, const void *b)
            : x->m != y->m ? x->m - y->m : x->oct - y->oct;
 }
 typedef struct {
-    int n, shed, maxcloud, late, over, starved;
+    int n, shed, maxcloud, late, over, starved, kover, kpast;   /* (0.36: the kept voice sounding past the parts' line, past
+                                          * the budget: blocks) */
     uint32_t answers, drop, hisfirst, hits, cut;
     double te[DAB_NTRK], drone, plan_max, plan_cloud_max;   /* (each track's energy into the mix; the drone's level summed;
                                           * the plan at its most, and while the cloud's notes sounded: of the budget) */
@@ -253,8 +258,14 @@ static run_t jam_trace_in(int answer, int cores, int scale, int lmode, int heavy
         pl = plan_units(1, 0, &w0, &w1);  /* (the plan as the render ran it, every note in: of the budget) */
         if ((double)pl / st.budget > s.plan_max) s.plan_max = (double)pl / st.budget;
         if (live && (double)pl / st.budget > s.plan_cloud_max) s.plan_cloud_max = (double)pl / st.budget;
-        if (live && plan_units(0, 0, &w0, &w1) > st.budget) s.over++;   /* (0.29: the plan as the guard has it, the
-                                          * cloud's notes fading out for his left out: they are going) */
+        {                                /* (0.29: the plan as the guard has it, the cloud's notes fading out for his left
+                                          * out: they are going. 0.36: the kept voice apart, past his budget up to the
+                                          * parts' line) */
+            int kk = an_kept(), others = live - (kk >= 0), p0 = plan_units(0, 0, &w0, &w1);
+            if (others && p0 > st.budget) s.over++;
+            if (kk >= 0 && p0 > st.budget) s.kpast++;
+            if (kk >= 0 && (float)p0 > (float)st.budget * PARTS_OVER) s.kover++;
+        }
         if (AN.on && AN.hold) s.starved++;
         s.drone += droneG;
     }
@@ -485,6 +496,100 @@ static run_t chords(int answer, int scale, int over, int nc, note_t *buf)
     return x;
 }
 
+/* (0.36) THE KEPT VOICE: his jam of 12-03 on his FM-1 (DABKE 0.35: LOAD 62 to 70 %, BUDGET 410 to 436, COST 383 to 419):
+ * a rhythm at 102, a chord REC holds on track 3, a loop of his on track 1, a chord of his held on track 7 (LEFT HAND NEY:
+ * F, G#, B), ANSWER ARP 16THS on it, VOICE 1 QANUN alone; the processor as the FM-1's (BUDGET 426: as if 183 % as slow as
+ * first assumed; 215 %: the plan near the budget, as his COST was), the load as the FM-1 would read it. Nine seconds of
+ * the chord held; ten more with the budget dipping and coming back as the FM-1 learns it (a render slow: the unit's time
+ * up at once, back down slowly) and a render over 90 % read now and then; ten more with thirty notes of his on top
+ * (single and two at once, as his chords). By block; the counts by phase. The kept voice past the parts' line: blocks,
+ * and blocks so two in a row (a note of his starting in a render, its track's effects with it: the guard sees it before
+ * the next block) ---- */
+typedef struct { run_t r; uint32_t played[3], drop[3], kstart, kgone; int shed[3], kover2; } kept_t;
+static kept_t kept_jam_in(int answer, int cores, int scale, note_t *buf)
+{
+    static const uint8_t TOP[10][2] = {{74, 0}, {76, 0}, {74, 72}, {76, 79}, {74, 0}, {72, 0}, {76, 0}, {74, 0}, {76, 79},
+                                       {72, 0}};
+    const int DIP[6] = {scale * 197 / 183, scale * 194 / 183, scale * 191 / 183, scale * 188 / 183, scale * 185 / 183, scale};
+    kept_t k;
+    uint8_t tk[1] = {0};
+    int b, i, ph = -1, w0, w1, was = 0;
+    uint32_t a0 = 0, d0 = 0;
+    int s0 = 0;
+    memset(&k, 0, sizeof k);
+    nt = buf; nn = 0;
+    for (i = 0; i < NV; i++) cur[i] = -1;
+    jam_start(cores);
+    dabke_loop_set(6, LOOP_EV, 0, 0, 0, 0, 0, 0);
+    dabke_loop_set(0, LOOP_EV, 4, 96, 1, tk, 1, 96);   /* (a loop of his on track 1) */
+    dabke_track_sound(6, SF_LEFT, 4);    /* (track 7: LEFT HAND NEY) */
+    dabke_par(P_TEMPO, 102.0f);
+    cpuScale = scale;
+    dabke_answer(6, answer ? DAB_ANS_ARP : DAB_ANS_OFF, 4, 100, 0, 30, 70);   /* (ARP 16THS on track 7) */
+    dabke_answer_voice(0, MD_QANUN, 0.9f, 0); dabke_answer_voice(1, DAB_AN_OFF, 1.0f, 0);
+    dabke_answer_voice(2, DAB_AN_OFF, 1.0f, 0);
+    dabke_host_load(-2);
+    for (b = 0; b < 44000; b++) {
+        int p = b < 3000 ? -1 : b < 15000 ? 0 : b < 29000 ? 1 : b < 43000 ? 2 : -1, kk;
+        if (b == 8) dabke_run(1);
+        if (b == 400) { dabke_key(2, 50, 90); dabke_key(2, 57, 90); dabke_key(2, 62, 90); }   /* (track 3's chord) */
+        if (b == 440) dabke_freeze(2, 1);   /* (REC: held) */
+        if (b == 480) { dabke_key(2, 50, 0); dabke_key(2, 57, 0); dabke_key(2, 62, 0); }
+        if (b == 1400) { dabke_key(6, 65, 100); dabke_key(6, 68, 100); dabke_key(6, 71, 100); }   /* (his chord) */
+        if (p == 1) {                    /* (the budget dipping and back, every two seconds; a render over 90 % read every
+                                          * second) */
+            int t = (b - 15000) % 2756, d = t < 55 ? 0 : t < 330 ? 1 : t < 606 ? 2 : t < 1019 ? 3 : t < 1432 ? 4 : 5;
+            cpuScale = DIP[d];
+            if ((b - 15000) % 1378 == 700) dabke_overload();
+        } else
+            cpuScale = scale;
+        if (p == 2) {                    /* (thirty notes of his on top, 200 ms each, 133 ms apart) */
+            int t = b - 29000, n = t / 459, at = t % 459;
+            if (n < 30 && (at == 0 || at == 275))
+                for (i = 0; i < 2; i++)
+                    if (TOP[n % 10][i]) dabke_key(6, TOP[n % 10][i], at ? 0 : 100);
+        }
+        if (p != ph) {                   /* (a phase's counts) */
+            if (ph >= 0) { k.played[ph] = st.answers - a0; k.drop[ph] = st.an_drop - d0; k.shed[ph] = (int)st.shed - s0; }
+            a0 = st.answers; d0 = st.an_drop; s0 = (int)st.shed;
+            ph = p;
+        }
+        dabke_load(0);
+        dabke_render(out, BS, GAIN);
+        trace(b);
+        kk = an_kept();
+        {
+            int over = kk >= 0 && (float)plan_units(0, 0, &w0, &w1) > (float)st.budget * PARTS_OVER;
+            k.r.kover += over;
+            k.kover2 += over && was;
+            was = over;
+        }
+        if (kk >= 0 && plan_units(0, 0, &w0, &w1) > st.budget) k.r.kpast++;
+    }
+    dabke_key(6, 65, 0); dabke_key(6, 68, 0); dabke_key(6, 71, 0);
+    dabke_freeze(2, 0);
+    dabke_run(0);
+    for (b = 0; b < 4000; b++) { dabke_render(out, BS, GAIN); trace(44000 + b); }
+    dabke_host_load(-1);
+    cpuScale = 100;
+    k.r.n = nn; k.r.shed = (int)st.shed; k.r.late = (int)st.late; k.kstart = AN.kstart; k.kgone = AN.kgone;
+    qsort(buf, (size_t)nn, sizeof *buf, cmp_note);
+    return k;
+}
+static kept_t kept_jam(int answer, int cores, int scale, note_t *buf)   /* (in a copy of this process as it started) */
+{
+    kept_t *r = mmap(NULL, sizeof(kept_t), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON, -1, 0), x;
+    pid_t pid;
+    int st2;
+    fflush(stdout);
+    pid = fork();
+    if (pid == 0) { *r = kept_jam_in(answer, cores, scale, buf); _exit(0); }
+    waitpid(pid, &st2, 0);
+    x = *r;
+    munmap(r, sizeof(kept_t));
+    return x;
+}
+
 int main(void)
 {
     note_t *A = mmap(NULL, sizeof(note_t) * NMAX, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON, -1, 0);
@@ -603,7 +708,8 @@ int main(void)
      * would read it (0.29, the guard's and the cloud's): no late render (the plan never past a render's time), the
      * cloud's notes started under its line and never sounding past the budget; the plan past the budget only while
      * the cloud's notes fade out for his (5 ms), by no more than its share (a quarter of the budget); his notes as
-     * without it */
+     * without it. (0.36) The kept voice (ARP's last note sounding, an_kept) lives past his budget, never past the
+     * parts' line */
     {
         static const int SC[4] = {100, 200, 300, 450};
         int s, c, wt;
@@ -620,6 +726,9 @@ int main(void)
                          "notes and tracks as without it (%.4f dB)", ra.answers, ra.over, te_db(&ro, &ra, &wt));
                 check(ra.over == 0 && same_notes(A, ro.n, B, ra.n, 0, &first) && ra.hisfirst == 0 &&
                       te_db(&ro, &ra, &wt) < 0.05 && (s > 0 || ra.answers > 100), w, ra.over, 0);
+                snprintf(w, sizeof w, "  its kept voice past the budget %d blocks, never past the parts' line (%d)", ra.kpast,
+                         ra.kover);
+                check(ra.kover == 0, w, ra.kover, 0);
             }
     }
 
@@ -805,6 +914,35 @@ int main(void)
         check(why1 == 1 && c1 == 0 && AN.why[0] == 0 && AN.cnt[0] == 1 && AN.cnt[1] == 1 && AN.cnt[2] == 1, w, why1, 1);
         dabke_key(0, 62, 0);
         blocks(3000);
+    }
+
+    /* 2h. (0.36) THE KEPT VOICE (the owner's 12-03: "the answer cut when i play multiple notes on track 7 while the
+     * others tracks are playing"; 0.35 on his FM-1: four in ten of the cloud's points not played, with his chords most of
+     * them): his jam of that night (kept_jam), OFF against ARP 16THS, two cores at the FM-1's speed and with the plan
+     * near the budget as his was, one core: the cloud plays its points (one in fifty not played at most), its kept voice
+     * past the parts' line never two blocks in a row, none late; his notes no fewer and none let go or ending earlier
+     * than without the cloud, none more let go. (0.35's engine on the same: two cores, 10 of the 80 points with the
+     * budget dipping not played, and every one of them with the plan near the budget; one core, 56 of 81) */
+    {
+        static const char *const PH[3] = {"his chord held", "the budget dipping, renders over 90 %", "his notes on top"};
+        static const int KC[3][2] = {{2, 183}, {2, 215}, {1, 183}};
+        int c, bad, p;
+        for (c = 0; c < 3; c++) {
+            kept_t ko = kept_jam(0, KC[c][0], KC[c][1], A), ka = kept_jam(1, KC[c][0], KC[c][1], B);
+            for (p = 0; p < 3; p++) {
+                snprintf(w, sizeof w, "%s%s, as if %d %% as slow, %s: the cloud played %u of its points, %u not played or let "
+                         "go (his let go: %d, %d without it)", p ? "  " : "his jam of 12-03, ", KC[c][0] == 2 ? "two cores" :
+                         "one core", KC[c][1], PH[p], ka.played[p], ka.drop[p], ka.shed[p], ko.shed[p]);
+                check(ka.played[p] >= 55 && ka.drop[p] <= ka.played[p] / 50 && ka.shed[p] <= ko.shed[p], w, ka.drop[p], 0);
+            }
+            no_less(A, ko.r.n, B, ka.r.n, &bad);
+            snprintf(w, sizeof w, "  his %d notes no fewer, none let go or ending earlier than without the cloud (%d not so), "
+                     "none late (%d; %d without)", ka.r.n, bad, ka.r.late, ko.r.late);
+            check(bad == 0 && ka.r.shed <= ko.r.shed && ka.r.late == 0 && ko.r.late == 0, w, bad, 0);
+            snprintf(w, sizeof w, "  its kept voice past the budget %d blocks, past the parts' line %d (two in a row %d); "
+                     "started anew %u, let go %u", ka.r.kpast, ka.r.kover, ka.kover2, ka.kstart, ka.kgone);
+            check(ka.kover2 == 0, w, ka.kover2, 0);
+        }
     }
 
     /* 3. ON: one note answered by each voice, a quarter, a half, three quarters of a beat on (90: 167, 333, 500 ms), each

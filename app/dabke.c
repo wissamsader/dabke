@@ -402,12 +402,17 @@ static struct {
                                          * render, smoothed as the platform smooths its reading): the guard reads his load
                                          * without it */
     uint8_t was;                        /* (0.29) its notes sounded in the last render (a render out of time: theirs) */
+    uint8_t keep, crit, ovr;            /* (0.36) THE KEPT VOICE (an_kept): ARP with notes to spell (an_arp's, each
+                                         * block); nothing kept now (two renders in a row over 90 % of their time, or the
+                                         * load read at AN_KEEP_CRIT); the renders over 90 % in a row (two at most) */
 #ifdef PLAT_HOST
     float hq;                           /* (0.29, the host's own reading is the computer's: the load as the FM-1 would read
                                          * it, the plan's time at the tests' speed, smoothed as the platform smooths) */
     uint32_t why[4];                    /* (0.29, the tests': answers not played: paused by the load, its line, the
                                          * guard's budget, no spare voice) */
     uint32_t hooked;                    /* (0.33, the tests': its notes an overload read let go) */
+    uint32_t kstart, kgone;             /* (0.36, the tests': the kept voice's notes started past the cloud's own gates;
+                                         * the kept voice let go: past the parts' line, nothing kept, every voice in use) */
     uint32_t cnt[DAB_NANS], echoes, outside, adrop, eover, hisfirst, cut, varied;   /* (the tests': each voice's notes; echoes;
                                          * notes outside the maqam; answers not played; echoes started on a voice
                                          * sounding; his notes let go while one of the cloud's sounded; the cloud's cut
@@ -445,6 +450,11 @@ static const uint8_t AN_U[MD_COUNT] = {33, 30, 19, 26, 20, 36, 19, 12, 20, 20, 2
                                          * quarter of the guard's budget (19 % of a render's time): his notes taking the
                                          * whole budget at once while the cloud's fade out (5 ms), the render still in its
                                          * time (94 % of it, the plan's unit at its slowest of late) */
+#define AN_KEEP_LOAD 80.0f              /* (0.36) the kept voice's note on a voice of its own again (its last one gone)
+                                         * starts while the load as measured stays under the guard's line (80 %): his
+                                         * notes never go for it */
+#define AN_KEEP_CRIT 95.0f              /* (0.36) the load as measured at 95 %: nothing kept (RAGA MEOW 0.39's, COMBO
+                                         * 0.51's) */
 static const float AN_PAN[DAB_NANS] = {-0.7f, 0.15f, 0.7f};   /* (left, a little right of the centre, right) */
 
 static float par[P_COUNT];
@@ -1261,6 +1271,55 @@ static void release(int m, int tr, int note)   /* a note of that role on that tr
 }
 static int voices_used(void) { int i, used = 0; for (i = 0; i < NV; i++) if (vo[i].used) used++; return used; }
 static int voices_live(void) { int i, n = 0; for (i = 0; i < NV; i++) if (vo[i].used && !vo[i].die) n++; return n; }
+#define PARTS_OVER (95.0f / 88.0f)      /* (a part's notes: up to here past the budget, COMBO 0.29.1's; 0.36: the kept
+                                         * voice's too, an_kept) */
+#define U_NOTE 28                       /* (a note of his at its heaviest, the guard's units: below) */
+/* (0.36) THE KEPT VOICE (the owner's 12-03: "the answer cut when i play multiple notes on track 7 while the others tracks
+ * are playing"; his FM-1 at LOAD 62 to 70 %, Malfuf, track 7's chords, ARP 16THS: four in ten of the cloud's points not
+ * played, with his chords most of them. RAGA MEOW 0.38's an_keep1 and cloud_last, COMBO 0.51's an_kc). While ANSWER is
+ * ARP with notes to spell, the cloud's last note sounding is kept, as a part of his playing on by itself: its next point
+ * a fresh note on it (an_own, even while the load pauses the cloud), and it lives past his cap, in the room his parts have
+ * past his budget: his cap counts his notes without it (voices_his), so none of his goes for it, and the shed order, the
+ * guard's budget, the load's line and a render over 90 % of its time never take it. It goes only with all that sounds
+ * past the parts' line (guard), every voice in use (free_slot: his notes first, as ever), or nothing kept (AN.crit). Its
+ * voice gone (rung out, let go), its next point takes a voice anew while the load reads under AN_KEEP_LOAD and all that
+ * sounds with it stays under the parts' line, AN_SPARE left free (an_take); up to 0.35 the shed order took it first for
+ * any note of his and its next note then met the cloud's line (70 %): with the rhythm and his chords the load sat there */
+static int an_kept(void)                /* the kept voice: ANSWER ARP with notes to spell, the cloud's only note sounding (not
+                                         * fading out), an answer's: its slot; -1 none */
+{
+    int i, k = -1;
+    if (!AN.keep || AN.crit || AN.on != DAB_ANS_ARP) return -1;
+    for (i = 0; i < NV; i++)
+        if (vo[i].used && vo[i].m == R_ANS && !vo[i].die) {
+            if (k >= 0) return -1;
+            k = i;
+        }
+    return k >= 0 && !cn[(vo[k].an - 1u) % AN_MAX].rv ? k : -1;
+}
+static int voices_his(void) { return voices_live() - (an_kept() >= 0); }   /* (0.36) the notes his cap counts */
+static int plan_units(int ans, int extra, int *pw0, int *pw1);
+static void an_kept_room(int extra)     /* (0.36) the kept voice lets go (5 ms, as the guard lets a note go) while all that
+                                         * sounds, with extra units more (a note of his starting), is past the parts' line */
+{
+    int k = an_kept(), w0, w1;
+    if (k >= 0 && (float)plan_units(0, extra, &w0, &w1) > (float)st.budget * PARTS_OVER) {
+        vo[k].die = 1; vo[k].gate = 0; vo[k].dg = 1.0f;
+        st.an_drop++;
+#ifdef PLAT_HOST
+        AN.kgone++;
+#endif
+    }
+}
+static int an_shed1(void);
+static void an_unkept(void)             /* (0.36) a voice kept no longer (nothing to spell, ANSWER not ARP): the cloud's notes
+                                         * past the guard's budget go now, as the guard would let them (before this block,
+                                         * not the next) */
+{
+    int w0, w1;
+    while (AN.n && (float)plan_units(0, 0, &w0, &w1) > (float)st.budget && an_shed1())
+        ;
+}
 static int guard_cap = NV, guard_parts = NV;   /* the notes the load's guard lets sound at once now (below); a part's
                                          * notes up to its own line */
 /* (0.25) THE SHED ORDER (one-feel-plan-1201.md B6, COMBO 0.28's shed_rank): which note goes first when the processor has
@@ -1288,13 +1347,14 @@ static int shed_rank(const voice_t *v, int want)
 static int v_units(const voice_t *v);
 static int an_shed1(void)               /* (0.28) the shed order's first: one of ANSWER's notes let go (an echo first, then
                                          * one ringing on, then the oldest), fading out as any note the guard lets go: 1;
-                                         * 0: none of its sounding (then his, in the order below) */
+                                         * 0: none of its sounding (then his, in the order below). (0.36) Never the kept
+                                         * voice (an_kept) */
 {
-    int i, best = -1, br = 0;
+    int i, best = -1, br = 0, kk = an_kept();
     for (i = 0; i < NV; i++) {
         const voice_t *v = &vo[i];
         int r;
-        if (!v->used || v->m != R_ANS || v->die) continue;
+        if (!v->used || v->m != R_ANS || v->die || i == kk) continue;
         r = cn[(v->an - 1u) % AN_MAX].rv ? 0 : !v->gate ? 1 : 2;
         if (best < 0 || r < br || (r == br && v->vage < vo[best].vage)) { best = i; br = r; }
     }
@@ -1304,12 +1364,12 @@ static int an_shed1(void)               /* (0.28) the shed order's first: one of
     return 1;
 }
 static int an_shed_newest(void)         /* (0.33, RAGA MEOW 0.37's) the newest of ANSWER's notes let go, fading out as any
-                                         * note the guard lets go: 1; 0 none sounding */
+                                         * note the guard lets go: 1; 0 none sounding. (0.36) Never the kept voice */
 {
-    int i, best = -1;
+    int i, best = -1, kk = an_kept();
     for (i = 0; i < NV; i++) {
         const voice_t *v = &vo[i];
-        if (!v->used || v->m != R_ANS || v->die) continue;
+        if (!v->used || v->m != R_ANS || v->die || i == kk) continue;
         if (best < 0 || (int32_t)(v->vage - vo[best].vage) > 0) best = i;
     }
     if (best < 0) return 0;
@@ -1343,7 +1403,10 @@ static int shed_one(int want, int maxr) /* a note goes (shed_rank's order, below
     }
     if (best < 0) return 0;
 #ifdef PLAT_HOST
-    for (i = 0; i < NV; i++) if (vo[i].used && vo[i].m == R_ANS && !vo[i].die) AN.hisfirst++;   /* (0.28: never) */
+    {                                   /* (0.28: never; 0.36: the kept voice is not in his room) */
+        int kk = an_kept();
+        for (i = 0; i < NV; i++) if (vo[i].used && vo[i].m == R_ANS && !vo[i].die && i != kk) AN.hisfirst++;
+    }
 #endif
     vo[best].die = 1; vo[best].gate = 0; vo[best].dg = 1.0f;
     st.shed++;
@@ -1353,7 +1416,7 @@ static int free_slot(int want, int part)   /* a slot for a note of track want (p
                                          * shed order; -1: it gives way */
 {
     int i, slot = -1, cap = voice_cap < guard_cap ? voice_cap : guard_cap, capp = voice_cap < guard_parts ? voice_cap : guard_parts;
-    while (voices_live() >= (part ? capp : cap))
+    while (voices_his() >= (part ? capp : cap))   /* (0.36: his notes, the kept voice past his cap) */
         if (!shed_one(want, part ? 4 : 3)) {
             if (!part) return -1;       /* (none left but a part's: this one gives way) */
             break;
@@ -1361,8 +1424,11 @@ static int free_slot(int want, int part)   /* a slot for a note of track want (p
     for (i = 0; i < NV && slot < 0; i++) if (!vo[i].used) slot = i;
     if (slot < 0) {                 /* every slot in use (some fading): the faded furthest goes now, else the shed order's
                                      * (0.28: one of ANSWER's first, its furthest faded, else its oldest: never one of his
-                                     * fading out cut short for the cloud's) */
+                                     * fading out cut short for the cloud's; 0.36: the kept voice too) */
         int best = -1;
+#ifdef PLAT_HOST
+        int kk = an_kept();
+#endif
         for (i = 0; AN.n && i < NV; i++)
             if (vo[i].used && vo[i].m == R_ANS &&
                 (best < 0 || (vo[i].die && (!vo[best].die || vo[i].dg < vo[best].dg)) ||
@@ -1371,6 +1437,7 @@ static int free_slot(int want, int part)   /* a slot for a note of track want (p
         if (best >= 0 && !vo[best].die) st.an_drop++;
 #ifdef PLAT_HOST
         if (best >= 0) AN.cut++;        /* (the tests: one of the cloud's cut for his, every voice in use: never) */
+        if (best >= 0 && best == kk) AN.kgone++;
 #endif
         if (best < 0)
             for (i = 0; i < NV; i++) if (vo[i].used && vo[i].die && (best < 0 || vo[i].dg < vo[best].dg)) best = i;
@@ -1500,6 +1567,8 @@ static int start(int m, int tr, int note, int vel)   /* a note of that role on t
             vo[s2].okk = vo[slot].okk; vo[s2].shake = vo[slot].shake;
         }
     }
+    an_kept_room(0);                    /* (0.36: his note in, all that sounds past the parts' line: the kept voice lets go
+                                         * now, not a block on) */
     return slot;
 }
 static void move_voice(voice_t *v, int note, int vel)   /* legato: a sounding note moves to another, no new attack, with
@@ -1654,6 +1723,7 @@ static void an_target(const cn_t *c, uint32_t at, float *l, float *r)   /* its g
 }
 static int plan_units(int ans, int extra, int *pw0, int *pw1);
 static float an_cost(int units);
+static float an_meas(void);
 #ifdef PLAT_HOST
 #define AN_WHY(k) (AN.why[k]++)
 #else
@@ -1669,8 +1739,33 @@ static int an_take(int rev, int vi, int may_free, int *ci)   /* a voice for one 
                                          * echo, else one ringing on, else its oldest; an echo only an echo or one ringing
                                          * on): the next block tries again; -2 none (never one of his: it is not played) */
 {
-    int cap = voice_cap < guard_cap ? voice_cap : guard_cap, i, k = -1, best = -1, br = 0, w0, w1;
+    int cap = voice_cap < guard_cap ? voice_cap : guard_cap, i, k = -1, best = -1, br = 0, w0, w1, kk;
     int u = AN_U[AN.model[vi % DAB_NANS] % MD_COUNT];
+    if (!rev && AN.keep && !AN.crit && AN.on == DAB_ANS_ARP) {   /* (0.36) the kept cloud with no note sounding (its
+                                         * last one rung out or let go): a voice anew, past the cloud's own gates (the
+                                         * load's pause, its line, the guard's budget and its share): the load as measured
+                                         * under the guard's line (AN_KEEP_LOAD), all that sounds with it under the parts'
+                                         * line, AN_SPARE left free; it lives past his cap (an_kept). Its last one of
+                                         * another instrument now (VOICE turned): that one lets go for it (5 ms) */
+        int live = 0, last = -1;
+        for (i = 0; i < NV; i++) if (vo[i].used && vo[i].m == R_ANS && !vo[i].die) { live++; last = i; }
+        if (live == 1 && cn[(vo[last].an - 1u) % AN_MAX].vi == vi % DAB_NANS && vo[last].model != TA[vi % DAB_NANS].model) {
+            vo[last].die = 1; vo[last].gate = 0; vo[last].dg = 1.0f;
+            live = 0;
+        }
+        for (i = 0; i < AN_MAX && k < 0; i++) if (!cn[i].live) k = i;
+        if (!live && k >= 0 && voices_used() < NV - AN_SPARE && an_meas() < AN_KEEP_LOAD &&
+            (float)plan_units(0, u, &w0, &w1) <= (float)st.budget * PARTS_OVER)
+            for (i = NV - 1; i >= 0; i--)
+                if (!vo[i].used) {
+#ifdef PLAT_HOST
+                    AN.kstart++;
+#endif
+                    *ci = k;
+                    return i;
+                }
+        k = -1;
+    }
     if (AN.hold) {
         AN_WHY(0);
         return -2;
@@ -1690,10 +1785,11 @@ static int an_take(int rev, int vi, int may_free, int *ci)   /* a voice for one 
     if (k >= 0 && voices_live() < cap && voices_used() < NV - AN_SPARE)
         for (i = NV - 1; i >= 0; i--)
             if (!vo[i].used) { *ci = k; return i; }
+    kk = an_kept();
     for (i = 0; may_free && i < NV; i++) {
         const voice_t *v = &vo[i];
         int r;
-        if (!v->used || v->m != R_ANS || v->die) continue;
+        if (!v->used || v->m != R_ANS || v->die || i == kk) continue;   /* (0.36: never the kept voice) */
         r = cn[(v->an - 1u) % AN_MAX].rv ? 0 : !v->gate ? 1 : 2;
         if (rev && r > 1) continue;
         if (best < 0 || r < br || (r == br && v->vage < vo[best].vage)) { best = i; br = r; }
@@ -1778,7 +1874,8 @@ static int an_play(int vi, int note, int vel, int rev, uint32_t len, int last)  
     cn_t *c;
     vi %= DAB_NANS;
     if (an_off(vi)) return 1;           /* (0.30: its voice OFF since: not played) */
-    if (!rev && !AN.hold)
+    if (!rev && (!AN.hold || an_kept() >= 0))   /* (0.36: the kept voice's next point on it, even while the load pauses
+                                         * the cloud: the load's line let its others go, it sounds on) */
         ci = an_own(vi);
     if (ci >= 0) {                      /* (its own last one: the new note on it) */
         c = &cn[ci];
@@ -1966,6 +2063,11 @@ static void an_arp(void)                /* (ARP) while notes are held on the cor
     int vel, n = AN.on == DAB_ANS_ARP ? an_held(c, &vel) : 0, i, npb = AN.npb;
     uint32_t clock = running ? beatFix : uaClock;
     float step;
+    {                                   /* (0.36: notes to spell, a voice on: its last note kept, an_kept) */
+        uint8_t was = AN.keep;
+        AN.keep = (uint8_t)(n > 0 && (!an_off(0) || !an_off(1) || !an_off(2)));
+        if (was && !AN.keep) an_unkept();
+    }
     if (!n) {
         AN.arun = 0;
         return;
@@ -2068,6 +2170,10 @@ static void an_reset(void)              /* (stopped, a panic) no answer waits, n
     AN.nq = 0;
     AN.nk = 0;
     AN.arun = 0;
+    if (AN.keep) {                      /* (0.36: nothing kept till ARP spells again) */
+        AN.keep = 0;
+        an_unkept();
+    }
 }
 static void an_quiet(void)              /* (ANSWER OFF) nothing waits; its notes let go, ringing out */
 {
@@ -4313,6 +4419,10 @@ static void take(const msg_t *m)
         if (!mode && AN.on) an_quiet();   /* (OFF: nothing waits; its notes let go, ringing out) */
         if (mode != DAB_ANS_ARP) AN.arun = 0;
         AN.on = (uint8_t)(mode > DAB_ANS_ARP ? DAB_ANS_OFF : mode);
+        if (AN.on != DAB_ANS_ARP && AN.keep) {   /* (0.36: not ARP, nothing kept) */
+            AN.keep = 0;
+            an_unkept();
+        }
         AN.npb = (uint8_t)(npb == 1 || npb == 2 || npb == 3 || npb == 4 || npb == 6 || npb == 8 ? npb : 2);
         AN.chance = clampf((float)(m->b & 127) * 0.01f, 0.0f, 1.0f);
         {
@@ -5455,7 +5565,6 @@ static void block(int32_t *lr, int n, float gain)
  * render's time; a note beyond them takes the oldest one's place (a released one first), so a render is never late. */
 #define VOICE_FLOOR 4
 #define CPU_R0 134.0f
-#define U_NOTE 28
 static float cpuR = CPU_R0;
 #ifdef PLAT_HOST
 static int cpuScale = 100;              /* (the tests: the FM-1 as if this % as slow as first assumed; not learned) */
@@ -5532,7 +5641,6 @@ static int render_units(void)           /* what the render costs, its notes in (
     st.cost2 = (uint16_t)(w1 ? w1 + U_JOB : 0);
     return u;
 }
-#define PARTS_OVER (95.0f / 88.0f)      /* (a part's notes: up to here past the budget, COMBO 0.29.1's) */
 static int fit_notes(float room)        /* the notes that fit in room units: on one core, or split over two */
 {
     int one = (int)(room / (float)U_NOTE), two = (int)(2.0f * (room - (float)U_JOB) / (float)U_NOTE);
@@ -5549,22 +5657,24 @@ static void guard(uint32_t n)           /* before a render of n frames: the note
     guard_cap = fit_notes(budget / per - (float)base_units());
     guard_parts = fit_notes(budget * PARTS_OVER / per - (float)base_units());
     st.budget = (uint16_t)clampf(budget / per, 0.0f, 65535.0f);   /* (the readout's BUDGET) */
-    while (voices_live() > guard_cap) {
+    while (voices_his() > guard_cap) {  /* (0.36: his notes, the kept voice past his cap) */
         if (shed_one(-1, 3)) continue;  /* (a note that is not a part's goes first) */
-        if (voices_live() <= guard_parts || !shed_one(-1, 4)) break;
+        if (voices_his() <= guard_parts || !shed_one(-1, 4)) break;
     }
     if (AN.n) {                         /* (0.28) ANSWER's notes, each counted by its own units (its instrument's): the
                                          * plan with them past the budget, they go, before any of his, each fading out in
-                                         * 5 ms */
+                                         * 5 ms. (0.36) The kept voice only with all that sounds past the parts' line */
         int w0, w1;
         while ((float)plan_units(0, 0, &w0, &w1) > budget / per && an_shed1())
             ;
+        an_kept_room(0);
     }
     st.voice_cap = (uint8_t)guard_cap;
 }
-static void shed_to(int cap)            /* notes go until cap are left, in the shed order (0.25) */
+static void shed_to(int cap)            /* notes go until cap are left, in the shed order (0.25; 0.36: his, the kept voice
+                                         * past his cap) */
 {
-    while (voices_live() > cap)
+    while (voices_his() > cap)
         if (!shed_one(-1, 4)) break;
 }
 static float an_cost(int units)         /* (0.29) the time of units, % of a render's: a unit's time as the guard learned it
@@ -5593,6 +5703,12 @@ void dabke_render(int32_t *lr, uint32_t n, float gain)
     float hl;
     int anGone, had;
     took = 0;
+    AN.ovr = (uint8_t)(overloads != overloads_seen ? (AN.ovr < 2u ? AN.ovr + 1u : 2u) : 0u);   /* (0.36) nothing kept:
+                                         * two renders in a row over 90 % of their time (one is the FM-1's every now and
+                                         * then; COMBO 0.51's kept voice ignores it), or the load read at AN_KEEP_CRIT
+                                         * (RAGA MEOW 0.39's "two renders running past 95 %"): before the guard, which
+                                         * then lets it go as any of the cloud's */
+    AN.crit = (uint8_t)(AN.ovr >= 2u || an_meas() >= AN_KEEP_CRIT);
     guard(n);                           /* (before the keys come in, and again before each block) */
     while (q_r != q_w) { take(&q[q_r]); q_r = (q_r + 1u) % QN; took++; }
     if (dirty) { dirty = 0; derive(); }
@@ -5615,14 +5731,14 @@ void dabke_render(int32_t *lr, uint32_t n, float gain)
     anGone = 0;
     if ((AN.on || AN.n) && an_meas() >= (float)AN_LOAD) {   /* (0.28) ANSWER: the load up to the line where its notes go
                                          * (AN_LOAD, under the guard's 80): its notes let go, all of them, none new for
-                                         * half a second */
+                                         * half a second (0.36: the kept voice sounds on, its points on it, an_kept) */
         anGone = an_shed_all();
         AN.hold = (uint32_t)(SR * 0.5f);
     } else if (overloads != overloads_seen && AN.n)   /* (0.33, RAGA MEOW 0.37's: the owner's 12-02 "it plays the sitar
                                          * answer and then it cuts") a render over 90 % of its time (the FM-1 reads each
                                          * so, not only a late one): its newest note alone goes and nothing rests: its next
                                          * answer or point finds room again (up to 0.32 all of them, and none new for half a
-                                         * second) */
+                                         * second; 0.36: never the kept voice, but two in a row: AN.crit) */
         anGone = an_shed_newest();
     if (overloads != overloads_seen) {      /* a render ran out of time: three fewer notes at once, now (0.28: ANSWER's
                                          * notes were sounding: they went, his cap as it was; 0.29: or sounded in it) */
@@ -5638,7 +5754,7 @@ void dabke_render(int32_t *lr, uint32_t n, float gain)
                                          * the load read again after the guard's wait */
             shed_wait = 4410u;
         if (!shed_wait) {
-            int used = voices_used();
+            int used = voices_used() - (an_kept() >= 0);   /* (0.36: his, the kept voice past his cap) */
             if (used < voice_cap) voice_cap = used;
             voice_cap = voice_cap > VOICE_FLOOR + 2 ? voice_cap - 2 : VOICE_FLOOR;
             shed_to(voice_cap);
@@ -5743,7 +5859,8 @@ int dabke_host_answer(int i, int what)  /* (0.28) ANSWER's, for the tests: voice
                                          * (30), ARP's clock now (31, % of a beat); (0.29) answers not played: paused by
                                          * the load (32), past its line (33), past the guard's budget (34), no spare voice
                                          * (35); the load as it reads it, at its peak (36, %), now (37, %), its notes on
-                                         * their way (38, tenths of a %) */
+                                         * their way (38, tenths of a %); (0.36) the kept voice's notes started past the
+                                         * cloud's own gates (41), the kept voice let go (42), a voice kept now (43) */
 {
     int k, best = -1;
     uint8_t c[8];
@@ -5797,6 +5914,9 @@ int dabke_host_answer(int i, int what)  /* (0.28) ANSWER's, for the tests: voice
     case 38: return (int)(AN.pend * 10.0f + 0.5f);
     case 39: return (int)AN.varied;     /* (0.30: its notes not his key, an echo not its answer's) */
     case 40: return (int)AN.hooked;     /* (0.33: its notes an overload read let go) */
+    case 41: return (int)AN.kstart;     /* (0.36: the kept voice's notes started past the cloud's own gates) */
+    case 42: return (int)AN.kgone;      /* (0.36: the kept voice let go) */
+    case 43: return an_kept() >= 0;     /* (0.36: a voice kept now) */
     default: return 0;
     }
 }

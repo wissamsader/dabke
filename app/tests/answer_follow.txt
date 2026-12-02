@@ -7,7 +7,9 @@
 # track's notes (none: the cloud's arpeggios end, his arpeggio plays on); picked again, its set again; its ARP off: none.
 # A hold REC made while ANSWER is ARP is the lock (0.31: app/tests/answer_voices.txt). An overload read (a render over 90
 # % of its time, as the FM-1 reads each one, not only a late one) takes the cloud's newest note alone and rests nothing:
-# its next point plays (up to 0.32 every note of it, and none new for half a second). From the repository's root:
+# its next point plays (up to 0.32 every note of it, and none new for half a second). (0.36) ARP spelling, its last note
+# sounding is kept (dabke.c an_kept): one render over 90 % leaves it, its next point on it; renders over 90 % two in a
+# row take it too, nothing rests, its next point on a voice anew (an_kstart). From the repository's root:
 #   app/build/host/dabke_host app/tests/answer_follow.txt OUTDIR
 # (an_held: the notes ARP holds; anN_n, anN_key, an_all, an_hooked: since an_mark; an_hold: paused by the load. Bayati
 # on D: keys 9 D, 12 F, 16 A)
@@ -112,8 +114,48 @@ expect an_held 2
 an_mark
 wait 1000
 expect an1_n >1
-# ---- an overload read with the cloud sounding: its newest note alone goes, nothing rests; its next point plays
+# ---- an overload read with the cloud's kept note alone sounding (0.36): it stays, nothing rests; its next point on it
 overload
+wait 10
+expect an_hooked 0
+expect an_kept 1
+expect an_hold 0
+an_mark
+wait 1000
+expect an1_n >1
+expect an_why_hold 0
+expect an_kgone 0
+# ---- renders over 90 % two in a row and on (0.36): nothing kept, its newest note goes, nothing rests; its next point
+# plays, on a voice anew
+an_mark
+overload
+wait 1
+overload
+wait 1
+overload
+wait 1
+overload
+wait 1
+overload
+wait 1
+overload
+wait 1
+overload
+wait 1
+overload
+wait 1
+overload
+wait 1
+overload
+wait 1
+overload
+wait 1
+overload
+wait 1
+overload
+wait 1
+overload
+wait 1
 wait 10
 expect an_hooked 1
 expect an_hold 0
@@ -121,6 +163,8 @@ an_mark
 wait 1000
 expect an1_n >1
 expect an_why_hold 0
+expect an_kstart >0
+expect an_kept 1
 # ---- its ARP off: the set gone, the cloud's arpeggios end
 tap ARP
 wait 60

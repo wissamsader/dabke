@@ -1,0 +1,396 @@
+# THE KEPT VOICE (0.36; the owner's 12-03 on his FM-1, DABKE 0.35: "the answer cut when i play multiple notes on track 7
+# while the others tracks are playing"; then "it drop the answer when playing many sounds". His readout: Malfuf at 102,
+# track 7 LEFT HAND NEY, ANSWER ARP 16THS, VOICE 1 alone, LOAD 62 to 70 %, BUDGET 410 to 436, COST 383 to 419; with his
+# chord held four in ten of the cloud's points not played, with chords on top most of them). Up to 0.35 the shed order
+# took the cloud's note first for any note of his, the guard's budget took it when the learned budget dipped, a render
+# over 90 % took its newest, and its next point then needed a voice anew, which the cloud's line (the load at 70 %) kept
+# out. Now (dabke.c an_kept, RAGA MEOW 0.38's and COMBO 0.51's) while ARP spells notes the cloud's last note sounding is
+# kept: its next point a fresh note on it, past his cap (his notes counted without it: none of his goes for it), in the
+# room his parts have past his budget; it goes only with all that sounds past the parts' line, every voice in use, or
+# two renders in a row over 90 % (the load read at 95 %). Here his jam from a fresh start: PLAY (Malfuf, 102), a chord
+# REC holds on track 3, a loop of his on track 1, a chord of his held on track 7 (LEFT HAND NEY; F, G#, B), ANSWER ARP
+# 16THS, VOICE 1 QANUN alone; the processor as the FM-1's (BUDGET 426: "cpu 183"), the load as the FM-1 would read it.
+# Nine seconds of the chord held; ten more with the budget dipping as the FM-1 learns it (a render slow: the unit's time
+# up at once, back down slowly: "cpu" up, then down in steps) and a render over 90 % read now and then ("overload");
+# ten more with thirty notes of his on top. Each: the cloud plays every point (0.35 on this: with the dips none played,
+# 68 not; with his notes on top none played, 69 not; without the dips, his notes on top: 15 played, 58 not), none of his
+# let go for it, no render late. From the repository's root:
+#   app/build/host/dabke_host app/tests/answer_kept.txt OUTDIR
+# (an_all: the cloud's notes played since an_mark; an_drop: not played or let go; an_hooked: let go for a render over
+# 90 %; an_kept: a voice kept now; shed: his notes the guard let go, since the start; late: renders past their time, as
+# the plan has them at this speed)
+wait 900
+listen
+loadpct fm1
+cpu 183
+# the rhythm: Malfuf at 102
+turn PRESET 8
+wait 50
+turn ALGO -9
+wait 50
+expect rhythm 8
+expect tempo 102
+# ANSWER VOICES (EDIT, then EDIT on: its sixth row): VOICE 1 QANUN as it starts, 2 and 3 OFF
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 5
+turn K2 -10
+wait 30
+turn K3 -8
+wait 30
+expect c_av1 10
+expect c_av2 255
+expect c_av3 255
+tap HOME
+wait 50
+# PLAY; track 3: a chord REC holds; track 1: a loop of his (SEQ), a bar of 8ths
+tap PLAY
+wait 500
+press SEL
+tapkey w2
+release SEL
+wait 50
+key 9 down 90
+key 12 down 90
+key 16 down 90
+key 19 down 90
+wait 100
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+key 19 up
+wait 200
+press SEL
+tapkey w0
+release SEL
+wait 50
+tap SEQ
+wait 30
+key 21 down 100
+wait 280
+key 21 up
+wait 14
+key 19 down 100
+wait 280
+key 19 up
+wait 14
+key 17 down 100
+wait 280
+key 17 up
+wait 14
+key 16 down 100
+wait 280
+key 16 up
+wait 14
+key 17 down 100
+wait 280
+key 17 up
+wait 14
+key 19 down 100
+wait 280
+key 19 up
+wait 14
+key 21 down 100
+wait 280
+key 21 up
+wait 14
+key 23 down 100
+wait 280
+key 23 up
+wait 14
+tap SEQ
+wait 2400
+# track 7: LEFT HAND NEY; ANSWER ARP 16THS (the EDIT page's ANSWER row)
+press SEL
+tapkey w6
+release SEL
+wait 50
+turn SELECT -26
+wait 50
+expect track 7
+expect tfam6 2
+expect tidx6 4
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+turn K1 2
+wait 50
+turn K2 2
+wait 50
+expect c_answer 2
+expect c_arate 3
+tap HOME
+wait 50
+# ---- his chord held: nine seconds
+key 12 down 100
+key 15 down 100
+key 18 down 100
+wait 1500
+an_mark
+wait 9000
+expect an_all >55
+expect an_drop 0
+expect an_kept 1
+expect shed 0
+expect late 0
+# ---- the budget dipping and back, a render over 90 % read now and then: ten seconds
+an_mark
+cpu 197
+wait 40
+cpu 194
+wait 200
+cpu 191
+wait 200
+cpu 188
+wait 300
+overload
+cpu 185
+wait 300
+overload
+cpu 183
+wait 600
+cpu 197
+wait 40
+cpu 194
+wait 200
+cpu 191
+wait 200
+cpu 188
+wait 300
+overload
+cpu 185
+wait 300
+overload
+cpu 183
+wait 600
+cpu 197
+wait 40
+cpu 194
+wait 200
+cpu 191
+wait 200
+cpu 188
+wait 300
+overload
+cpu 185
+wait 300
+overload
+cpu 183
+wait 600
+cpu 197
+wait 40
+cpu 194
+wait 200
+cpu 191
+wait 200
+cpu 188
+wait 300
+overload
+cpu 185
+wait 300
+overload
+cpu 183
+wait 600
+cpu 197
+wait 40
+cpu 194
+wait 200
+cpu 191
+wait 200
+cpu 188
+wait 300
+overload
+cpu 185
+wait 300
+overload
+cpu 183
+wait 600
+cpu 197
+wait 40
+cpu 194
+wait 200
+cpu 191
+wait 200
+cpu 188
+wait 300
+overload
+cpu 185
+wait 300
+overload
+cpu 183
+wait 600
+cpu 183
+expect an_all >60
+expect an_drop 0
+expect an_hooked 0
+expect an_kept 1
+expect late 0
+# ---- thirty notes of his on top, single and two at once (200 ms each, 133 ms apart): ten seconds
+an_mark
+key 19 down 100
+wait 200
+key 19 up
+wait 133
+key 21 down 100
+wait 200
+key 21 up
+wait 133
+key 19 down 100
+key 18 down 100
+wait 200
+key 19 up
+key 18 up
+wait 133
+key 21 down 100
+key 23 down 100
+wait 200
+key 21 up
+key 23 up
+wait 133
+key 19 down 100
+wait 200
+key 19 up
+wait 133
+key 18 down 100
+wait 200
+key 18 up
+wait 133
+key 21 down 100
+wait 200
+key 21 up
+wait 133
+key 19 down 100
+wait 200
+key 19 up
+wait 133
+key 21 down 100
+key 23 down 100
+wait 200
+key 21 up
+key 23 up
+wait 133
+key 18 down 100
+wait 200
+key 18 up
+wait 133
+key 19 down 100
+wait 200
+key 19 up
+wait 133
+key 21 down 100
+wait 200
+key 21 up
+wait 133
+key 19 down 100
+key 18 down 100
+wait 200
+key 19 up
+key 18 up
+wait 133
+key 21 down 100
+key 23 down 100
+wait 200
+key 21 up
+key 23 up
+wait 133
+key 19 down 100
+wait 200
+key 19 up
+wait 133
+key 18 down 100
+wait 200
+key 18 up
+wait 133
+key 21 down 100
+wait 200
+key 21 up
+wait 133
+key 19 down 100
+wait 200
+key 19 up
+wait 133
+key 21 down 100
+key 23 down 100
+wait 200
+key 21 up
+key 23 up
+wait 133
+key 18 down 100
+wait 200
+key 18 up
+wait 133
+key 19 down 100
+wait 200
+key 19 up
+wait 133
+key 21 down 100
+wait 200
+key 21 up
+wait 133
+key 19 down 100
+key 18 down 100
+wait 200
+key 19 up
+key 18 up
+wait 133
+key 21 down 100
+key 23 down 100
+wait 200
+key 21 up
+key 23 up
+wait 133
+key 19 down 100
+wait 200
+key 19 up
+wait 133
+key 18 down 100
+wait 200
+key 18 up
+wait 133
+key 21 down 100
+wait 200
+key 21 up
+wait 133
+key 19 down 100
+wait 200
+key 19 up
+wait 133
+key 21 down 100
+key 23 down 100
+wait 200
+key 21 up
+key 23 up
+wait 133
+key 18 down 100
+wait 200
+key 18 up
+wait 133
+expect an_all >60
+expect an_drop 0
+expect late 0
+# his notes the guard let go since the start: 11 (0.35: 8 in this jam without the dips; with them 81, as with ANSWER
+# OFF: a render over 90 % with no cloud sounding takes three notes off his cap)
+expect shed <12
+# ---- all let go: the cloud's arpeggio ends, nothing kept
+key 12 up
+key 15 up
+key 18 up
+wait 1000
+an_mark
+wait 1000
+expect an_all 0
+expect an_kept 0
+expect late 0
+tap PLAY
+wait 100

@@ -29,7 +29,12 @@ of its notes went, and none started for half a second). Since
 0.32 the VOICES row's fourth knob is DELAY: TOGETHER as it starts (every voice with your note; ARP's voices on the same
 points), SMALL, MEDIUM, WIDE (the quarter, half and three quarters of a beat it had before), stopping at its ends. It lives on the EDIT page after the MIXER (EDIT, then EDIT again: ANSWER, ANSWER MIX, ANSWER VOICES),
 and it only plays on voices your own notes do not need: your notes are never cut for it. Since 0.29 it starts a note
-while the processor's measured load, with that note, stays under 70 %, so it plays along with the rhythm running.
+while the processor's measured load, with that note, stays under 70 %, so it plays along with the rhythm running. Since
+0.36, while ARP spells your notes, the cloud keeps the voice of its last note: each next point plays on it, so your
+chords on top, the rhythm and the other tracks no longer cut its arpeggio (up to 0.35 your next note took that voice and
+the cloud's next point then met its 70 % line, often with the rhythm running). That voice lives in the room the
+processor keeps past your own notes, so none of yours goes for it; it still gives way when everything sounding together
+would pass what the processor can do.
 
 Made by [STUDIOMORPHIK](https://studiomorphik.com).
 
