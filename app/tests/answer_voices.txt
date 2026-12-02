@@ -325,7 +325,8 @@ expect an_held 0
 # notes are freezing ... it stops"; "or when I press the keys again that are lights on, it stops"): REC with three keys
 # down on track 1 while ANSWER is ARP; track 3 picked: the cloud plays on, on those three, a key played on track 3 on
 # top neither stops nor changes it; track 1 again: the same; a lit key pressed again lets its note go, the cloud's too;
-# every one let go: the cloud stops. Two holds: the one frozen last; it let go, the picked track's again
+# every one let go: the cloud stops. Two holds: the one frozen last; it let go, the one before it again (0.38; up to
+# 0.37 the picked track's)
 key 9 down 90
 key 12 down 90
 key 16 down 90
@@ -413,7 +414,9 @@ release SEL
 wait 60
 tap REC
 wait 100
-expect an_held 0
+# (0.38, his 12-03: a lock stays until he stops it on its own track) the newer hold let go: the one before it,
+# track 1's, still frozen, leads again (up to 0.37: nothing, the picked track's)
+expect an_held 2
 press SEL
 tapkey w0
 release SEL

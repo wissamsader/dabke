@@ -386,8 +386,9 @@ static struct {
     uint8_t nq;
     uint8_t key[8], kvel[8], nk;        /* the core's keys down, newest last, their velocities (ARP's velocity) */
     uint8_t dly;                        /* (0.32) DELAY: 0 TOGETHER .. 3 WIDE (AN_DLY) */
-    uint8_t ht;                         /* (0.31) the cloud's hold: the track + 1 REC held while ANSWER was ARP on it (0
-                                         * none): ARP plays its held notes, whatever track is picked */
+    uint8_t lko[DAB_NTRK];              /* (0.38) the cloud's locks, newest first: a track + 1 each (0: none from there).
+                                         * ARP plays the newest one still holding, whatever track is picked (0.31: one) */
+    uint8_t lkept;                      /* (0.38) the locks PLAY's stop silenced, a bit a track: kept for its return */
     uint32_t anext[DAB_NANS];           /* ARP: each voice's next point (the rhythm's clock, BEAT a beat), its place */
     int8_t aidx[DAB_NANS];
     uint8_t arun, arunRun, anpb;        /* (stepping; the clock and ARP RATE it found its points on) */
@@ -1983,25 +1984,81 @@ static void an_key(int note, int vel)   /* a key of the core's, his (its keys, M
             }
     }
 }
-static int an_hold_trk(void)            /* (0.31, the owner's 12-02: "when I select a different track while the notes are
-                                         * freezing ... it stops") the cloud's hold: the track REC held while ANSWER was
-                                         * ARP on it, while it holds a note (each note let go by its lit key, or REC
-                                         * there: none, the picked track's again); -1 none */
+static int an_holds(int t)              /* (0.38) track t holds notes by REC (its frozen notes, its REC-held arpeggio's) */
 {
-    int h = AN.ht - 1;
-    if (h < 0 || h >= DAB_NTRK || !(heldK[h][0] | heldK[h][1] | heldK[h][2] | heldK[h][3])) {
-        AN.ht = 0;
-        return -1;
-    }
-    return h;
+    return t >= 0 && t < DAB_NTRK && (heldK[t][0] | heldK[t][1] | heldK[t][2] | heldK[t][3]) != 0;
 }
-static void an_freeze(int t, int on)    /* (0.31) REC on track t (after it): held on the core while ANSWER is ARP, the
-                                         * cloud's hold (a newer one in its place: the one frozen last); let go: none */
+static void an_unlock(int t)            /* (0.38) track t no longer one of the cloud's locks */
 {
-    if (on && t == AN.core && AN.on == DAB_ANS_ARP && (heldK[t][0] | heldK[t][1] | heldK[t][2] | heldK[t][3]))
-        AN.ht = (uint8_t)(t + 1);
-    else if (!on && AN.ht == t + 1)
-        AN.ht = 0;
+    int i, j;
+    for (i = j = 0; i < DAB_NTRK; i++)
+        if (AN.lko[i] && AN.lko[i] != t + 1)
+            AN.lko[j++] = AN.lko[i];
+    while (j < DAB_NTRK)
+        AN.lko[j++] = 0;
+    AN.lkept &= (uint8_t)~(1u << (t & 7));
+}
+static void an_lock(int t)              /* (0.38) track t the cloud's newest lock */
+{
+    int i;
+    an_unlock(t);
+    for (i = DAB_NTRK - 1; i > 0; i--)
+        AN.lko[i] = AN.lko[i - 1];
+    AN.lko[0] = (uint8_t)(t + 1);
+}
+static int an_locked(int t)             /* (0.38) track t one of the cloud's locks */
+{
+    int i;
+    for (i = 0; i < DAB_NTRK && AN.lko[i]; i++)
+        if (AN.lko[i] == t + 1) return 1;
+    return 0;
+}
+static int an_hold_trk(void)            /* (0.31, the owner's 12-02: "when I select a different track while the notes are
+                                         * freezing ... it stops"; 0.38, his 12-03: "if I lock the answer with a specific
+                                         * instrument it should stay with it, and if I change instrument it keeps playing
+                                         * with that unless I go back and stop it from that instrument") the cloud's hold:
+                                         * the newest of its locks still holding a note. A lock whose notes all went (each
+                                         * let go by its lit key) is no longer one, unless PLAY's stop keeps it for its
+                                         * return; none left: -1 (the picked track's, as ever) */
+{
+    int i, j, n, t;
+    for (n = 0; n < DAB_NTRK && AN.lko[n]; n++)
+        ;
+    for (i = j = 0; i < n; i++) {
+        t = AN.lko[i] - 1;
+        if (an_holds(t) || (AN.lkept >> t & 1u))
+            AN.lko[j++] = AN.lko[i];
+    }
+    while (j < n)
+        AN.lko[j++] = 0;
+    for (i = 0; i < DAB_NTRK && AN.lko[i]; i++)
+        if (an_holds(AN.lko[i] - 1))
+            return AN.lko[i] - 1;
+    return -1;
+}
+static void an_freeze(int t, int how)   /* (0.31) REC on track t (after it), held on the core while ANSWER is ARP: the
+                                         * cloud's lock (the newest: it leads; let go, the one before it leads again,
+                                         * 0.38). how: 0 let go (none on it), 1 frozen by REC, (0.38) 2 let go by PLAY's
+                                         * stop (a lock kept for its return), 3 frozen again by PLAY's return or after a
+                                         * power-on (a lock as it was: in its place; none at all and it the core while
+                                         * ANSWER is ARP: one, as REC) */
+{
+    if (t < 0 || t >= DAB_NTRK) return;
+    if (how == 0) {
+        an_unlock(t);
+        return;
+    }
+    if (how == 2) {
+        if (an_locked(t)) AN.lkept |= (uint8_t)(1u << t);
+        return;
+    }
+    AN.lkept &= (uint8_t)~(1u << t);
+    if (!an_holds(t) || (how == 3 && AN.lko[0]))   /* (PLAY's return: a lock back in its place; another track back
+                                         * picked takes over none, as RAGA MEOW 0.45's: a lock forms there only with
+                                         * none at all, after a power-on or a jam loaded) */
+        return;
+    if (t == AN.core && AN.on == DAB_ANS_ARP)
+        an_lock(t);
 }
 static int an_arpset(int t, uint32_t *m);   /* (0.33) track t's arpeggio's set while it runs, into m (a bit a note; 0:
                                          * only counted): its notes, 0 none */
@@ -4376,9 +4433,10 @@ static void take(const msg_t *m)
         if (m->a) hold_press(); else { hold_release(); st.hold_ver++; }
         break;
     case M_HOLDOFF: hold_off(m->a, m->b); break;
-    case M_FREEZE: freeze(m->a, m->b); an_freeze(m->a, m->b); break;   /* (0.31: the cloud's hold) */
+    case M_FREEZE: freeze(m->a, m->b & 1); an_freeze(m->a, m->b); break;   /* (0.31: the cloud's hold; 0.38: b 2 and
+                                         * 3, PLAY's stop and return, its lock kept) */
     case M_LOOPOFF: loop_off(m->a, m->b); break;
-    case M_TCLEAR: track_clear(m->a); break;
+    case M_TCLEAR: track_clear(m->a); if (m->a >= 0 && m->a < DAB_NTRK) an_unlock(m->a); break;   /* (0.38: no lock) */
     case M_CHO: if (m->a >= 0 && m->a < DAB_NTRK) choT[m->a] = clampf(m->f, 0.0f, 1.0f); break;   /* (the mix glides
                                          * there) */
     case M_FXOFF:                       /* the MIXER's FX: the tracks' sends and CHORUS to none (the mix glides there),
@@ -4412,6 +4470,10 @@ static void take(const msg_t *m)
         int core = m->a & 7, mode = m->a >> 4 & 3, npb = m->a >> 8 & 15;
         if (core != AN.core) {          /* (another core: the keys held on the last one are not his here; 0.31: the
                                          * cloud's hold plays on as it was) */
+            if (AN.on == DAB_ANS_ARP && an_hold_trk() < 0 && an_holds(AN.core & 7))
+                an_lock(AN.core & 7);   /* (0.38, his 12-03 "I have put the answer on with track 3 and when changing
+                                         * track the answer stops": ARP playing what REC holds on the track he leaves,
+                                         * whichever came first, REC or ARP: it stays with it, a lock) */
             AN.core = (uint8_t)core;
             AN.nk = 0;
             if (an_hold_trk() < 0) AN.arun = 0;
@@ -4462,6 +4524,8 @@ static void take(const msg_t *m)
     default:                                                /* panic */
         for (i = 0; i < NV; i++) vo[i].used = 0;
         an_reset();                                         /* (0.28: ANSWER: nothing waits, no key held) */
+        for (i = 0; i < DAB_NTRK; i++) AN.lko[i] = 0;      /* (0.38: no lock) */
+        AN.lkept = 0;
         for (i = 0; i < 128; i++) lowerHeld[i] = 0;
         for (i = 0; i < DAB_NTRK; i++) for (k = 0; k < DAB_LOOP_N / 8; k++) kt[i].snd[k] = 0;
         drnV[0] = drnV[1] = -1;
@@ -6016,6 +6080,7 @@ void dabke_lock(int place, uint32_t lock, float unit) { post(M_LOCK, (int16_t)(l
 void dabke_lock_clear(int track, int take) { post(M_LKCLEAR, track, take, 0, 0, 0); }
 void dabke_mute(int mask) { post(M_MUTE, mask & 255, 0, 0, 0, 0); }
 void dabke_freeze(int track, int on) { post(M_FREEZE, track, on ? 1 : 0, 0, 0, 0); }
+void dabke_freeze_kept(int track, int back) { post(M_FREEZE, track, back ? 3 : 2, 0, 0, 0); }   /* (0.38) */
 void dabke_loop_off(int track, int off) { post(M_LOOPOFF, track, off ? 1 : 0, 0, 0, 0); }
 void dabke_track_clear(int track) { post(M_TCLEAR, track, 0, 0, 0, 0); }
 void dabke_fx_off(int mask) { post(M_FXOFF, mask & 255, 0, 0, 0, 0); }

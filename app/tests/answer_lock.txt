@@ -1,0 +1,314 @@
+# (0.38, the owner's 12-03 on DABKE 0.37: "I have put the answer on with track 3 and when changing track the answer
+# stops unless I go back to track 3"; "if I lock the answer with a specific instrument it should stay with it, and if I
+# change instrument it keeps playing with that unless I go back and stop it from that instrument") The cloud's lock
+# (dabke.c an_hold_trk, an_freeze, an_lock; fm1-organ/docs/answer-lock-1203.md, one rule for DABKE, RAGA MEOW and
+# COMBO): a track whose REC hold ARP plays. It forms at REC on the picked track while ANSWER is ARP (0.31), and when he
+# picks another track while ARP plays the REC hold of the one he leaves, whichever came first, REC or ARP (up to 0.37:
+# none, the answer stopped). It stays whatever track is picked, through ANSWER ON and back to ARP, through PLAY's stop
+# and return (up to 0.37: back without it). Two: the newest leads; it let go, the one before it again (up to 0.37: the
+# picked track's). It ends when he lets it go on its own track (REC, or each lit key). Not locked: the picked track's,
+# as ever (app/tests/answer_follow.txt: a latched arpeggio alone is no lock). From the repository's root:
+#   app/build/host/dabke_host app/tests/answer_lock.txt OUTDIR
+wait 900
+reverb0
+listen
+loadpct fm1
+# the tempo at 90 (ALGO), the lead's ornaments off, the drone off (as app/tests/answer.txt)
+turn ALGO -25
+wait 60
+expect tempo 90
+tap LFO
+wait 30
+turn K4 -20
+wait 30
+tap LFO
+tap LFO
+wait 30
+turn K1 -5
+wait 30
+tap HOME
+wait 30
+# ANSWER ARP (the EDIT page's ANSWER row), VOICE 1 the QANUN, 2 and 3 OFF
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+turn K1 2
+wait 50
+said ANSWER ARP
+tap EDIT
+tap EDIT
+wait 50
+expect row 5
+turn K2 -30 10
+turn K3 -30 10
+wait 50
+expect c_av1 10
+expect c_av2 255
+expect c_av3 255
+tap HOME
+wait 50
+# ---- 1. ARP first, REC on track 3 (LEFT HAND STRINGS), track 1 picked: track 3's notes; a key on track 1 changes
+# nothing
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect track 3
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 200
+expect an_held 3
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+expect an_held 3
+an_mark
+wait 1500
+expect an1_n >2
+key 19 down 90
+wait 300
+expect an_held 3
+key 19 up
+wait 100
+# ---- 5. let go on its own track (REC there): none; track 1 picked and played: its keys, as ever
+press SEL
+tapkey w2
+release SEL
+wait 60
+tap REC
+wait 100
+expect an_held 0
+press SEL
+tapkey w0
+release SEL
+wait 60
+key 12 down 90
+key 16 down 90
+wait 200
+expect an_held 2
+key 12 up
+key 16 up
+wait 100
+expect an_held 0
+# ---- 2. (his) REC on track 3 while ANSWER is ON, ARP after: ARP plays track 3's hold (picked); track 1 picked: it
+# stays (up to 0.37: none, the answer stopped)
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+turn K1 -1
+wait 50
+said ANSWER ON
+tap HOME
+wait 50
+press SEL
+tapkey w2
+release SEL
+wait 60
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 200
+tap EDIT
+wait 50
+expect row 3
+turn K1 1
+wait 50
+said ANSWER ARP
+tap HOME
+wait 50
+expect track 3
+expect an_held 3
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+expect an_held 3
+an_mark
+wait 1500
+expect an1_n >2
+# ---- 8. ANSWER ON and back to ARP, track 1 picked: the lock still leads
+tap EDIT
+wait 50
+expect row 3
+turn K1 -1
+wait 50
+said ANSWER ON
+tap HOME
+wait 50
+tap EDIT
+wait 50
+expect row 3
+turn K1 1
+wait 50
+said ANSWER ARP
+tap HOME
+wait 50
+expect track 1
+expect an_held 3
+an_mark
+wait 1500
+expect an1_n >2
+# ---- 3. PLAY's stop: all silent; PLAY's return: track 3's notes back, the lock with them, track 1 still picked (up
+# to 0.37: back without it)
+tap PLAY
+wait 300
+said ALL STOPPED
+expect an_held 0
+tap PLAY
+wait 300
+said ALL BACK
+expect track 1
+expect an_held 3
+an_mark
+wait 1500
+expect an1_n >2
+# ---- 4. a second lock: track 2 (DRONE MIJWIZ) frozen while ARP: the newest leads; let go there: track 3's again (up
+# to 0.37: none, the picked track's); track 1 picked: track 3's
+press SEL
+tapkey w1
+release SEL
+wait 60
+expect track 2
+key 14 down 90
+key 19 down 90
+wait 300
+tap REC
+wait 60
+key 14 up
+key 19 up
+wait 200
+expect an_held 2
+tap REC
+wait 100
+expect an_held 3
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect an_held 3
+an_mark
+wait 1500
+expect an1_n >2
+# ---- 6. each lit key of track 3 pressed again on track 3: its notes go one by one; the last: no lock; track 1
+# picked: its own (nothing)
+press SEL
+tapkey w2
+release SEL
+wait 60
+key 9 down 90
+wait 50
+key 9 up
+wait 50
+expect an_held 2
+key 12 down 90
+wait 50
+key 12 up
+wait 50
+expect an_held 1
+key 16 down 90
+wait 50
+key 16 up
+wait 50
+expect an_held 0
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect an_held 0
+an_mark
+wait 1000
+expect an_all 0
+# ---- 9. PLAY's return takes over no lock (as RAGA MEOW 0.45's): a lock on track 1; track 3 frozen while ANSWER is
+# ON (no lock), ARP again, track 3 picked: track 1's leads; PLAY's stop and return with track 3 picked: track 1's
+# still (a track back picked locks only with no lock at all, after a power-on); let go on 1: track 3's, picked
+press SEL
+tapkey w0
+release SEL
+wait 60
+key 9 down 90
+key 12 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+wait 200
+expect an_held 2
+tap EDIT
+wait 50
+expect row 3
+turn K1 -1
+wait 50
+said ANSWER ON
+tap HOME
+wait 50
+press SEL
+tapkey w2
+release SEL
+wait 60
+key 14 down 90
+key 16 down 90
+key 19 down 90
+wait 300
+tap REC
+wait 60
+key 14 up
+key 16 up
+key 19 up
+wait 200
+tap EDIT
+wait 50
+expect row 3
+turn K1 1
+wait 50
+said ANSWER ARP
+tap HOME
+wait 50
+expect track 3
+expect an_held 2
+tap PLAY
+wait 300
+said ALL STOPPED
+tap PLAY
+wait 300
+said ALL BACK
+expect track 3
+expect an_held 2
+press SEL
+tapkey w0
+release SEL
+wait 60
+tap REC
+wait 100
+expect an_held 0
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect an_held 3
+tap REC
+wait 100
+expect an_held 0

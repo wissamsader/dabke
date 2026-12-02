@@ -2669,7 +2669,7 @@ static void frozen_back(int t)           /* a frozen track PLAY stopped (or kept
         int v = set.x.frz_note[t][i];
         dabke_key((v & 0x80 ? DAB_NTRK : t) | DAB_KEY_TRY, v & 0x7F, 100);
     }
-    dabke_freeze(t, 1);
+    dabke_freeze_kept(t, 1);                 /* (0.38: the cloud's lock on it, if one, back with it) */
     for (i = 0; i < n; i++) {
         int v = set.x.frz_note[t][i];
         dabke_key((v & 0x80 ? DAB_NTRK : t) | DAB_KEY_TRY, v & 0x7F, 0);
@@ -2714,7 +2714,7 @@ static void play_press(void)
                 ui.kept_frozen |= (uint8_t)(1u << t);
                 set.x.frz_n[t] = s->fz_n[t] > 4 ? 4 : s->fz_n[t];
                 memcpy(set.x.frz_note[t], s->fz_note[t], 4);
-                dabke_freeze(t, 0);
+                dabke_freeze_kept(t, 0);     /* (0.38: the cloud's lock on it kept for the return) */
             }
         if (set.x.frz != ui.kept_frozen) {   /* (the frozen tracks kept for a power-off: saved when quiet) */
             set.x.frz = ui.kept_frozen;
@@ -5404,7 +5404,7 @@ static void recarm_hold(void)            /* (every frame) a REC ARM held a secon
         ui.ra_done |= (uint8_t)(1u << i);
         if (ui.ra_frz[i] == 2) {             /* (PLAY's stop had it kept: kept again, silent, as it was) */
             if (trk_frozen(t))
-                dabke_freeze(t, 0);
+                dabke_freeze_kept(t, 0);     /* (0.38: the cloud's lock on it, if one, kept too) */
             ui.kept_frozen |= (uint8_t)(1u << t);
             if (!(set.x.frz >> t & 1u)) {
                 set.x.frz |= (uint8_t)(1u << t);

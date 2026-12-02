@@ -252,6 +252,8 @@ void dabke_freeze(int track, int on);   /* REC: the track frozen: the notes of i
                                          * one-note sound's key moved the held note there, a POLY sound's was held too);
                                          * its arpeggio on, a plain note, not into its set; the key of a held note again
                                          * lets that note go (the last one: the track no longer frozen) */
+void dabke_freeze_kept(int track, int back);   /* (0.38) PLAY's stop (back 0: its notes let go, silent) and return (back 1:
+                                          * frozen again): as dabke_freeze, the cloud's lock on it kept for the return */
 void dabke_loop_off(int track, int off);   /* SEQ: the track's loop (a drum sound: its own steps) stopped, kept (off 1);
                                          * playing again (0), from the next bar */
 void dabke_track_clear(int track);      /* SEQ held: the track's loop gone, every take (a drum sound: its own steps, the
