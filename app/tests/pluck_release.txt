@@ -1,0 +1,57 @@
+# Plucked string quick release: releasing a key quickly lets the last pluck finish instead of damping it early.
+#   app/build/host/dabke_host app/tests/pluck_release.txt OUTDIR
+wait 900
+listen
+turn SELECT 12
+wait 30
+said TRACK 1: BUZUQ
+expect sndn0 12
+
+# Turn delay and reverb off so we measure the string itself
+tap FX
+wait 30
+turn K3 -50
+turn K4 -50
+wait 30
+expect par22 0
+tap HOME
+wait 30
+
+# 1. Quick tap (40 ms): string rings out past 300 ms
+key 12 down
+wait 40
+key 12 up
+wait 300
+expect voices0 0
+expect voices_all 1
+peakreset
+wait 200
+expect peak_db_min -35
+wait 1500
+expect voices_all 0
+peakreset
+wait 200
+expect peak_db_max -45
+
+# 2. Held note (400 ms) then release: string damps quickly on release
+key 12 down
+wait 400
+key 12 up
+wait 350
+expect voices0 0
+expect voices_all 0
+
+# 3. Tremolo picking: hold 500 ms then release, last pluck finishes ringing
+turn SELECT 1
+wait 30
+said TRACK 1: BUZUQ TREMOLO
+expect sndn0 13
+key 12 down
+wait 500
+key 12 up
+wait 300
+expect voices0 0
+expect voices_all 1
+peakreset
+wait 200
+expect peak_db_min -38

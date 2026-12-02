@@ -269,7 +269,7 @@ typedef struct {
     float vamt, age, shake, oph, base;  /* vibrato's share, seconds since on, shake's start, its phase, the pitch */
     int32_t otime, kexc, kpick;
     uint32_t ph1, ph2, vage;
-    float s1, s2, s3, s4, kprev, kexl, kloss, klen, kexa;
+    float s1, s2, s3, s4, kprev, kexl, kloss, klen, kexa, kage;
     uint32_t kw;
 } voice_t;
 static voice_t vo[NV];
@@ -958,6 +958,7 @@ static void ks_pluck(voice_t *v, float amp)          /* a string struck: a perio
 {
     v->kexc = (int32_t)v->klen + 2;
     v->kexa = amp;
+    v->kage = 0.0f;
 }
 static void orn_start(voice_t *v)       /* (its track's own sound's ornament) */
 {
@@ -1012,7 +1013,7 @@ static void voice_init(voice_t *v, int slot, int m, int tr, int note, int vel, i
     v->tr = (uint8_t)tr; v->fam = tfam[tr];
     v->model = t->model; v->vel = vel_gain(vel); v->g = 0.0f; v->pp = 1.0f; v->vage = ++vo_age;
     v->gl = 0.0f; v->oo = 0.0f; v->ot = 0.0f; v->okk = 0.6f; v->orn = ORN_OFF; v->shake = -1.0f;
-    v->vamt = 0.0f; v->age = 0.0f; v->kexc = 0; v->kpick = 0; v->pick = 0;
+    v->vamt = 0.0f; v->age = 0.0f; v->kexc = 0; v->kpick = 0; v->pick = 0; v->kage = 0.0f;
     v->s1 = v->s2 = v->s3 = v->s4 = 0.0f; v->kprev = 0.0f; v->kexl = 0.0f; v->kw = 0;
     v->ph1 = seed; v->ph2 = seed * 2654435761u;
     v->base = key_pitch(note) + (float)oct + (v->fam == SF_LEAD ? KT[tr].tune : K.tune);   /* (a lead sound: its own) */
@@ -3052,7 +3053,10 @@ static int render_voice(voice_t *v, int n, float vibS)
         if (v->gate) { g1 = g0 + (1.0f - g0) * K.bassAtk; v->pp = 0.45f + (v->pp - 0.45f) * K.bassDecN; }
         else g1 = g0 * K.bassRelN;
     } else if (plucked) {
-        float rs = v->gate ? t->rings : (t->rings < 0.25f ? t->rings : 0.25f);
+        float rs;
+        if (!v->gate && !v->pick) v->pick = v->kage < 0.25f ? 1 : 2;
+        v->kage += sec;
+        rs = (v->gate || v->pick == 1) ? t->rings : (t->rings < 0.25f ? t->rings : 0.25f);
         g1 = g0 * fm_expf(-6.9f * sec / rs);
         v->kloss = fm_expf(-6.9f / (rs * f));
         if (v->gate && lead && tpar[v->tr][S_PICKING] != 0.0f && v->m == R_KEY) {   /* tremolo picking: struck again
