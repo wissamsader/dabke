@@ -325,6 +325,7 @@ typedef struct {
     float drive, driveN;            /* the buzz: gain into the clip, gain after it */
     float noise, detA, detB, pw, gain;   /* breath, the two oscillators' ratios (apart around the note), a pulse's width, loudness */
     float atkN, relN;               /* the envelope, a block at a time */
+    float atkW;                     /* (0.34) how far ATTACK fades a plucked string in: 0 up to 30 ms, 1 from 100 ms */
     float rings, bright, fenv;      /* a string's ring (s), its pick's brightness (0..1); brass: the filter's opening */
 } tone_t;
 static tone_t TT[DAB_NTRK];             /* each track's note sound, worked out (a drum sound: unused) */
@@ -344,6 +345,7 @@ typedef struct {
     int8_t oct;                         /* the octave layer: -12, 0, +12 */
     uint8_t orn, ostep, slot, pick;
     float vel, g, pp;                   /* the velocity's gain, the envelope, bass pluck / brass filter */
+    float ag;                           /* (0.34) a plucked note's fade in by ATTACK, 0 at its pluck, 1 once up */
     float gl, oo, ot, okk, up, down;    /* glide offset, the ornament's offset and target and pace, neighbours */
     float vamt, age, shake, oph, base;  /* vibrato's share, seconds since on, shake's start, its phase, the pitch */
     int32_t otime, kexc, kpick;
@@ -936,6 +938,9 @@ static void make_tone(tone_t *t, int model, float tone, float buzz, float det, f
     t->lpF = svf_f(fc);
     if (t->lpF > t->lpTop) t->lpF = t->lpTop;
     t->atkN = 1.0f - kexpN((atk < 0.001f ? 0.001f : atk) * 0.33f);   /* (most of the way there in the attack's time) */
+    t->atkW = MD_PLUCKED(t->model) ? clampf((atk - 0.03f) * (1.0f / 0.07f), 0.0f, 1.0f) : 0.0f;   /* (0.34, the owner's
+                                         * 12-02 "fix the attack on all instruments": up to 0.33 a plucked string's
+                                         * ATTACK did nothing, its pluck whole at once) */
     t->relN = kexpN((rel < 0.01f ? 0.01f : rel) * 0.145f);            /* (60 dB down in the release's time) */
 }
 static float clip_rms(float dr)          /* clip3's output, RMS, for a sine of 0.8 driven by dr (BUZZ's level, below) */
@@ -1455,6 +1460,7 @@ static void voice_init(voice_t *v, int slot, int m, int tr, int note, int vel, i
         v->klen = L < 2.0f ? 2.0f : L;
         for (i = 0; i < KSN; i++) ksbuf[slot][i] = 0.0f;
         v->g = 1.0f;
+        v->ag = 0.0f;                   /* (0.34: its own voice, a fade in from nothing; the note before rings on its own) */
         ks_pluck(v, v->vel);
     }
     if (v->fam == SF_LEAD && (m == R_KEY || m == R_LOOP) && !ornOff) orn_start(v);
@@ -4452,6 +4458,17 @@ static C1_CODE int render_voice(voice_t *v, int n, float vibS, int core)
     v->g = g1;
     live = g0 > 0.0003f || g1 > 0.0003f;
     if (!live) return v->gate;      /* (a string rung out while its key is held: kept, not worked) */
+    float pa0 = 1.0f, pda = 0.0f;       /* (0.34) a plucked string's fade in by ATTACK, across the block */
+    if (plucked && !bassv && t->atkW > 0.0f) {   /* (0.34, the owner's 12-02 "fix the attack on all instruments") ATTACK
+                                         * on a plucked string: its sound fades in, rising while its key is down, held
+                                         * when let go (its ring and release as ever); up to 0.33 nothing (its string's
+                                         * sound never went through the envelope) */
+        float w = t->atkW;
+        pa0 = 1.0f - w + w * v->ag;
+        if (v->gate)
+            v->ag += (1.0f - v->ag) * t->atkN;
+        pda = (1.0f - w + w * v->ag - pa0) * inN;
+    }
     a0 = g0 * v->vel * t->gain; da = (g1 - g0) * v->vel * t->gain * inN;
     if (bassv) { a0 = g0 * pp0 * v->vel * t->gain; da = (g1 * v->pp - g0 * pp0) * v->vel * t->gain * inN; }
     if (leant && par[P_PRESS] == 4.0f) lpF = clampf(lpF * (1.0f + pressS * 1.5f), 0.0f, t->lpTop);
@@ -4496,7 +4513,8 @@ static C1_CODE int render_voice(voice_t *v, int n, float vibS, int core)
             s1 += bpF * s2; s3 = y - s1 - bq * s2; s2 += bpF * s3 + DN;
             x = y + s2 * bm;
             x = clip3(x * dr) * dn;
-            vt[i] = x * amp;
+            vt[i] = x * amp * pa0;
+            pa0 += pda;
         }
         v->kw = w;
     } else {
