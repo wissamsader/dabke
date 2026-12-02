@@ -85,7 +85,7 @@ expect row 3
 said EDIT: ANSWER
 where
 wait 50
-said ANSWER: ANSWER OFF, ANSWER ARP RATE 8THS, CHANCE 100 %, REVERSES OFF.
+said ANSWER: ANSWER OFF, ANSWER ARP RATE 8THS, CHANCE 100 %, ANSWER ATTACK 5 MS.
 turn K1 1
 wait 50
 said ANSWER ON
@@ -332,36 +332,34 @@ wait 100
 expect frozen 0
 expect an_held 0
 wait 2000
-# ---- REVERSES 40 %: each answer's reversed echo a quarter of a beat after it, on the other side, rising to its end
+# ---- (0.35) the answer's ATTACK (K4, where REVERSES was: the owner's 12-02 "remove the reverses and put attack there
+# instead"): 5 MS as it starts (its start as ever); up, each answer fades in (voice 1, the QANUN, plucked); no echoes
 turn K1 -1
 wait 50
 said ANSWER ON
-turn K4 20
+turn K4 50
 wait 50
-said REVERSES 40 %
-expect c_arev 40
+said ANSWER ATTACK 2.0 S
+expect c_arev 100
 an_mark
 key 9 down 100
-wait 200
-expect an1_g >150
 wait 250
-expect an_echoes >0
-expect an1_eside 100
-expect an1_eg >0
-expect an1_eg <40
-wait 280
-expect an1_eg >60
+expect an1_amp >-1
+expect an1_amp <200
+wait 650
 key 9 up
 wait 300
-expect an_echoes >1
+expect an_echoes 0
 expect an_outside 0
 wait 3000
-turn K4 -20
+turn K4 -50
 wait 50
-said REVERSES OFF
+said ANSWER ATTACK 5 MS
 an_mark
 key 9 down 100
-wait 900
+wait 250
+expect an1_amp >900
+wait 650
 key 9 up
 expect an_echoes 0
 wait 3000

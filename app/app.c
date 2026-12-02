@@ -3366,7 +3366,7 @@ static const uint8_t A_START[A_N] = {DAB_ANS_OFF, 1, 100, 0, 30, 70, MD_QANUN, M
                                           * press the key"; 30 up to 0.29) */
 static const uint8_t A_TOP[A_N] = {DAB_ANS_ARP, 5, 100, 100, 100, 100, 255, 255, 255, 3};
 static const char *const N_ANSWER[3] = {"OFF", "ON", "ARP"};
-static const char *const A_WORD[A_N] = {"ANSWER", "ANSWER ARP RATE", "CHANCE", "REVERSES", "REVERB AMT", "CLOUD", "VOICE 1",
+static const char *const A_WORD[A_N] = {"ANSWER", "ANSWER ARP RATE", "CHANCE", "ANSWER ATTACK", "REVERB AMT", "CLOUD", "VOICE 1",
                                         "VOICE 2", "VOICE 3", "DELAY"};
 static const uint8_t A_AT[A_N] = {1, 1, 2, 3, 4, 5, 0, 6, 7, 4};   /* (each one's byte in rsv; 0.32: DELAY in the top bits of
                                           * rsv[4] and rsv[5], REVERB AMT's and CLOUD's, 0 in every record before: TOGETHER) */
@@ -3538,12 +3538,20 @@ static void an_value_words(int k, int v, char *b)   /* "ON", "8THS", "30 %", "OF
         text_cat(b, W[v & 3]);
         return;
     }
-    case A_REV:
-        if (!v) {
-            text_cat(b, "OFF");
-            return;
+    case A_REV: {                        /* (0.35) the answer's ATTACK: "5 MS" (its start as ever) .. "2.0 S" */
+        int ms = (int)(5.0f * fm_exp2f(8.64386f * (float)v * 0.01f) + 0.5f);
+        if (ms < 1000) {
+            int_text(ms, b);
+            text_cat(b, " MS");
+        } else {
+            int_text(ms / 1000, b);
+            text_cat(b, ".");
+            int_text(ms / 100 % 10, n);
+            text_cat(b, n);
+            text_cat(b, " S");
         }
-        /* fall through */
+        return;
+    }
     case A_CHANCE:
     case A_AMT:
         int_text(v, n);
@@ -9560,7 +9568,7 @@ int app_expect(const char *what, int *got)
                : !strcmp(w, "pan") ? dabke_host_answer(v, 4) : !strcmp(w, "g") ? dabke_host_answer(v, 5)
                : !strcmp(w, "eg") ? dabke_host_answer(v, 6) : !strcmp(w, "eside") ? dabke_host_answer(v, 7)
                : !strcmp(w, "ph8") ? dabke_host_answer(v, 8)
-               : !strcmp(w, "his") ? dabke_host_answer(v, 9) : -12345;
+               : !strcmp(w, "his") ? dabke_host_answer(v, 9) : !strcmp(w, "amp") ? dabke_host_answer(v, 10) : -12345;
     } else if (!strncmp(what, "an_", 3)) {   /* (0.28) an_echoes, an_outside (notes outside the maqam), an_adrop (answers
                                               * not played), an_eover (echoes on a voice sounding), an_hisfirst (his notes
                                               * let go with one of the cloud's sounding), an_drop (its notes not played or

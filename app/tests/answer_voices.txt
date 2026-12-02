@@ -68,7 +68,7 @@ expect an3_key 62
 expect an_varied 0
 expect an_adrop 0
 wait 2000
-# REVERSES 40 %: voice 1's echo and voice 3's; none of voice 2's
+# (0.35) the answer's ATTACK at 40: voices 1 and 3 answer, softly started; no echoes (REVERSES' place)
 tap EDIT
 wait 50
 expect row 0
@@ -79,7 +79,7 @@ wait 50
 expect row 3
 turn K4 20
 wait 50
-said REVERSES 40 %
+said ANSWER ATTACK 55 MS
 an_mark
 key 9 down 100
 wait 900
@@ -88,11 +88,11 @@ wait 1000
 expect an1_n 1
 expect an2_n 0
 expect an3_n 1
-expect an_echoes 2
+expect an_echoes 0
 expect an_varied 0
 turn K4 -20
 wait 50
-said REVERSES OFF
+said ANSWER ATTACK 5 MS
 wait 2000
 # ARP: voices 1 and 3 on the keys he holds, no other; voice 2 silent
 turn K1 1

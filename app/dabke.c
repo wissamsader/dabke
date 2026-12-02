@@ -1627,6 +1627,13 @@ static void an_tone(int i)              /* answer voice i's sound for answering 
         atk = clampf(d[5], 0.001f, 0.06f);
         rel = MD_PLUCKED(m) ? clampf(d[6], 0.05f, 4.0f) : clampf(d[6], 0.25f, 1.5f);
     }
+    if (AN.rev > 0.0f) {                /* (0.35, the owner's 12-02 "remove the reverses and put attack there instead ...
+                                         * it starts always like today and if I want to add attack then I increase": the
+                                         * answer's own ATTACK, where REVERSES was: 0 its start as ever, up to 2 s; a
+                                         * plucked answer fades in, as a track's (atkW)) */
+        float a = 0.005f * fm_exp2f(8.64386f * AN.rev);
+        if (a > atk) atk = a;
+    }
     make_tone(&TA[j], m, d[0], buzz, d[2], d[3], d[4], atk, rel);
     if (!AN.plain[j]) buzz_heard(&TA[j], m, d[0], buzz);   /* (its BUZZ as a track's sound has it) */
     make_tone(&TA[j + DAB_NANS], m, d[0], buzz, d[2], d[3], d[4], 0.005f, MD_PLUCKED(m) ? 8.0f : 0.04f);
@@ -1727,6 +1734,7 @@ static void an_again(int ci, int note, int vel)   /* the new note on its voice's
         for (i = 0; i < KSN; i++) ksbuf[v->slot][i] *= 0.25f;
         v->vel = vel_gain(vel);
         v->g = 1.0f;
+        if (TA[cn[ci].vi % DAB_NANS].atkW > 0.0f) v->ag = 0.0f;   /* (0.35: the answer's ATTACK, each note again) */
         ks_pluck(v, v->vel);
     } else
         v->vel += (vel_gain(vel) - v->vel) * 0.5f;
@@ -1753,6 +1761,7 @@ static void an_start(int slot, int ci, int note, int vel)   /* cloud note ci on 
         v->klen = L < 2.0f ? 2.0f : L;
         for (i = 0; i < KSN; i++) ksbuf[v->slot][i] = 0.0f;
         v->g = 1.0f;
+        v->ag = 0.0f;                   /* (0.35: the answer's ATTACK fades it in) */
         ks_pluck(v, v->vel);
     }
 }
@@ -1815,7 +1824,8 @@ static int an_play(int vi, int note, int vel, int rev, uint32_t len, int last)  
     if (!scale_has(note)) AN.outside++;
     AN.varied += note != an_his;
 #endif
-    if (!rev && AN.rev > 0.0f && AN.nq < AQN) {   /* (its reversed echo, a quarter of a beat on) */
+    if (!rev && 0 && AN.nq < AQN) {     /* (its reversed echo, a quarter of a beat on: 0.35, none, REVERSES' place is
+                                         * the answer's ATTACK) */
         AN.q[AN.nq].at = AN.clk + (uint32_t)(0.25f * an_beat());
         AN.q[AN.nq].note = (uint8_t)note;
         AN.q[AN.nq].vel = (uint8_t)vel;
@@ -4305,7 +4315,13 @@ static void take(const msg_t *m)
         AN.on = (uint8_t)(mode > DAB_ANS_ARP ? DAB_ANS_OFF : mode);
         AN.npb = (uint8_t)(npb == 1 || npb == 2 || npb == 3 || npb == 4 || npb == 6 || npb == 8 ? npb : 2);
         AN.chance = clampf((float)(m->b & 127) * 0.01f, 0.0f, 1.0f);
-        AN.rev = clampf((float)(m->b >> 7 & 127) * 0.01f, 0.0f, 1.0f);
+        {
+            float r = clampf((float)(m->b >> 7 & 127) * 0.01f, 0.0f, 1.0f);   /* (0.35: the answer's ATTACK) */
+            if (r != AN.rev) {
+                AN.rev = r;
+                an_tone(0); an_tone(1); an_tone(2);
+            }
+        }
         AN.amt = m->f == m->f ? clampf(m->f, 0.0f, 1.0f) : 0.3f;
         AN.cloud = m->g == m->g ? clampf(m->g, 0.0f, 1.0f) : 0.7f;
         break;
@@ -5748,6 +5764,19 @@ int dabke_host_answer(int i, int what)  /* (0.28) ANSWER's, for the tests: voice
         if (best < 0) return what == 7 ? 0 : -1;
         if (what == 7) return cn[best].gl1 > cn[best].gr1 ? -100 : cn[best].gr1 > cn[best].gl1 ? 100 : 0;
         return (int)(fm_sqrtf((cn[best].gl1 * cn[best].gl1 + cn[best].gr1 * cn[best].gr1) * 0.5f) * 1000.0f + 0.5f);
+    case 10:                            /* (0.35) its newest answer sounding: its level as its ATTACK has it now (the
+                                         * envelope; a plucked one's fade in), x 1000; -1 none */
+        for (k = 0; k < AN_MAX; k++)
+            if (cn[k].live && cn[k].vi == i && !cn[k].rv && vo[cn[k].slot].used && !vo[cn[k].slot].die && vo[cn[k].slot].gate &&
+                (best < 0 || (int32_t)(cn[k].at - cn[best].at) > 0))
+                best = k;
+        if (best < 0) return -1;
+        {
+            const voice_t *v = &vo[cn[best].slot];
+            const tone_t *t = &TA[i];
+            float a = MD_PLUCKED(v->model) ? 1.0f - t->atkW + t->atkW * v->ag : v->g;
+            return (int)(a * 1000.0f + 0.5f);
+        }
     case 8: return (int)((AN.lph[i] % (BEAT / 2u)) * 100u / (BEAT / 2u));   /* (its place in its 8th, %) */
     case 9: return AN.lkey[i];
     case 20: return (int)AN.echoes;

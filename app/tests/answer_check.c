@@ -975,39 +975,41 @@ int main(void)
         blocks(3000);
     }
 
-    /* 7. REVERSES: each answer's echo a quarter of a beat later, on the other side, rising to its end, then cut; only on a
-     * voice nothing sounds on */
+    /* 7. (0.35) the answer's ATTACK, where REVERSES was (the owner's 12-02 "remove the reverses and put attack there
+     * instead"): no echo any more; at 100 the answer (voice 1, the QANUN, plucked) fades in: a few % 30 ms in, more 400
+     * ms in; at 0 its pluck whole at once, as ever */
     {
-        int b, ci = -1, rising = 1, side = 0;
-        float lastg = 0.0f, peak = 0.0f;
-        quiet(2);
-        ans(DAB_ANS_ON, 2, 100, 50, 30, 70);
-        blocks(4);
-        AN.echoes = 0; AN.eover = 0;
-        dabke_key(0, 62, 100);
-        blocks(8);
-        dabke_key(0, 62, 0);
-        for (b = 0; b < 4000; b++) {
-            dabke_render(out, BS, GAIN);
-            if (ci < 0)
-                for (i = 0; i < AN_MAX; i++) if (cn[i].live && cn[i].rv && cn[i].vi == 0) { ci = i; lastg = 0.0f; }
-            if (ci >= 0 && cn[ci].live && cn[ci].rv && cn[ci].vi == 0) {
-                float g = sqrtf((cn[ci].gl1 * cn[ci].gl1 + cn[ci].gr1 * cn[ci].gr1) * 0.5f);
-                if ((int32_t)(AN.clk - cn[ci].at) < (int32_t)cn[ci].len - BS && g + 1e-6f < lastg) rising = 0;
-                lastg = g;
-                if (g > peak) {
-                    peak = g;
-                    side = cn[ci].gr1 > cn[ci].gl1;   /* (at its peak: on the right) */
-                }
+        int b, a;
+        for (a = 0; a <= 100; a += 100) {
+            float g30 = -1.0f, g400 = -1.0f;
+            int b0 = -1;
+            quiet(2);
+            ans(DAB_ANS_ON, 2, 100, a, 30, 70);
+            blocks(4);
+            AN.echoes = 0;
+            dabke_key(0, 62, 100);
+            for (b = 0; b < 1600; b++) {
+                int k;
+                dabke_render(out, BS, GAIN);
+                for (k = 0; k < AN_MAX; k++)
+                    if (cn[k].live && !cn[k].rv && cn[k].vi == 0 && vo[cn[k].slot].used) {
+                        const voice_t *v = &vo[cn[k].slot];
+                        float lv = 1.0f - TA[0].atkW + TA[0].atkW * v->ag;
+                        if (b0 < 0) b0 = b;      /* (its onset: the first block it sounds) */
+                        if (b == b0 + (int)(30 * SR / 1000 / BS) && g30 < 0.0f) g30 = lv;
+                        if (b == b0 + (int)(300 * SR / 1000 / BS) && g400 < 0.0f) g400 = lv;
+                    }
             }
+            dabke_key(0, 62, 0);
+            blocks(2000);
+            snprintf(w, sizeof w, "ATTACK %d: its level 30 ms in %.3f, 300 ms in %.3f; %u echoes", a, g30, g400, AN.echoes);
+            if (a == 0)
+                check(g30 > 0.99f && AN.echoes == 0, w, g30, 1);
+            else
+                check(g30 >= 0.0f && g30 < 0.1f && g400 > g30 + 0.1f && AN.echoes == 0, w, g30, 0);
         }
-        snprintf(w, sizeof w, "REVERSES 50 %%: %u echoes, voice 1's on the right (its answer left), rising to its end",
-                 AN.echoes);
-        check(AN.echoes == 3 && rising && side && AN.eover == 0, w, AN.echoes, 3);
-        snprintf(w, sizeof w, "  its peak REVERSES' level against the answer's (%.3f, the answer's x 0.5: %.3f)", peak,
-                 0.5 * AN.cloud * AN_TRIM * AN.vg[0]);
-        check(fabs(peak - 0.5 * AN.cloud * AN_TRIM * AN.vg[0]) < 0.05 * AN.cloud * AN_TRIM, w, peak, 0.5);
-        check(AN.n == 0, "  cut at its end, its voice free; nothing left", AN.n, 0);
+        ans(DAB_ANS_ON, 2, 100, 0, 30, 70);
+        blocks(4);
     }
 
     /* 8. the voices' instruments, each answering as loud as the others (DAB_AN_DB: K-weighted, against the core's notes) */
