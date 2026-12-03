@@ -2,11 +2,28 @@
 
 DABKE is a free firmware for the M-VAVE FM-1 that makes it an Arabic wedding keyboard. It has lead voices with quarter tones on any note, a drone, bass and backing from the left hand, and a rhythm box of darbuka, tabl, riq, daf, sagat, kick and claps. Eight tracks loop or freeze what you play, ANSWER adds up to three voices that answer you, SAVE keeps whole jams, and an Akai MIDImix can work as its mixer.
 
-**Status.** This is version 0.38, a free public beta from STUDIOMORPHIK. It has been tested on one FM-1.
+**Status.** This is version 0.40, a free public beta from STUDIOMORPHIK. It has been tested on one FM-1.
+
+**New in 0.40.** The rhythm's drums are made on the FM-1's second core, so many more of your notes fit while the rhythm runs. A locked answer stays with its track in more cases: through PLAY when REC came before ARP, and through a cleared loop. After a jam load it locks to the track picked in the jam. See What changed in 0.40, below.
 
 **New in 0.38.** The home page is the singer at a keyboard over a list of the eight tracks. ANSWER answers what you play with up to three voices. SAVE keeps whole jams in four places, and your jams can go to a file over USB. Each track has its own arpeggio, and the EFFECTS page starts with the picked track's SENDS, TONE and MOVE. If you played 0.22, read What changed in 0.38, below: SAVE, REC and the MIDImix's knobs work differently now.
 
 ![The home page with the rhythm running: the singer at his keyboard, the eight tracks listed under him, the rhythm's name at the bottom](img/screen-home.png "The home page, the rhythm running")
+
+---
+
+## What changed in 0.40
+
+The rhythm's drums are made on the FM-1's second core, and a locked answer stays with its track in more cases. 0.39 was not released on its own: its changes are part of 0.40. Everything else is as in 0.38, and so are the saves.
+
+| Part | In 0.38 | In 0.40 |
+| --- | --- | --- |
+| Drums | Made on the first core, with the effects | Made on the second core, 0.73 ms after the notes. The first core has more room for your notes, so with the rhythm running far fewer of them stop early |
+| ANSWER lock and PLAY | REC first and ARP after, then PLAY's stop and PLAY's return with another track picked: the answer went quiet | PLAY's stop locks the answer to the picked track whose REC hold it spells, and PLAY's return brings it back whatever track is picked then |
+| A lock let go | A lock let go while ANSWER was not on ARP (each of its lit keys, or a drum sound on its track) could come back with the next REC there | It is gone for good |
+| Jam load | The answer could lock to the track picked before the load | It locks to the track picked in the jam |
+| Clearing a loop | SEQ held a second, or REC ARM held a second on the MIDImix, ended the lock | The lock stays, with the notes REC holds there. A short press of REC ARM still lets the notes go and ends it |
+| ANSWER's arpeggio voice | With all 16 voices in use, your next note took it | Your own notes give way first, one you let go before one you hold, so the answer's arpeggio plays on |
 
 ---
 
@@ -93,11 +110,11 @@ Each track's delay is its own, a lead sound's loop and arpeggio follow its PLAY,
 
 DABKE installs from the browser, with Chrome or Edge on a computer. Connect the FM-1 by USB, open the [DABKE installer](https://studiomorphik.com/dabke/install/) and follow its steps. The browser asks once to allow MIDI: allow it. Keep the cable in while it writes.
 
-You can also install `dabke-0.38.fwsc` with any FM-1 installer that takes a `.fwsc` package. To try DABKE first, the site's Emulator page runs it in your browser.
+You can also install `dabke-0.40.fwsc` with any FM-1 installer that takes a `.fwsc` package. To try DABKE first, the site's Emulator page runs it in your browser.
 
 To go back to another firmware, install that one the same way. When an installer starts writing over USB while DABKE runs, DABKE first saves anything it had not saved yet. When you install DABKE again, it goes on where you left it: its saves stay in the flash, unless the other firmware wrote over them (see below). To begin again from DABKE's first start instead, hold SAVE while you switch the FM-1 on (see Start fresh, in Saving). To keep your jams safe on a computer, back them up over USB first (see Back up over USB, in Saving).
 
-DABKE 0.38 loads what 0.22 saved, whole, and what the versions before it saved, as 0.22 did (see From 0.22, in Saving). At its first start it moves its saves into a new form, and 0.22 and the versions before it do not read what 0.38 saves: put one of them back and it may start as on its first start.
+DABKE 0.40 loads what 0.22 saved, whole, and what the versions before it saved, as 0.22 did (see From 0.22, in Saving). At its first start after one of them it moves its saves into a new form, and 0.22 and the versions before it do not read what 0.40 saves: put one of them back and it may start as on its first start.
 
 > Some other FM-1 firmwares keep their saves in the same part of the flash as DABKE. After you install one of them, DABKE can start fresh when you come back to it, as on its first start.
 
@@ -294,7 +311,7 @@ Each instrument brings its own TONE, BUZZ, PIPES APART, BREATH, BODY, ATTACK, RE
 
 ### How many notes
 
-DABKE plays its notes on both of the FM-1's cores, up to 16 at once, the drone apart. When the FM-1 is busy it plays fewer. Then a note you have let go fades out first, then the oldest note of the track you play, then the other tracks' notes. The parts that play on by themselves go last: frozen notes, a latched arpeggio, the backing and the bass line. A note fades out in about 5 ms instead of stopping dead. When nothing but such parts sound and there is no room, a new key's note does not start, and they play on.
+DABKE plays its notes on both of the FM-1's cores, up to 16 at once, the drone apart, and makes the rhythm's drums on the second one. When the FM-1 is busy it plays fewer. Then a note you have let go fades out first, then the oldest note of the track you play, then the other tracks' notes. The parts that play on by themselves go last: frozen notes, a latched arpeggio, the backing and the bass line. A note fades out in about 5 ms instead of stopping dead. When nothing but such parts sound and there is no room, a new key's note does not start, and they play on.
 
 ---
 
@@ -642,15 +659,17 @@ Its controls are the EDIT page's last three rows, after the MIXER: tap EDIT, the
 
 ### Your notes come first
 
-ANSWER plays only on voices your own notes do not need, so it never cuts a note of yours. When the FM-1 is busy, an answer that finds no room is not played. While ARP spells your notes, it keeps the voice of its last note, so your chords, the rhythm and the other tracks do not cut its arpeggio. That voice gives way only when every voice is in use, or when everything sounding together is more than the FM-1 can play.
+ANSWER plays only on voices your own notes do not need, so it never cuts a note of yours. When the FM-1 is busy, an answer that finds no room is not played. While ARP spells your notes, it keeps the voice of its last note, so your chords, the rhythm and the other tracks do not cut its arpeggio. When all 16 voices are in use, a new note of yours takes the voice of one of your own notes before that one, a note you let go before one you hold. That voice also gives way when everything sounding together is more than the FM-1 can play.
 
 ### Locking the answer to a track
 
 REC with ANSWER on ARP locks the answer to that track, whichever came first, REC or ARP. The voices go on spelling what REC holds there whatever track you pick and play next. Keys you play on another track change nothing in it. The lock stays through PLAY's stop and return, and through ANSWER turned to ON or OFF and back to ARP. A latched arpeggio alone does not lock it.
 
+When REC came first and ARP after, the answer locks as you leave the track: pick another track while it spells what REC holds there, and it is locked there. PLAY's stop locks it too: press PLAY while it spells the picked track's hold, and PLAY's return brings it back whatever track you pick in between.
+
 Lock a second track the same way and the newest lock leads. Let it go, and the older one leads again. PLAY's return brings each lock back in its place, whichever track is picked then. Locks are not kept when the FM-1 is switched off, or in a jam: after a power-on or a jam load, when the frozen tracks come back, the answer locks to the picked track if REC holds notes there and ANSWER is on ARP.
 
-A lock ends when you let its notes go on its own track: REC there again, or each of its lit keys. Clearing the track (SEQ held a second, or REC ARM held a second on the MIDImix) ends it too. With no lock, the answer follows the picked track: pick another and it answers that track's notes.
+A lock ends when you let its notes go on its own track: REC there again, each of its lit keys, or a short press of that track's REC ARM on the MIDImix. A drum sound put on the track lets its notes go and ends the lock too. A lock you let go is gone for good, whatever ANSWER is set to. Clearing the track's loop does not end it: SEQ held a second, or REC ARM held a second on the MIDImix, keeps the notes REC holds there, and the answer goes on with them. With no lock, the answer follows the picked track: pick another and it answers that track's notes.
 
 ---
 
@@ -683,9 +702,9 @@ Up to 0.22, SAVE kept a track's sound as a MY SOUND, on the KEEP THE SOUND page.
 
 ### From 0.22
 
-DABKE 0.38 loads what 0.22 saved, whole: every track's sound, the settings, the loops, the steps, the locks and the MY SOUNDs. It writes nothing until you change something. A song from 0.22 sounds as it did. Each track's DRIVE, MID and HIGH start at 0, its MOVE at the centre with no chop, and ANSWER is OFF. Its reverb is 0.38's HALL at SIZE 35, DAMP 50 and PRE 20, a little more present than 0.22's. The arpeggio's settings go to every track's own arpeggio, and if it was on, it is on for the track that was picked. The four places and L start empty.
+DABKE 0.40 loads what 0.22 saved, whole: every track's sound, the settings, the loops, the steps, the locks and the MY SOUNDs. It writes nothing until you change something. A song from 0.22 sounds as it did. Each track's DRIVE, MID and HIGH start at 0, its MOVE at the centre with no chop, and ANSWER is OFF. Its reverb is the HALL at SIZE 35, DAMP 50 and PRE 20, a little more present than 0.22's. The arpeggio's settings go to every track's own arpeggio, and if it was on, it is on for the track that was picked. The four places and L start empty.
 
-0.38 also loads what 0.21, 0.20, 0.19 and the versions before them saved, as 0.22 did. 0.22 and the versions before it do not read what 0.38 saves.
+0.40 also loads what 0.21, 0.20, 0.19 and the versions before them saved, as 0.22 did. 0.22 and the versions before it do not read what 0.40 saves. What 0.38 saved loads in 0.40 as it is.
 
 ### Back up over USB
 
@@ -1015,7 +1034,7 @@ Over the USB cable the FM-1 is also a sound card. Your computer can record DABKE
 
 **ANSWER plays nothing.** Check ANSWER is ON or ARP, that a VOICE is not OFF, and CHANCE and CLOUD (the EDIT page's ANSWER rows). On ARP it plays only while you hold keys, REC holds notes, or the track's arpeggio runs. A drum sound has no notes to answer. When the FM-1 is busy, an answer that finds no room is not played.
 
-**The answer plays another track's notes.** It is locked to that track (see Locking the answer to a track). Pick that track and press REC, or each of its lit keys, to let it go.
+**The answer plays another track's notes.** It is locked to that track (see Locking the answer to a track). Pick that track and press REC, or each of its lit keys, to let it go. A short press of its REC ARM on the MIDImix lets it go too.
 
 **I cannot keep a sound.** KEEP THE SOUND is gone: SAVE keeps whole jams now. The MY SOUNDs you kept before stay on every list.
 
@@ -1029,7 +1048,7 @@ Over the USB cable the FM-1 is also a sound card. Your computer can record DABKE
 
 **My changes were not kept.** DABKE saves the jam you are in only when nothing sounds: the rhythm stopped, no note sounding or frozen, and the sound faded out. Press PLAY to stop everything and wait a few seconds before you switch the FM-1 off. To keep a jam for good, SAVE it in a place.
 
-**DABKE started fresh.** Another firmware installed since may have written over DABKE's saves (see Install). So does putting 0.22 or an older DABKE back after 0.38.
+**DABKE started fresh.** Another firmware installed since may have written over DABKE's saves (see Install). So does putting 0.22 or an older DABKE back after 0.38 or 0.40.
 
 **TOO MANY NOTES TO KEEP.** The jam has too many notes and locks for one place. Clear a loop or some locks, then SAVE again.
 

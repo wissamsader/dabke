@@ -20,9 +20,18 @@ clock. Notes REC holds count as held. CHANCE sets how often the voices answer, D
 and ATTACK how slowly. They only take voices your own notes do not need, so your notes are never cut for them.
 
 REC with ANSWER on ARP locks the answer to that track, whichever came first. The voices go on playing what REC holds
-there whatever track you pick, and through PLAY's stop and return. With two locks the newest leads, and the older one
-leads again once the newer one is let go. A lock ends when you let its notes go on its own track: REC there again, or
-each of its lit keys.
+there whatever track you pick, and through PLAY's stop and return. PLAY's stop locks an answer that spells the picked
+track's REC hold, so PLAY's return brings it back whatever track is picked then. After a jam load the answer locks to
+the track picked in the jam, when REC holds notes there. With two locks the newest leads, and the older one leads again
+once the newer one is let go. A lock ends when you let its notes go on its own track: REC there again, each of its lit
+keys, or a short press of its REC ARM on the MIDImix. A drum sound put on the track ends it too, and a lock let go
+never comes back. Clearing the track's loop keeps it: SEQ held a second, or REC ARM held a second on the MIDImix,
+leaves the notes REC holds sounding, and the answer goes on with them.
+
+Since 0.40 the rhythm's drums are made on the FM-1's second core, one block (0.73 ms) after the notes they play with.
+The first core keeps the effects and the notes, and hands notes to the second core when the first is the busier of the
+two. With the drums off the first core, far fewer notes stop early while the rhythm runs. When the second core is not
+running, DABKE makes the drums on the first core, as earlier versions did.
 
 Made by [STUDIOMORPHIK](https://studiomorphik.com).
 
@@ -37,7 +46,7 @@ The manual is at [studiomorphik.com/dabke/manual](https://studiomorphik.com/dabk
 [docs/MANUAL.md](docs/MANUAL.md).
 
 To go back to another firmware, install it the same way. DABKE keeps its saves where 0.22 and older do not read
-them: saves from 0.22 load whole in 0.38, but 0.22 does not see what 0.38 saves.
+them: saves from 0.22 load whole in 0.40, but 0.22 does not see what 0.40 saves.
 
 ## Beta
 
@@ -57,14 +66,14 @@ at `f66ac4a` with a few additions, on the `dabke` branch of
 [wissamsader/fm1-base](https://github.com/wissamsader/fm1-base/tree/dabke). Among them are `APP_UPDATE_SAVE` (the app
 saves its unsaved work when an update starts), the emulator on a phone, `plat_lights_breath` and its own `bsp/`
 submodule: felucca-bsp on the `dabke` branch of [wissamsader/felucca-bsp](https://github.com/wissamsader/felucca-bsp/tree/dabke),
-with three inline helpers. With them `--release 0.38` builds the released package byte for byte.
+with three inline helpers. With them `--release 0.40` builds the released package byte for byte.
 
     git clone --recursive https://github.com/wissamsader/dabke
     cd dabke
     python3 base/tools/build.py app --host            # the host simulator
     ./run_tests.sh                                    # its tests: every one must say ok
     python3 base/tools/build.py app --web             # the browser version (needs Emscripten): app/build/emu/
-    python3 base/tools/build.py app --release 0.38    # the FM-1 package: app/build/dabke-0.38.fwsc
+    python3 base/tools/build.py app --release 0.40    # the FM-1 package: app/build/dabke-0.40.fwsc
 
 The FM-1 package needs JieLi's toolchain and AC79 SDK in a container; fm1-base's README explains the setup. The
 simulator and its tests need only a C compiler and Python 3.
