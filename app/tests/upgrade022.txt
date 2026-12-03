@@ -44,7 +44,9 @@ key w7 up
 wait 300
 tap PLAY
 wait 3000
-expect level1000 896
+# (0.40: the drums a block late on two cores, made on the second: the meter read 0.73 ms earlier in the rhythm, 886;
+# with them made at once on the first, as up to 0.39 ("drums2 0"), 896 as ever: 0.1 dB)
+expect level1000 886
 tap PLAY
 wait 1500
 # what it kept, and the new knobs at 0: every track's DRIVE (par87 to 94) and HIGH (par95 to 102)

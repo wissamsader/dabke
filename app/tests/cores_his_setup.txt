@@ -1,0 +1,545 @@
+# HIS FULL SETUP ON THE TWO CORES (0.40, the owner's 12-03 measurements on his FM-1, DABKE 0.39, his jam, MASTER 0:
+# A Malfuf at 102: LOAD 44 %, COST 143 of BUDGET 234, DROPPED 0. B and his 16th drum loops (SEQ) on track 6 (CLAY) and
+# track 8 (RIQ BRASS): 51 %, 261 of 371, 0. C and a 4-note REC hold on track 4 (ROUND): 59 %, 284 of 348, 0. D and track
+# 3's own ARP (LEFT HAND STRINGS) on its REC hold: 69 to 70 %, 294 of 308, DROPPED +111 in 9 s, then some 12 a second.
+# ANSWER ARP locked on track 3 dropped nothing more; track changes, chords on track 1, 6 keys and a run added to DROPPED).
+# Here that setup in stages, the ANSWER voices as app/tests/answer_lock_load.txt has them (VOICE 1 QANUN alone), the
+# processor as "cpu 229" (BUDGET 340: the speed at which 0.39 here drops from stage D on, as his did), the load as the
+# FM-1 would read it. Each stage ends with a "where" (LOAD, BUDGET, COST, ... and the SHED line). DROPPED by stage,
+# 0.39 here (this script on 0.39's simulator; its guard's cap 4 notes: the drums 158 units on the first core) and 0.40
+# (the drums on the second: its cap 10):
+#   stage                      0.39 (+DROPPED, LOAD, COST)              0.40 (+DROPPED, LOAD, COST: first, second)
+#   A the rhythm               0, 57 %, 261 (all on the first)          0, 60 %, 273 (103, 170)
+#   B his drum loops           0, 57 %, 261                             0, 60 %, 273
+#   C REC hold on track 4      0, 65 %, 294                             0, 60 %, 273 (147, 170)
+#   D track 3's ARP on a hold  23 (21 tails, 2 never started), 68 %    0, 64 %, 287 (9 notes)
+#   E ANSWER ARP locked        27 (tails), the cloud 24 played          0, 65 %, 307, the cloud 24 played, 0 dropped
+#   F chords on track 1        88 (56 tails, 32 never started)          64 (all tails: released chords cut short)
+#   G 6 keys held and a run    96 (50 tails, 46 never started)          87 (72 tails, 15 keys held)
+#   H track changes            61 (tails)                               0
+# G is past both cores: 20 of his notes wanted at once (REC's 4 on track 4, track 3's 4 and its arpeggio's, 6 keys, 5
+# or 6 of the run) with the kept voice, past the guard's cap of 10 (each note counted at the heaviest sound's 28 units:
+# COST 307 of 340 with 11 sounding) and past the 16 voices.
+# From the repository's root:
+#   app/build/host/dabke_host app/tests/cores_his_setup.txt OUTDIR
+wait 900
+listen
+loadpct fm1
+cpu 229
+turn PRESET 8
+wait 50
+turn ALGO -9
+wait 50
+expect rhythm 8
+expect tempo 102
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 5
+turn K2 -10
+wait 30
+turn K3 -8
+wait 30
+expect c_av1 10
+expect c_av2 255
+expect c_av3 255
+tap HOME
+wait 50
+tap PLAY
+wait 3000
+# ==== stage A
+where
+where
+expect shed 0
+expect cost 273
+expect cost1 103
+expect cost2 170
+expect late 0
+press SEL
+tapkey w5
+release SEL
+wait 30
+tap SEQ
+wait 30
+tapkey 0
+wait 117
+tapkey 2
+wait 117
+tapkey 0
+wait 117
+tapkey 2
+wait 117
+tapkey 0
+wait 117
+tapkey 2
+wait 117
+tapkey 0
+wait 117
+tapkey 2
+wait 117
+tapkey 0
+wait 117
+tapkey 2
+wait 117
+tapkey 0
+wait 117
+tapkey 2
+wait 117
+tapkey 0
+wait 117
+tapkey 2
+wait 117
+tapkey 0
+wait 117
+tapkey 2
+wait 117
+tap SEQ
+wait 30
+press SEL
+tapkey w7
+release SEL
+wait 30
+tap SEQ
+wait 30
+tapkey 0
+wait 117
+tapkey 2
+wait 117
+tapkey 0
+wait 117
+tapkey 2
+wait 117
+tapkey 0
+wait 117
+tapkey 2
+wait 117
+tapkey 0
+wait 117
+tapkey 2
+wait 117
+tapkey 0
+wait 117
+tapkey 2
+wait 117
+tapkey 0
+wait 117
+tapkey 2
+wait 117
+tapkey 0
+wait 117
+tapkey 2
+wait 117
+tapkey 0
+wait 117
+tapkey 2
+wait 117
+tap SEQ
+wait 30
+expect his5 1
+expect his7 1
+wait 3000
+# ==== stage B
+where
+where
+expect shed 0
+expect cost 273
+press SEL
+tapkey w3
+release SEL
+wait 30
+expect track 4
+key 0 down 90
+key 4 down 90
+key 7 down 90
+key 11 down 90
+wait 100
+tap REC
+wait 60
+key 0 up
+key 4 up
+key 7 up
+key 11 up
+wait 3000
+# ==== stage C
+where
+where
+expect shed 0
+expect voices_all 4
+press SEL
+tapkey w2
+release SEL
+wait 30
+expect track 3
+tap ARP
+wait 30
+expect arp 1
+key 9 down 90
+key 12 down 90
+key 16 down 90
+key 19 down 90
+wait 100
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+key 19 up
+wait 3000
+# ==== stage D
+where
+where
+expect shed 0
+expect frozen 12
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+turn K1 2
+wait 50
+turn K2 2
+wait 50
+expect c_answer 2
+expect c_arate 3
+tap HOME
+wait 3000
+# ==== stage E
+where
+where
+expect shed 0
+expect an_held 4
+expect an_kept 1
+expect an_all >20
+expect an_drop 0
+press SEL
+tapkey w0
+release SEL
+wait 50
+expect track 1
+tap ENV
+wait 30
+turn K2 2
+wait 30
+expect ch1 2
+tap HOME
+wait 500
+key 0 down 100
+key 4 down 100
+key 7 down 100
+key 11 down 100
+wait 740
+key 0 up
+key 4 up
+key 7 up
+key 11 up
+wait 10
+key 2 down 100
+key 5 down 100
+key 9 down 100
+key 12 down 100
+wait 740
+key 2 up
+key 5 up
+key 9 up
+key 12 up
+wait 10
+key 4 down 100
+key 7 down 100
+key 11 down 100
+key 14 down 100
+wait 740
+key 4 up
+key 7 up
+key 11 up
+key 14 up
+wait 10
+key 5 down 100
+key 9 down 100
+key 12 down 100
+key 16 down 100
+wait 740
+key 5 up
+key 9 up
+key 12 up
+key 16 up
+wait 10
+key 0 down 100
+key 4 down 100
+key 7 down 100
+key 11 down 100
+wait 740
+key 0 up
+key 4 up
+key 7 up
+key 11 up
+wait 10
+key 2 down 100
+key 5 down 100
+key 9 down 100
+key 12 down 100
+wait 740
+key 2 up
+key 5 up
+key 9 up
+key 12 up
+wait 10
+key 4 down 100
+key 7 down 100
+key 11 down 100
+key 14 down 100
+wait 740
+key 4 up
+key 7 up
+key 11 up
+key 14 up
+wait 10
+key 5 down 100
+key 9 down 100
+key 12 down 100
+key 16 down 100
+wait 740
+key 5 up
+key 9 up
+key 12 up
+key 16 up
+wait 10
+wait 1000
+# ==== stage F
+where
+where
+expect shed_key 0
+expect shed_arp 0
+expect shed_latched 0
+expect shed_frozen 0
+expect shed_loop 0
+expect shed_part 0
+expect shed_nostart 0
+expect an_kept 1
+expect late 0
+key 0 down 100
+key 2 down 100
+key 4 down 100
+key 5 down 100
+key 7 down 100
+key 9 down 100
+key 12 down 100
+wait 150
+key 14 down 100
+wait 150
+key 16 down 100
+wait 150
+key 17 down 100
+wait 150
+key 19 down 100
+wait 150
+key 12 up
+key 21 down 100
+wait 150
+key 14 up
+key 23 down 100
+wait 150
+key 16 up
+key 24 down 100
+wait 150
+key 17 up
+key 26 down 100
+wait 150
+key 19 up
+key 12 down 100
+wait 150
+key 21 up
+key 14 down 100
+wait 150
+key 23 up
+key 16 down 100
+wait 150
+key 24 up
+key 17 down 100
+wait 150
+key 26 up
+key 19 down 100
+wait 150
+key 12 up
+key 21 down 100
+wait 150
+key 14 up
+key 23 down 100
+wait 150
+key 16 up
+key 24 down 100
+wait 150
+key 17 up
+key 26 down 100
+wait 150
+key 19 up
+key 12 down 100
+wait 150
+key 21 up
+key 14 down 100
+wait 150
+key 23 up
+key 16 down 100
+wait 150
+key 24 up
+key 17 down 100
+wait 150
+key 26 up
+key 19 down 100
+wait 150
+key 12 up
+key 21 down 100
+wait 150
+key 14 up
+key 23 down 100
+wait 150
+key 16 up
+key 24 down 100
+wait 150
+key 17 up
+key 26 down 100
+wait 150
+key 19 up
+key 12 down 100
+wait 150
+key 21 up
+key 14 down 100
+wait 150
+key 23 up
+key 16 down 100
+wait 150
+key 24 up
+key 17 down 100
+wait 150
+key 26 up
+key 19 down 100
+wait 150
+key 12 up
+key 21 down 100
+wait 150
+key 14 up
+key 23 down 100
+wait 150
+key 16 up
+key 24 down 100
+wait 150
+key 17 up
+key 26 down 100
+wait 150
+key 19 up
+key 12 down 100
+wait 150
+key 21 up
+key 14 down 100
+wait 150
+key 23 up
+key 16 down 100
+wait 150
+key 24 up
+key 17 down 100
+wait 150
+key 26 up
+key 12 up
+key 14 up
+key 16 up
+key 17 up
+key 0 up
+key 2 up
+key 4 up
+key 5 up
+key 7 up
+key 9 up
+wait 1000
+# ==== stage G
+where
+where
+expect shed_arp 0
+expect shed_latched 0
+expect shed_frozen 0
+expect shed_loop 0
+expect shed_part 0
+expect shed_nostart 0
+expect shed_key 15
+expect shed 151
+expect an_kept 1
+expect late 0
+press SEL
+tapkey w0
+release SEL
+wait 400
+press SEL
+tapkey w1
+release SEL
+wait 400
+press SEL
+tapkey w2
+release SEL
+wait 400
+press SEL
+tapkey w3
+release SEL
+wait 400
+press SEL
+tapkey w4
+release SEL
+wait 400
+press SEL
+tapkey w5
+release SEL
+wait 400
+press SEL
+tapkey w6
+release SEL
+wait 400
+press SEL
+tapkey w7
+release SEL
+wait 400
+press SEL
+tapkey w0
+release SEL
+wait 400
+press SEL
+tapkey w1
+release SEL
+wait 400
+press SEL
+tapkey w2
+release SEL
+wait 400
+press SEL
+tapkey w3
+release SEL
+wait 400
+press SEL
+tapkey w4
+release SEL
+wait 400
+press SEL
+tapkey w5
+release SEL
+wait 400
+press SEL
+tapkey w6
+release SEL
+wait 400
+press SEL
+tapkey w7
+release SEL
+wait 400
+press SEL
+tapkey w0
+release SEL
+wait 1000
+# ==== stage H
+where
+where
+expect shed 151
+expect an_kept 1
+expect late 0
+expect c2quit 0

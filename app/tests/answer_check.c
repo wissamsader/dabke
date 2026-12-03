@@ -598,6 +598,11 @@ int main(void)
     char w[200];
     run_t ro, ra;
 
+    hostDrumsNow = 1;                   /* (0.40) the drums made at once on the first core on two cores too, as up to 0.39:
+                                         * these checks hold 0.27's sound to the bit and the cloud's gates at loads
+                                         * measured with the drums there (on two cores 0.40 makes them a block late on the
+                                         * second: cores_check.c, and the jams of app/tests/*.txt run so) */
+
     /* 1. OFF: the busy jam as 0.27's engine renders it, to the bit; ANSWER's messages sent (OFF) or never */
     {
         uint64_t h0 = jam_hash_clean(0), h1 = jam_hash_clean(1);

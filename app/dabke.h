@@ -332,8 +332,14 @@ void dabke_cores(int two);              /* (0.25) the second core runs (app_init
                                          * between the two; 0: all on the first, as up to 0.24 */
 int dabke_cpu2_quit(void);              /* 1: the engine gave the second core up this start (a doubt: one core from then) */
 void dabke_cpu2_said(uint32_t *jobs, uint32_t *here, uint32_t *trips);   /* (its jobs done there, here, its doubts) */
+void dabke_shed_split(uint32_t o[8]);   /* (0.40) DROPPED split, since the start: a released note's tail, a key held, an
+                                         * arpeggio's note, a latched arpeggio's, a note REC holds, a loop's, a part's (the
+                                         * backing's, the bass line's, the drone line's), a note that never started */
+uint32_t dabke_drums_late(void);        /* (0.40) the blocks whose drums the second core made (a block late); 0: none */
 #ifdef PLAT_HOST
 int dabke_host_voices(int track);
+void dabke_host_drums_now(int on);      /* (0.40: 1, the drums made at once on the first core on two cores too, as up to
+                                         * 0.39, from when they are next silent) */
 int dabke_host_shed(int kind);          /* (0.39: DROPPED's notes, since the start, by what each was when let go: dabke.c
                                          * shedK) */
 int dabke_host_cpu(int scale_pct);      /* (the tests: the render's measured time as if this % of it; the cap now) */

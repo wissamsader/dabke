@@ -16,6 +16,11 @@
 #    down), REC's chord plays on, the answer plays on. That is the guard's limit as 0.39 has it, not a promise (shed_key
 #    below: a change that keeps them makes it 0). A test of chords and runs together (not here): DROPPED 87, 66 of them
 #    keys still down, 21 tails; the cloud's kept voice let go 10 times, back at its next point.
+# (0.40) The drums are made on the second core: at this budget the guard lets all sixteen voices sound (voice_cap 16).
+# Part 1 drops nothing (0.39: 20 tails). Part 2: the sixteen voices are the limit, not the processor: 15 of his held
+# with the kept voice, and a run note pressed an instant before the last one lets go wants a 17th; his oldest key held
+# gives way once (DROPPED 1, 0.39: 6) and the kept voice plays on (before 0.40 his next note took the kept voice when
+# every voice was in use: dabke.c free_slot).
 # From the repository's root:
 #   app/build/host/dabke_host app/tests/answer_lock_load.txt OUTDIR
 # (shed_tail, shed_key, shed_arp, shed_latched, shed_frozen, shed_loop, shed_part, shed_nostart: DROPPED split by what
@@ -223,8 +228,9 @@ expect shed_held 0
 expect shed_nostart 0
 expect shed_loop 0
 expect shed_part 0
-expect shed_tail >0
-expect voice_cap 10
+expect shed_tail 0
+expect shed 0
+expect voice_cap 16
 expect late 0
 # ---- 2. the heavy pattern: 6 keys held on track 1, a run on top (a note every 0.15 s held 0.75 s): eight seconds
 an_mark
@@ -400,7 +406,8 @@ expect an_drop 0
 expect an_kept 1
 expect shed_frozen 0
 expect shed_nostart 0
-expect shed_key <7
+expect shed_key <2
+expect shed 1
 expect late 0
 # ---- all let go: REC's chord stays, the answer on it
 wait 500

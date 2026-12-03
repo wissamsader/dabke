@@ -1,0 +1,151 @@
+wait 900
+reverb0
+listen
+loadpct fm1
+# the tempo at 90 (ALGO), the lead's ornaments off, the drone off (as app/tests/answer.txt)
+turn ALGO -25
+wait 60
+expect tempo 90
+tap LFO
+wait 30
+turn K4 -20
+wait 30
+tap LFO
+tap LFO
+wait 30
+turn K1 -5
+wait 30
+tap HOME
+wait 30
+# ANSWER ARP (the EDIT page's ANSWER row), VOICE 1 the QANUN, 2 and 3 OFF
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+turn K1 2
+wait 50
+said ANSWER ARP
+tap EDIT
+tap EDIT
+wait 50
+expect row 5
+turn K2 -30 10
+turn K3 -30 10
+wait 50
+expect c_av1 10
+expect c_av2 255
+expect c_av3 255
+tap HOME
+wait 50
+# (the EDIT page opens on its ANSWER row from here: from row 5, round to row 3)
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+tap HOME
+wait 50
+# (a letting go seen from the MIDImix since this power-on: SOLO's note off, nothing else; from now a REC ARM held a
+# second is a clear, midimix_buttons.txt)
+midi 80 1B 00
+# ---- Z1. lock on track 3 (ARP first, REC), track 1 picked; PLAY stop (lock asleep); track 3 picked, its sound to a
+# drum sound, REC there ("A DRUM SOUND HOLDS NO NOTE"); its sound back; PLAY; track 1 picked
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect track 3
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 200
+expect frozen 4
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect an_held 3
+tap PLAY
+wait 300
+said ALL STOPPED
+expect kept_frozen 4
+press SEL
+tapkey w2
+release SEL
+wait 60
+tap HOME
+wait 50
+turn SELECT -7
+wait 100
+expect tfam2 7
+tap REC
+wait 100
+said A DRUM SOUND HOLDS NO NOTE
+expect kept_frozen 0
+turn SELECT 7
+wait 100
+expect tfam2 2
+tap PLAY
+wait 300
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+expect an_held 0
+# ---- Z3. finding 1 on track 2 (DRONE MIJWIZ) with the old lock asleep: ANSWER ON, REC on track 2, ANSWER ARP, PLAY,
+# track 1, PLAY: the answer should be on track 2's notes (2)
+press SEL
+tapkey w1
+release SEL
+wait 60
+expect track 2
+tap EDIT
+wait 50
+expect row 3
+turn K1 -1
+wait 50
+said ANSWER ON
+tap HOME
+wait 50
+key 14 down 90
+key 19 down 90
+wait 300
+tap REC
+wait 60
+key 14 up
+key 19 up
+wait 200
+tap EDIT
+wait 50
+expect row 3
+turn K1 1
+wait 50
+said ANSWER ARP
+tap HOME
+wait 50
+expect track 2
+expect an_held 2
+tap PLAY
+wait 300
+said ALL STOPPED
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+tap PLAY
+wait 300
+said ALL BACK
+expect track 1
+expect an_held 2

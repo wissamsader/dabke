@@ -631,9 +631,65 @@ static struct {
     float clap, clapT, snare, snareN, snPh, snPh2, shk, shkA;
     int32_t clapN;
 } D;
-static bq_t fTek, fKa, fClap, fSn, fRiq;
+static bq_t fTek, fKa, fClap, fSn, fRiq, fClapS;
 static float hp1, hp2, dlp, mph[4], mhp;
 static int32_t drumLive;
+/* (0.40) THE DRUMS ON THE SECOND CORE, A BLOCK LATE (the owner's FM-1, 12-03, his jam built a layer at a time: the first
+ * core at the guard's line, LOAD 69 %, COST1 about 300 of 308, his notes dropping; the second core 5 to 8 % busy). The
+ * drums take nothing from the notes' block (the rhythm struck them before it began), so the second core makes block k's
+ * drums while the first makes block k+1's notes, beside its share of them (voices_job), into lines of their own (dl); the
+ * first mixes them into block k+1 (post_chain), where block k's would have gone up to 0.39. Each drum sample the same
+ * to the bit, 32 samples (0.73 ms) later than the notes. What block k's drums read is kept with them as the block left
+ * it (DJ: each drum's decay and tuning, the kick's click, the claps' band, the track each goes out on, the hits struck in
+ * the block, the drum tracks it mixed, where in the noise their draws begin: the first core takes the noise past them,
+ * so every other draw is 0.39's); the drums' own state (D, their filters, the jingles) is the job's alone. A hit in
+ * the block waits in its record (its drum's last; each drum's fields its own, so the last of a block is all that counts,
+ * as up to 0.39) and is struck as the job begins. One core (the second never started, or given up): the drums made
+ * where they always were, at once (dLate 0: 0.39's way, to the bit); given up with drums still ringing, the first core
+ * makes the late ones itself until they are silent, then back to 0.39's way (no block lost, none twice) */
+typedef struct {
+    float d[DAB_NDRUM], dt[DAB_NDRUM], kclick;   /* each drum's decay a sample, its tuning; the kick's click */
+    float cb[5];                        /* the claps' band (fClap's b0, b1, b2, a1, a2) */
+    float qg[DAB_NDRUM];                /* the hits: each drum's level (struck when its bit is in qm) */
+    uint8_t tr[DAB_NDRUM];              /* the track each drum goes out on */
+    uint16_t qm;                        /* the drums struck in the block */
+    uint8_t mix;                        /* the drum tracks its block mixed (partLive, a drum sound: 0.39's rule there) */
+    uint32_t sd;                        /* the noise where its draws begin */
+    int32_t m;                          /* its samples (0: none: no job) */
+} djob_t;
+static djob_t DJ[2] PLAT_POOL;          /* the block being made (djF) and the one before (djRun: the next block's job) */
+static float dl[DAB_NTRK][BS] PLAT_POOL;   /* what the job made: each track's drums */
+static uint8_t djF, djRun, dLate, dlNew;   /* (dLate: the drums a block late, made by the job; dlNew: its lines made
+                                         * this block, for post_chain) */
+static volatile uint32_t c2Dsh, c2Dshn = 0xFFFFFFFFu;   /* (the job's record handed over, + 1 (0 none), and inverted) */
+#define U_DRUMS 158
+#ifdef PLAT_HOST
+static int hostDrumsNow;                /* (the tests: 1, the drums made at once on the first core on two cores too, as up
+                                         * to 0.39: the checks of what 0.40 leaves as it was, the notes' split and 0.27's
+                                         * sound; dabke_host_drums_now) */
+#define HOST_DRUMS_NOW hostDrumsNow
+void dabke_host_drums_now(int on) { hostDrumsNow = on != 0; }
+#else
+#define HOST_DRUMS_NOW 0
+#endif                     /* (the drums' units, base_units' since 0.25) */
+C1_INLINE void drum_hit(int k, float g)   /* drum k struck at level g: its fields from the start (trig's, up to 0.39) */
+{
+    switch (k) {
+    case D_DUM: D.dum = g; D.dumP = 1.0f; D.dumPh = 0.0f; D.dumPh2 = 0.0f; break;
+    case D_TEK: D.tek = g; D.tekPh = 0.0f; break;
+    case D_KA: D.ka = g * 0.7f; D.kaPh = 0.0f; break;
+    case D_SLAP: D.slap = g; D.slapPh = 0.0f; break;
+    case D_TABL: D.tabl = g; D.tablP = 1.0f; D.tablPh = 0.0f; D.tablC = g; break;
+    case D_TIK: D.tik = g; D.tikPh = 0.0f; break;
+    case D_RIQ: D.riq = g; D.riqS = g; break;
+    case D_DAF: D.daf = g; D.dafP = 1.0f; D.dafPh = 0.0f; D.dafJ = g * 0.6f; break;
+    case D_SAGAT: D.sag = g; break;
+    case D_KICK: D.kick = g; D.kickP = 1.0f; D.kickPh = 0.0f; D.kickC = g; break;
+    case D_CLAP: D.clap = g; D.clapN = 0; break;
+    case D_SNARE: D.snare = g; D.snareN = g; break;
+    default: D.shk = g; D.shkA = 0.0f; break;
+    }
+}
 static const uint8_t DR_LOW[DAB_NDRUM] = {1, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0};
 static uint8_t dtr[DAB_NDRUM] = {PART_DRUMS, PART_DRUMS, PART_DRUMS, PART_DRUMS, PART_DRUMS, PART_DRUMS, PART_METAL,
                                  PART_DRUMS, PART_METAL, PART_KICK, PART_CLAPS, PART_CLAPS, PART_METAL};   /* each drum's
@@ -1333,9 +1389,8 @@ static int guard_cap = NV, guard_parts = NV;   /* the notes the load's guard let
 static int held_on(int t, int n);
 static int arp_lat(int t);              /* (a track's latched arpeggio playing on by itself, no key of it down) */
 #define AR_LATCHED(t) arp_lat(t)
-#ifdef PLAT_HOST
-static void shed_count(int m, int tr, int note, int gate, int started);   /* (0.39, the tests: below) */
-#endif
+static void shed_count(int m, int tr, int note, int gate, int started);   /* (0.39, the tests; 0.40 the FM-1's readout too:
+                                         * below) */
 static int v_part(const voice_t *v)
 {
     int t = v->tr & 7;
@@ -1412,9 +1467,7 @@ static int shed_one(int want, int maxr) /* a note goes (shed_rank's order, below
         for (i = 0; i < NV; i++) if (vo[i].used && vo[i].m == R_ANS && !vo[i].die && i != kk) AN.hisfirst++;
     }
 #endif
-#ifdef PLAT_HOST
     shed_count(vo[best].m, vo[best].tr, vo[best].n, vo[best].gate, 1);
-#endif
     vo[best].die = 1; vo[best].gate = 0; vo[best].dg = 1.0f;
     st.shed++;
     return 1;
@@ -1432,22 +1485,35 @@ static int free_slot(int want, int part)   /* a slot for a note of track want (p
     if (slot < 0) {                 /* every slot in use (some fading): the faded furthest goes now, else the shed order's
                                      * (0.28: one of ANSWER's first, its furthest faded, else its oldest: never one of his
                                      * fading out cut short for the cloud's; 0.36: the kept voice too) */
-        int best = -1;
-#ifdef PLAT_HOST
-        int kk = an_kept();
-#endif
+        int best = -1, kk = an_kept();
         for (i = 0; AN.n && i < NV; i++)
-            if (vo[i].used && vo[i].m == R_ANS &&
+            if (vo[i].used && vo[i].m == R_ANS && i != kk &&   /* (0.40: the kept voice after his tails, below) */
                 (best < 0 || (vo[i].die && (!vo[best].die || vo[i].dg < vo[best].dg)) ||
                  (!vo[i].die && !vo[best].die && vo[i].vage < vo[best].vage)))
                 best = i;
         if (best >= 0 && !vo[best].die) st.an_drop++;
 #ifdef PLAT_HOST
         if (best >= 0) AN.cut++;        /* (the tests: one of the cloud's cut for his, every voice in use: never) */
-        if (best >= 0 && best == kk) AN.kgone++;
 #endif
         if (best < 0)
             for (i = 0; i < NV; i++) if (vo[i].used && vo[i].die && (best < 0 || vo[i].dg < vo[best].dg)) best = i;
+        if (best < 0 && kk >= 0 && shed_one(want, 3))   /* (0.40) the cloud's kept voice (the owner's "the answer
+                                         * doesnt stop if its locked"): his notes below the parts in the shed order give
+                                         * way first (a released note's tail, then a key held, the track asking first, its
+                                         * oldest), then the kept voice, then his parts. Up to 0.39 the guard's cap let his
+                                         * notes go long before every voice was in use (the processor the limit, the
+                                         * drums on the first core); with the drums on the second core more of his sound,
+                                         * the sixteen voices are the limit, and his next note took the kept voice: the
+                                         * cloud stopped till a voice was free (app/tests/answer_lock_load.txt, part 2) */
+            for (i = 0; i < NV; i++) if (vo[i].used && vo[i].die && (best < 0 || vo[i].dg < vo[best].dg)) best = i;
+        if (best < 0 && kk >= 0) {
+            best = kk;
+            st.an_drop++;
+#ifdef PLAT_HOST
+            AN.cut++;
+            AN.kgone++;
+#endif
+        }
         if (best < 0) {
             if (!shed_one(want, part ? 4 : 3)) return -1;
             for (i = 0; i < NV; i++) if (vo[i].used && vo[i].die && (best < 0 || vo[i].dg < vo[best].dg)) best = i;
@@ -1552,9 +1618,7 @@ static int start(int m, int tr, int note, int vel)   /* a note of that role on t
         int part = m == R_BACK || m == R_BASS || m == R_DRN || (m == R_KEY && (held_on(tr, note) || AR_LATCHED(tr)));
         slot = free_slot(tr, part);
         if (slot < 0) {
-#ifdef PLAT_HOST
             shed_count(m, tr, note, 1, 0);
-#endif
             st.shed++;
             return -1;
         }
@@ -2351,7 +2415,12 @@ static void drum_shape(int i)           /* drum i's decay and tuning, by the sou
     K.d[i] = kexp(DRUM_TIME[i] * par[P_KITDECAY] * ddec[i] * VD[g][dv]);
     K.dt[i] = par[P_KITTUNE] * dtune[i] * VT[g][dv] * fm_exp2f(par[P_PITCH + tr] * (1.0f / 12.0f)) / SR;
     if (i == D_KICK) K.kclick = KC[dv];
-    if (i == D_CLAP && dv != clapV) { clapV = dv; bq_set(&fClap, BP, CF[dv], CQ[dv]); }
+    if (i == D_CLAP && dv != clapV) {
+        clapV = dv;
+        bq_set(&fClapS, BP, CF[dv], CQ[dv]);   /* (0.40: the first core's; the drums' own fClap takes it at once when
+                                         * made here, else as their job begins: DJ's cb) */
+        if (!dLate) { fClap.b0 = fClapS.b0; fClap.b1 = fClapS.b1; fClap.b2 = fClapS.b2; fClap.a1 = fClapS.a1; fClap.a2 = fClapS.a2; }
+    }
 }
 static void trig(int k, float a, int tr, int var)   /* drum k now, from track tr's sound (number var of its family) */
 {
@@ -2367,90 +2436,106 @@ static void trig(int k, float a, int tr, int var)   /* drum k now, from track tr
     dab_trace(k, g, (uint32_t)trace_t);
 #endif
     drumLive = (int32_t)(SR * 2.0f);
-    switch (k) {
-    case D_DUM: D.dum = g; D.dumP = 1.0f; D.dumPh = 0.0f; D.dumPh2 = 0.0f; break;
-    case D_TEK: D.tek = g; D.tekPh = 0.0f; break;
-    case D_KA: D.ka = g * 0.7f; D.kaPh = 0.0f; break;
-    case D_SLAP: D.slap = g; D.slapPh = 0.0f; break;
-    case D_TABL: D.tabl = g; D.tablP = 1.0f; D.tablPh = 0.0f; D.tablC = g; break;
-    case D_TIK: D.tik = g; D.tikPh = 0.0f; break;
-    case D_RIQ: D.riq = g; D.riqS = g; break;
-    case D_DAF: D.daf = g; D.dafP = 1.0f; D.dafPh = 0.0f; D.dafJ = g * 0.6f; break;
-    case D_SAGAT: D.sag = g; break;
-    case D_KICK: D.kick = g; D.kickP = 1.0f; D.kickPh = 0.0f; D.kickC = g; break;
-    case D_CLAP: D.clap = g; D.clapN = 0; break;
-    case D_SNARE: D.snare = g; D.snareN = g; break;
-    default: D.shk = g; D.shkA = 0.0f; break;
+    if (dLate) {                        /* (0.40) struck as its block's job begins (the drums of the block before may be in
+                                         * the making on the second core now) */
+        DJ[djF & 1u].qm |= (uint16_t)(1u << k);
+        DJ[djF & 1u].qg[k] = g;
+        return;
     }
+    drum_hit(k, g);
 }
 #define WRAP(p) do { if ((p) >= 1.0f) (p) -= 1.0f; } while (0)
 static void trig_lane(int t, int lane, float a);
 /* the rhythm's drum k (its steps, its variations, its fills): its track's sound plays it, unless that track is his */
 #define RTRIG(k, a) do { if (!(dedit >> DR_PART[k] & 1u)) trig_lane(DR_PART[k], DR_LANE[k], a); } while (0)
 static float bus[DAB_NTRK][BS];
-static void drums(int i)                /* sample i of the block: each drum into the bus of the track it was hit from */
+C1_INLINE float c1_bq_run(bq_t *f, float x)   /* (0.40) bq_run's own, line for line, forced inline: the job's code calls
+                                         * none in the flash */
 {
-    const float *T = K.dt, *kd = K.d;
-    float n = noise(), h1, h2;
+    float y;
+    x += DN;
+    y = f->b0 * x + f->z1;
+    f->z1 = f->b1 * x - f->a1 * y + f->z2;
+    f->z2 = f->b2 * x - f->a2 * y;
+    return y;
+}
+C1_INLINE float c1_noise(uint32_t *s)  /* (0.40) noise()'s own, from the drums' place in the noise (sd) */
+{
+    uint32_t x = *s;
+    x ^= x << 13; x ^= x >> 17; x ^= x << 5;
+    *s = x;
+    return (float)(int32_t)x * (1.0f / 2147483648.0f);
+}
+/* the drums' m samples of a block: each drum into the line of the track it was hit from (o: the mix's own lines, bus,
+ * at once as up to 0.39; or the job's, dl, a block late). T, kd: each drum's tuning and decay, kc the kick's click, tr
+ * each drum's track, sd where their noise is (0.40: one block at a time, on either core: the same operations in the
+ * same order as 0.39's drums(i), sample by sample, so the same samples) */
+static C1_CODE void drums_blk(float (*o)[BS], int m, const float *T, const float *kd, float kc, const uint8_t *tr,
+                              uint32_t *sd)
+{
+    int i;
+    for (i = 0; i < m; i++) {
+    float n = c1_noise(sd), h1, h2;
     if (D.dum > 0.0005f) {          /* the darbuka's dum: a deep ring that drops as it starts */
         D.dumPh += (92.0f + 70.0f * D.dumP) * T[D_DUM]; WRAP(D.dumPh);
         D.dumPh2 += 215.0f * T[D_DUM]; WRAP(D.dumPh2);
-        bus[dtr[D_DUM]][i] += (sin_turn(D.dumPh) + 0.25f * D.dumP * sin_turn(D.dumPh2)) * D.dum * 1.15f;
+        o[tr[D_DUM]][i] += (sin_turn(D.dumPh) + 0.25f * D.dumP * sin_turn(D.dumPh2)) * D.dum * 1.15f;
         D.dum *= kd[D_DUM]; D.dumP *= 0.9975f;
     }
     if (D.tek > 0.0005f) {          /* tek: the rim, bright, with the drum's metal ringing */
         D.tekPh += 2350.0f * T[D_TEK]; WRAP(D.tekPh);
-        bus[dtr[D_TEK]][i] += (bq_run(&fTek, n) * 1.1f + sin_turn(D.tekPh) * 0.45f) * D.tek;
+        o[tr[D_TEK]][i] += (c1_bq_run(&fTek, n) * 1.1f + sin_turn(D.tekPh) * 0.45f) * D.tek;
         D.tek *= kd[D_TEK];
     }
     if (D.ka > 0.0005f) {
         D.kaPh += 1880.0f * T[D_KA]; WRAP(D.kaPh);
-        bus[dtr[D_KA]][i] += (bq_run(&fKa, n) * 0.9f + sin_turn(D.kaPh) * 0.3f) * D.ka;
+        o[tr[D_KA]][i] += (c1_bq_run(&fKa, n) * 0.9f + sin_turn(D.kaPh) * 0.3f) * D.ka;
         D.ka *= kd[D_KA];
     }
     if (D.slap > 0.0005f) {
         D.slapPh += 330.0f * T[D_SLAP]; WRAP(D.slapPh);
-        bus[dtr[D_SLAP]][i] += (n * 0.6f + sin_turn(D.slapPh) * 0.5f) * D.slap;
+        o[tr[D_SLAP]][i] += (n * 0.6f + sin_turn(D.slapPh) * 0.5f) * D.slap;
         D.slap *= kd[D_SLAP];
     }
     if (D.tabl > 0.0005f) {         /* the tabl's big side: a boom and the beater */
         D.tablPh += (56.0f + 85.0f * D.tablP) * T[D_TABL]; WRAP(D.tablPh);
-        bus[dtr[D_TABL]][i] += sin_turn(D.tablPh) * D.tabl * 1.3f + n * D.tablC * 0.35f;
+        o[tr[D_TABL]][i] += sin_turn(D.tablPh) * D.tabl * 1.3f + n * D.tablC * 0.35f;
         D.tabl *= kd[D_TABL]; D.tablP *= 0.997f; D.tablC *= 0.985f;
     }
     if (D.tik > 0.0005f) {          /* its thin stick on the other side */
         D.tikPh += 1650.0f * T[D_TIK]; WRAP(D.tikPh);
-        bus[dtr[D_TIK]][i] += (n - hp1) * D.tik * 0.6f + sin_turn(D.tikPh) * D.tik * 0.3f;
+        o[tr[D_TIK]][i] += (n - hp1) * D.tik * 0.6f + sin_turn(D.tikPh) * D.tik * 0.3f;
         D.tik *= kd[D_TIK];
     }
     hp1 += 0.6f * (n - hp1); h1 = n - hp1;
     hp2 += 0.6f * (h1 - hp2); h2 = h1 - hp2;
     if (D.riq > 0.0005f || D.dafJ > 0.0005f) {      /* the jingles: four squares out of tune with each other */
-        float m = 0.0f, j;
+        float mm = 0.0f, j;
         int k;
-        for (k = 0; k < 4; k++) { static const float MT[4] = {3110.0f, 4370.0f, 5530.0f, 6820.0f}; mph[k] += MT[k] * T[D_RIQ]; WRAP(mph[k]); m += mph[k] < 0.5f ? 0.25f : -0.25f; }
-        mhp += 0.5f * (m - mhp);
-        j = (m - mhp) * 0.8f + h2 * 0.5f;
-        bus[dtr[D_RIQ]][i] += j * D.riq * 0.45f + bq_run(&fRiq, n) * D.riqS * 0.5f;
-        bus[dtr[D_DAF]][i] += j * D.dafJ * 0.3f;
+        for (k = 0; k < 4; k++) { static float MT[4] = {3110.0f, 4370.0f, 5530.0f, 6820.0f}; mph[k] += MT[k] * T[D_RIQ]; WRAP(mph[k]); mm += mph[k] < 0.5f ? 0.25f : -0.25f; }
+        mhp += 0.5f * (mm - mhp);
+        j = (mm - mhp) * 0.8f + h2 * 0.5f;
+        o[tr[D_RIQ]][i] += j * D.riq * 0.45f + c1_bq_run(&fRiq, n) * D.riqS * 0.5f;
+        o[tr[D_DAF]][i] += j * D.dafJ * 0.3f;
         D.riq *= kd[D_RIQ]; D.dafJ *= kd[D_RIQ]; D.riqS *= 0.992f;
     }
     if (D.daf > 0.0005f) {
         D.dafPh += (78.0f + 30.0f * D.dafP) * T[D_DAF]; WRAP(D.dafPh);
-        bus[dtr[D_DAF]][i] += sin_turn(D.dafPh) * D.daf * 0.95f;
+        o[tr[D_DAF]][i] += sin_turn(D.dafPh) * D.daf * 0.95f;
         D.daf *= kd[D_DAF]; D.dafP *= 0.996f;
     }
     if (D.sag > 0.0005f) {          /* sagat: finger cymbals, three partials apart */
-        static const float SG[3] = {2930.0f, 4410.0f, 6230.0f};
+        static float SG[3] = {2930.0f, 4410.0f, 6230.0f};   /* (0.40: in RAM, as the job's code reads nothing in the
+                                         * flash; MT the same) */
         int k;
         float s = 0.0f;
         for (k = 0; k < 3; k++) { D.sagPh[k] += SG[k] * T[D_SAGAT]; WRAP(D.sagPh[k]); s += sin_turn(D.sagPh[k]); }
-        bus[dtr[D_SAGAT]][i] += s * D.sag * 0.22f;
+        o[tr[D_SAGAT]][i] += s * D.sag * 0.22f;
         D.sag *= kd[D_SAGAT];
     }
     if (D.kick > 0.0005f) {         /* the drum machine's kick */
         D.kickPh += (46.0f + 120.0f * D.kickP) * T[D_KICK]; WRAP(D.kickPh);
-        bus[dtr[D_KICK]][i] += clip3(sin_turn(D.kickPh) * 1.4f) * D.kick * 1.1f + n * D.kickC * 0.3f * K.kclick;
+        o[tr[D_KICK]][i] += clip3(sin_turn(D.kickPh) * 1.4f) * D.kick * 1.1f + n * D.kickC * 0.3f * kc;
         D.kick *= kd[D_KICK]; D.kickP *= 0.9965f; D.kickC *= 0.9f;
     }
     if (D.clap > 0.0005f) {         /* hands: three quick slaps and a tail */
@@ -2458,20 +2543,40 @@ static void drums(int i)                /* sample i of the block: each drum into
         float e;
         if (c < 1300) e = 1.0f - (float)(c % 433) * (1.0f / 433.0f);
         else { D.clapT = c == 1300 ? 0.75f : D.clapT * kd[D_CLAP]; e = D.clapT; }
-        bus[dtr[D_CLAP]][i] += bq_run(&fClap, n) * e * D.clap * 1.6f;
+        o[tr[D_CLAP]][i] += c1_bq_run(&fClap, n) * e * D.clap * 1.6f;
         if (c > 1300 && D.clapT < 0.0005f) D.clap = 0.0f;
     }
     if (D.snare > 0.0005f || D.snareN > 0.0005f) {
         D.snPh += 185.0f * T[D_SNARE]; WRAP(D.snPh);
         D.snPh2 += 330.0f * T[D_SNARE]; WRAP(D.snPh2);
-        bus[dtr[D_SNARE]][i] += (sin_turn(D.snPh) + 0.6f * sin_turn(D.snPh2)) * D.snare * 0.3f + bq_run(&fSn, n) * D.snareN * 0.85f;
+        o[tr[D_SNARE]][i] += (sin_turn(D.snPh) + 0.6f * sin_turn(D.snPh2)) * D.snare * 0.3f + c1_bq_run(&fSn, n) * D.snareN * 0.85f;
         D.snare *= kd[D_SNARE]; D.snareN *= kd[D_SNARE] * 0.9995f;
     }
     if (D.shk > 0.0005f) {
         D.shkA += (1.0f - D.shkA) * 0.01f;
-        bus[dtr[D_SHAKER]][i] += h2 * D.shk * D.shkA * 0.35f;
+        o[tr[D_SHAKER]][i] += h2 * D.shk * D.shkA * 0.35f;
         D.shk *= kd[D_SHAKER];
     }
+    }
+}
+/* (0.40) the job's drums: block k's, from its record (the hits struck as it begins, its drums' settings as the block
+ * left them), into dl. Every index it reads bounded (a misread core's: one drum's track, a hit's drum). 0: a doubt */
+static C1_CODE int drums_job(const djob_t *J)
+{
+    uint8_t tr[DAB_NDRUM];
+    uint32_t sd = J->sd, qm = J->qm;
+    int k, i, m = (int)J->m, ok = 1;
+    for (k = 0; k < DAB_NTRK; k++) for (i = 0; i < BS; i++) dl[k][i] = 0.0f;   /* (a doubt: silent, never the last
+                                         * block's again) */
+    if (m < 1 || m > BS || (qm >> DAB_NDRUM)) return 0;
+    for (k = 0; k < DAB_NDRUM; k++) {
+        tr[k] = J->tr[k];
+        if (tr[k] >= DAB_NTRK) { tr[k] = 0; ok = 0; }
+        if (qm >> k & 1u) drum_hit(k, J->qg[k]);
+    }
+    fClap.b0 = J->cb[0]; fClap.b1 = J->cb[1]; fClap.b2 = J->cb[2]; fClap.a1 = J->cb[3]; fClap.a2 = J->cb[4];
+    drums_blk(dl, m, J->dt, J->d, J->kclick, tr, &sd);
+    return ok;
 }
 
 /* ------------------------------------------------------------------ rhythm --- */
@@ -5144,9 +5249,49 @@ static void post_chain(int32_t *lr, int n, float gain, int lowAny, uint32_t busO
     }
     /* the drums, each into the track it was hit from, the kit's tone over each track's */
     drumAny = drumLive > 0;
-    if (drumAny) {
+    if (dLate) {                        /* (0.40) a block late: the block before's drums, made by the job this block (its
+                                         * lines, dl), into the tracks they went out on; the drum tracks that block mixed
+                                         * (0.39's rule, at that block) with the kit's tone, as 0.39 mixed them there. Then
+                                         * this block's record for the next block's job: what its drums read as it leaves
+                                         * them, its samples, where in the noise their draws begin (the noise taken past
+                                         * them here: the draws after them are 0.39's) */
+        djob_t *J = &DJ[djF & 1u];
+        int m = drumAny ? (n < drumLive ? n : (int)drumLive) : 0;
+        if (dlNew) {
+            const djob_t *P = &DJ[djRun & 1u];
+            uint32_t wm = 0u;
+            for (k = 0; k < DAB_NDRUM; k++) wm |= 1u << (P->tr[k] & 7u);
+            for (k = 0; k < DAB_NTRK; k++) if (wm >> k & 1u) for (i = 0; i < n; i++) bus[k][i] += dl[k][i];
+            for (k = 0; k < DAB_NTRK; k++)
+                if (P->mix >> k & 1u) {
+                    float *x = bus[k], lp = dlpT[k];
+                    busOn |= 1u << k;
+                    if (K.tone < 1.0f) {
+                        for (i = 0; i < n; i++) { lp += K.tone * (x[i] - lp) + DN; x[i] = lp; }
+                        dlpT[k] = lp;
+                    }
+                }
+            dlNew = 0;
+        }
+        J->m = m;
+        if (m) {
+            for (k = 0; k < DAB_NDRUM; k++) { J->d[k] = K.d[k]; J->dt[k] = K.dt[k]; J->tr[k] = dtr[k]; }
+            J->kclick = K.kclick;
+            J->cb[0] = fClapS.b0; J->cb[1] = fClapS.b1; J->cb[2] = fClapS.b2; J->cb[3] = fClapS.a1; J->cb[4] = fClapS.a2;
+            J->sd = seed;
+            for (i = 0; i < m; i++) (void)noise();
+            drumLive -= m;
+            J->mix = 0;
+            for (k = 0; k < DAB_NTRK; k++) if (partLive[k] > 0 && SF_DRUM(tfam[k])) J->mix |= (uint8_t)(1u << k);
+        }
+        djRun = djF & 1u;
+        djF = (uint8_t)(djRun ^ 1u);
+        DJ[djF].qm = 0;
+        DJ[djF].m = 0;
+    } else if (drumAny) {
         int m = n < drumLive ? n : (int)drumLive;
-        for (i = 0; i < m; i++) drums(i);
+        PLAT_FAR(drums_blk)(bus, m, K.dt, K.d, K.kclick, dtr, &seed);   /* (0.40: 0.39's drums(i), the block's
+                                         * samples; its code in RAM, the job's) */
         drumLive -= m;
         for (k = 0; k < DAB_NTRK; k++)   /* (each drum track: the kit's tone; the drums' volume: with its own, below) */
             if (partLive[k] > 0 && SF_DRUM(tfam[k])) {
@@ -5397,7 +5542,7 @@ static volatile uint32_t c2Msh, c2Mshn; /* (the notes handed over, and inverted:
 static uint8_t twoCores, c2Quit;        /* (dabke_cores; given up this start) */
 static volatile uint8_t c2Bad;          /* (the job's own doubt: 1 a guard word or a note read wrong, 2 the job read wrong) */
 static float c2VibS;                    /* (the block's vibrato, for the job) */
-static uint32_t c2Jobs, c2Here, c2Trips;
+static uint32_t c2Jobs, c2Here, c2Trips, c2DrumJobs;   /* (0.40: c2DrumJobs, the jobs with the drums in them) */
 static volatile uint32_t c2Took;        /* (the job's own time, as the second core timed it, in ticks) */
 static uint32_t c2BusyT, c1WaitT, c2Q12, c1WQ12;   /* (the second core's busy time and the first's wait at the join,
                                          * summed over a render; their shares of its time, smoothed as the platform's
@@ -5411,18 +5556,23 @@ static int v_units(const voice_t *v) { return v->m == R_ANS ? AN_U[v->model % MD
                                         /* (a note's work, as render_units counts it; 0.28: ANSWER's, its note's and its
                                          * place in the cloud's lines) */
 static C1_CODE void voices_job(uint32_t arg)   /* the second core's: the notes in arg's low 16 bits, the block's length in
-                                         * bits 16..21, 22..27 none, their sum in 28..31; the notes again in c2Msh (and
-                                         * inverted in c2Mshn) */
+                                         * bits 16..21, (0.40) the drums in bit 22, 23..27 none, their sum in 28..31; the
+                                         * notes again in c2Msh (and inverted in c2Mshn); (0.40) the drums' record + 1 in
+                                         * c2Dsh (and inverted in c2Dshn): the block before's drums first, into dl */
 {
-    const uint32_t m = arg & 0xFFFFu, len = (arg >> 16) & 63u, ms = c2Msh, mn = c2Mshn;
+    const uint32_t m = arg & 0xFFFFu, len = (arg >> 16) & 63u, ms = c2Msh, mn = c2Mshn, dj = arg >> 22 & 1u, ds = c2Dsh,
+                   dsn = c2Dshn;
     uint32_t j, g = 0u, k, t0 = PLAT_FAR(plat_ticks24)();
     c2Bad = 0;
     for (j = 0; j < 16u; j++) g |= c2Guard[j];
-    if (!len || len > BS || (arg >> 22 & 63u) || arg_sum(arg) != arg >> 28 || ms != ~mn || ms != m) {
+    if (!len || len > BS || (arg >> 23 & 31u) || arg_sum(arg) != arg >> 28 || ms != ~mn || ms != m || ds != ~dsn ||
+        (ds != 0u) != (dj != 0u) || ds > 2u) {
         c2Bad = 2;                      /* (nothing made) */
         c2Took = PLAT_FAR(plat_ticks24)() - t0;
         return;
     }
+    if (ds && !drums_job(&DJ[(ds - 1u) & 1u])) c2Bad = 1;   /* (0.40) the drums: a doubt, a drum's track or the block's
+                                         * length read wrong (bounded) */
     for (k = 0; k < DAB_NTRK; k++) for (j = 0; j < len; j++) bus2[k][j] = 0.0f;
     for (j = 0; j < NV; j++)            /* (0.28) ANSWER's notes among them: the cloud's lines here, empty first */
         if ((m >> j & 1u) && vo[j].m == R_ANS) {
@@ -5462,23 +5612,66 @@ static int v_sane(const voice_t *v)     /* a note's state after a doubt: every n
     return 1;
 }
 #define U_JOB 12                        /* (a job's own work: handing it over, its lines emptied, added back) */
-static void voices_run(int n, float vibS, uint32_t *busOn)   /* the block's notes, on one core or two */
+static int d_sane(void)                 /* (0.40) the drums' own state after a doubt: every number of it a number, in range */
+{
+    const float *f = &D.dum;
+    int i, nf = (int)((const float *)&D.clapN - f);
+    for (i = 0; i < nf; i++) if (!(fm_fabsf(f[i]) < 1e6f)) return 0;
+    if (!(fm_fabsf(hp1) < 64.0f && fm_fabsf(hp2) < 64.0f && fm_fabsf(mhp) < 64.0f)) return 0;
+    for (i = 0; i < 4; i++) if (!(fm_fabsf(mph[i]) < 2.0f)) return 0;
+    if (!(fm_fabsf(fTek.z1) + fm_fabsf(fTek.z2) + fm_fabsf(fKa.z1) + fm_fabsf(fKa.z2) + fm_fabsf(fClap.z1) +
+          fm_fabsf(fClap.z2) + fm_fabsf(fSn.z1) + fm_fabsf(fSn.z2) + fm_fabsf(fRiq.z1) + fm_fabsf(fRiq.z2) < 1e4f))
+        return 0;
+    return 1;
+}
+static void d_rest(void)                /* (0.40) the drums silent, their filters empty (a state not a number would sound so
+                                         * for good) */
+{
+    float *f = &D.dum;
+    int i, nf = (int)((float *)&D.clapN - f);
+    for (i = 0; i < nf; i++) f[i] = 0.0f;
+    D.clapN = 0;
+    hp1 = hp2 = mhp = 0.0f;
+    for (i = 0; i < 4; i++) mph[i] = 0.0f;
+    fTek.z1 = fTek.z2 = fKa.z1 = fKa.z2 = fClap.z1 = fClap.z2 = fSn.z1 = fSn.z2 = fRiq.z1 = fRiq.z2 = 0.0f;
+}
+static int dl_sane(const djob_t *P, int n)   /* (0.40) the drums' lines it made: numbers, none past 64; else silent */
+{
+    int k, ok = 1;
+    for (k = 0; k < DAB_NTRK; k++)
+        if (!line_sane(dl[k], n)) {
+            int i;
+            for (i = 0; i < BS; i++) dl[k][i] = 0.0f;
+            ok = 0;
+        }
+    (void)P;
+    return ok;
+}
+static int dj_units(void)               /* (0.40) the drums the next block's job makes (the block before's: a block late) */
+{
+    return dLate && DJ[djRun & 1u].m > 0 ? U_DRUMS : 0;
+}
+static void voices_run(int n, float vibS, uint32_t *busOn)   /* the block's notes, on one core or two; (0.40) the block
+                                         * before's drums, late, on the second (or here, one core with drums late still
+                                         * ringing) */
 {
     uint32_t m0 = 0u, m1 = 0u, i;
-    int w0 = 0, w1 = 0, pass;
+    int two = twoCores && !c2Quit, dJ = dj_units() > 0, w0 = 0, w1 = two && dJ ? U_DRUMS : 0, pass;
     for (pass = 0; pass < (AN.n ? 2 : 1); pass++)   /* (0.28: his notes first, split as without ANSWER's; then its) */
         for (i = 0; i < NV; i++)
             if (vo[i].used && (vo[i].m == R_ANS) == pass) {
                 int w = v_units(&vo[i]);
-                if (twoCores && !c2Quit && w1 + U_JOB < w0) { m1 |= 1u << i; w1 += w; }   /* (the lighter core takes it) */
+                if (two && w1 + U_JOB < w0) { m1 |= 1u << i; w1 += w; }   /* (the lighter core takes it; 0.40: the
+                                         * second's drums in its share) */
                 else { m0 |= 1u << i; w0 += w; }
             }
-    if (m1) {                           /* the second core's share, handed over first */
-        uint32_t arg = m1 | (uint32_t)n << 16, got;
+    if (m1 || (two && dJ)) {            /* the second core's share, handed over first */
+        uint32_t arg = m1 | (uint32_t)n << 16 | (dJ ? 1u << 22 : 0u), got;
         int sent, w = 0, k;
         arg |= arg_sum(arg) << 28;
         got = arg;
         c2Msh = m1; c2Mshn = ~m1;
+        c2Dsh = dJ ? (djRun & 1u) + 1u : 0u; c2Dshn = ~c2Dsh;
         c2VibS = vibS;
 #ifdef PLAT_HOST
         if (c2Inject == 1) c2Guard[5] = 0x00200000u;   /* (as a misreading core reads a guard word) */
@@ -5498,11 +5691,14 @@ static void voices_run(int n, float vibS, uint32_t *busOn)   /* the block's note
 #ifdef PLAT_HOST
         c2Guard[5] = 0u;
         if (c2Inject == 4 && sent) w = -1;
-        if (c2Inject == 3) for (i = 0; i < NV; i++) if (m1 >> i & 1u) { bus2[vo[i].tr & 7][1] = 1e30f; break; }
+        if (c2Inject == 3) {
+            for (i = 0; i < NV; i++) if (m1 >> i & 1u) { bus2[vo[i].tr & 7][1] = 1e30f; break; }
+            if (dJ) dl[DJ[djRun & 1u].tr[D_RIQ] & 7u][1] = 1e30f;   /* (0.40: the drums' lines too) */
+        }
         c2Inject = 0;
 #endif
         if (!sent || w != 0 || c2Bad == 2) {   /* (it took no job, dropped it, or read it wrong: nothing made, its notes
-                                         * here; COMBO's "made here again") */
+                                         * here; COMBO's "made here again"; 0.40: and the drums) */
             if (!sent) {
                 c2Here++;
                 if (!plat_cpu2_on()) c2Quit = 1;   /* (the platform gave it up: one core from now) */
@@ -5514,6 +5710,7 @@ static void voices_run(int n, float vibS, uint32_t *busOn)   /* the block's note
         } else {
             c2Jobs++;
             c2BusyT += c2Took;
+            if (dJ) c2DrumJobs++;
         }
         for (k = 0; k < DAB_NTRK; k++) {   /* its tracks' lines into the mix's: numbers, or silent this block */
             int any = 0;
@@ -5536,14 +5733,24 @@ static void voices_run(int n, float vibS, uint32_t *busOn)   /* the block's note
             else if (an2)
                 c2Bad = 1;
         }
-        if (c2Bad) {                    /* a doubt: its notes checked (a state not a number: it ends), one core from now */
+        if (dJ) {                       /* (0.40) the drums it made: numbers, or silent this block; post_chain mixes them */
+            if (!dl_sane(&DJ[djRun & 1u], BS)) c2Bad = 1;
+            dlNew = 1;
+        }
+        if (c2Bad) {                    /* a doubt: its notes checked (a state not a number: it ends), one core from now;
+                                         * (0.40) the drums' state checked too (not numbers: silent) */
             for (i = 0; i < NV; i++) if ((m1 >> i & 1u) && vo[i].used && !v_sane(&vo[i])) vo[i].used = 0;
+            if (dJ && !d_sane()) d_rest();
             c2Trips++;
             c2Quit = 1;
             c2Bad = 0;
         }
         st.cores = (uint8_t)(c2Quit ? 1 : 2);
         return;
+    }
+    if (dJ) {                           /* (0.40) one core, drums late still ringing (the second given up): made here */
+        (void)PLAT_FAR(drums_job)(&DJ[djRun & 1u]);
+        dlNew = 1;
     }
     for (i = 0; i < NV; i++)            /* (one core: every note here, as up to 0.24) */
         if (m0 >> i & 1u) {
@@ -5683,9 +5890,12 @@ static int move_units(void)             /* (0.27) what MOVE adds to a render, as
     }
     return u + (pan ? MV_U_OUT : 0);
 }
-static int base_units(void)             /* what the render costs before its notes */
+static int base_units(void)             /* what the render costs before its notes (0.40: the first core's: the drums on the
+                                         * second are in its job, plan_units) */
 {
-    int u = 67 + (drumLive > 0 ? 158 : 0) + (droneG > 0.0f ? 20 : 0), k;
+    int u = 67 + (dLate ? (!(twoCores && !c2Quit) && DJ[djRun & 1u].m > 0 ? U_DRUMS : 0) : drumLive > 0 ? U_DRUMS : 0) +
+            (droneG > 0.0f ? 20 : 0), k;    /* (0.40: the drums here while they are made here: at once, as up to 0.39, or
+                                         * late on one core; on the second core: its job's, plan_units) */
     u += 16 * ((par[P_CHORUS] > 0.001f) + (par[P_DRIVE] > 0.001f) + (par[P_PA] > 0.001f) + (par[P_WOW] > 0.001f) +
                (par[P_AGE] > 0.001f) + (par[P_HISS] > 0.001f) + (par[P_ECHO] > 0.001f) + (par[P_BRIGHT] < 0.999f) +
                (choTailP > 0) + (choTailB > 0));   /* (the tracks' own chorus: each as the CHORUS pedal costs) */
@@ -5710,7 +5920,8 @@ static int plan_units(int ans, int extra, int *pw0, int *pw1)   /* (render_units
                                          * out, and one of extra units more of its own (the gate's plan); -1 (0.29): his
                                          * notes alone */
 {
-    int i, pass, b = base_units(), w0 = 0, w1 = 0, two = twoCores && !c2Quit;
+    int i, pass, b = base_units(), w0 = 0, two = twoCores && !c2Quit, w1 = two ? dj_units() : 0;   /* (0.40: the second
+                                         * core's share begins with the block before's drums, as voices_run's) */
     for (pass = 0; pass < (ans >= 0 && (AN.n || extra) ? 2 : 1); pass++) {
         for (i = 0; i < NV; i++)
             if (vo[i].used && (vo[i].m == R_ANS) == pass && (ans || !vo[i].die || vo[i].m != R_ANS)) {
@@ -5737,9 +5948,10 @@ static int render_units(void)           /* what the render costs, its notes in (
     st.cost2 = (uint16_t)(w1 ? w1 + U_JOB : 0);
     return u;
 }
-static int fit_notes(float room)        /* the notes that fit in room units: on one core, or split over two */
+static int fit_notes(float room)        /* the notes that fit in room units: on one core, or split over two (0.40: the
+                                         * second's room less its drums) */
 {
-    int one = (int)(room / (float)U_NOTE), two = (int)(2.0f * (room - (float)U_JOB) / (float)U_NOTE);
+    int one = (int)(room / (float)U_NOTE), two = (int)((2.0f * (room - (float)U_JOB) - (float)dj_units()) / (float)U_NOTE);
     if (twoCores && !c2Quit && two > one) one = two;
     return one < 0 ? 0 : one > NV ? NV : one;
 }
@@ -5799,6 +6011,17 @@ void dabke_render(int32_t *lr, uint32_t n, float gain)
     float hl;
     int anGone, had;
     took = 0;
+    if (!dLate) {                       /* (0.40) two cores, the drums silent: from now they are made a block late on the
+                                         * second (whole blocks: always on the FM-1) */
+        if (twoCores && !c2Quit && drumLive <= 0 && !(n % BS) && !HOST_DRUMS_NOW) {
+            dLate = 1; djF = 0; djRun = 1; dlNew = 0;
+            DJ[0].m = DJ[1].m = 0; DJ[0].qm = DJ[1].qm = 0;
+        }
+    } else if ((!(twoCores && !c2Quit) || (n % BS) || HOST_DRUMS_NOW) && drumLive <= 0 && !DJ[djRun & 1u].m &&
+               !DJ[djF & 1u].qm) {
+        dLate = 0;                      /* (one core, the late drums all made: from now at once, as up to 0.39) */
+        fClap.b0 = fClapS.b0; fClap.b1 = fClapS.b1; fClap.b2 = fClapS.b2; fClap.a1 = fClapS.a1; fClap.a2 = fClapS.a2;
+    }
     AN.ovr = (uint8_t)(overloads != overloads_seen ? (AN.ovr < 2u ? AN.ovr + 1u : 2u) : 0u);   /* (0.36) nothing kept:
                                          * two renders in a row over 90 % of their time (one is the FM-1's every now and
                                          * then; COMBO 0.51's kept voice ignores it), or the load read at AN_KEEP_CRIT
@@ -5923,6 +6146,7 @@ void dabke_overload(void) { if (took < 16u) overloads++; }
 void dabke_cores(int two) { twoCores = (uint8_t)(two != 0); }   /* (given up this start: stays so, c2Quit) */
 int dabke_cpu2_quit(void) { return c2Quit; }
 void dabke_cpu2_said(uint32_t *jobs, uint32_t *here, uint32_t *trips) { *jobs = c2Jobs; *here = c2Here; *trips = c2Trips; }
+uint32_t dabke_drums_late(void) { return c2DrumJobs; }
 #ifdef PLAT_HOST
 void dabke_host_c2(int what) { if (what < 0) c2Quit = 0; else c2Inject = (uint8_t)what; }   /* (-1: as after a power-off) */
 int dabke_host_move(int t, int what)    /* (0.27, dabke.h) */
@@ -6130,7 +6354,6 @@ int dabke_family_size(int f)
            : f >= SF_KICK && f < SF_N ? DAB_DRUMV : 0;
 }
 int dabke_sound_drums(int f) { return f >= SF_KICK && f < SF_N ? GN[f - SF_KICK] : 0; }
-#ifdef PLAT_HOST
 static uint32_t shedK[8];               /* (0.39, the owner's "make sure no drop") DROPPED (st.shed) split by what each note
                                          * was: 0 a released note's tail, fading; 1 a key held (its finger down); 2 an
                                          * arpeggio's note (its keys down); 3 a latched arpeggio's; 4 a note REC holds; 5 a
@@ -6142,6 +6365,13 @@ static void shed_count(int m, int tr, int note, int gate, int started)
     shedK[!started ? 7 : !gate ? 0 : m == R_LOOP ? 5 : m != R_KEY ? 6 : held_on(t, note) ? 4 : arp_lat(t) ? 3
           : AR[t].on ? 2 : 1]++;
 }
+void dabke_shed_split(uint32_t o[8])    /* (0.40) the split, since the start, for the screen reader's SHED line (app.c),
+                                         * read when it asks */
+{
+    int k;
+    for (k = 0; k < 8; k++) o[k] = shedK[k];
+}
+#ifdef PLAT_HOST
 int dabke_host_shed(int kind) { return kind >= 0 && kind < 8 ? (int)shedK[kind] : 0; }
 int dabke_host_voices(int t)            /* (the tests: the voices of track t sounding with their key or hold) */
 {
@@ -6348,6 +6578,9 @@ void dabke_init(void)
     active[0] = 0; nact = 1;
     compile(0, 0);
     bq_set(&fTek, BP, 3400.0f, 2.2f); bq_set(&fKa, BP, 2600.0f, 1.8f); bq_set(&fClap, BP, 1250.0f, 1.4f);
+    fClapS = fClap;
+    dLate = 0; djF = 0; djRun = 1; dlNew = 0;   /* (0.40: nothing late, no job) */
+    DJ[0].m = DJ[1].m = 0; DJ[0].qm = DJ[1].qm = 0;
     bq_set(&fSn, BP, 3200.0f, 0.8f); bq_set(&fRiq, BP, 900.0f, 1.0f);
     paF = svf_f(2500.0f); paHk = 1.0f - fm_expf(-TWO_PI * 170.0f / SR); paLk = 1.0f - fm_expf(-TWO_PI * 5200.0f / SR);
     st.left_root = -1; st.beats = 2; st.steps = glen[0];

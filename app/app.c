@@ -2609,13 +2609,20 @@ static int chord_for(int t, uint8_t *out);
 static void freeze_track(int t, int on)
 {
     char b[48];
+    int was;
     t &= 7;
+    was = (int)(ui.kept_frozen >> t & 1u);
     ui.kept_frozen &= (uint8_t)~(1u << t);
     if (set.x.frz >> t & 1u) {
         set.x.frz &= (uint8_t)~(1u << t);
         changed();
     }
     if (on && trk_drum(t)) {
+        if (was)                         /* (0.40, the code check's D1: a hold PLAY stopped there, a drum sound there now:
+                                          * its notes never come back, nor the cloud's lock kept asleep with them, as
+                                          * bring_back's drum check; up to 0.39 the lock slept on, blocked the cloud's
+                                          * following and woke at the next REC there) */
+            dabke_freeze_drop(t);
         trk_words(t, ": A DRUM SOUND HOLDS NO NOTE");
         return;
     }
@@ -8759,6 +8766,24 @@ static void speak(void)                  /* a screen reader that starts listenin
             }
             ann_say(t, 0, 0);
         }
+        {                                    /* (0.40) and DROPPED split by what each note was when let go (dabke.c
+                                              * shed_count, the host tests' shed_* since 0.39), a message of its own, only
+                                              * when asked: a released note's tail, a key held, an arpeggio's note, a latched
+                                              * arpeggio's, a note REC holds, a loop's, a part's (the backing's, the bass
+                                              * line's, the drone line's), a note that never started (no room); then the
+                                              * blocks whose drums the second core made */
+            static const char *const W[9] = {"SHED TAIL ", " KEY ", " ARP ", " LATCHED ", " FROZEN ", " LOOP ", " PART ",
+                                             " NOSTART ", " DRUMS2 "};
+            uint32_t o[8];
+            dabke_shed_split(o);
+            t[0] = 0;
+            for (k = 0; k < 9; k++) {
+                text_cat(t, W[k]);
+                int_text(k < 8 ? (int32_t)o[k] : (int32_t)dabke_drums_late(), b);
+                text_cat(t, b);
+            }
+            ann_say(t, 0, 0);
+        }
     }
     ann_tick(plat_ms());
 }
@@ -9666,8 +9691,15 @@ int app_expect(const char *what, int *got)
         *got = (int)(what[2] == 'j' ? j : what[2] == 'h' ? h : tr);
     } else if (!strcmp(what, "c2quit"))
         *got = dabke_cpu2_quit();
+    else if (!strcmp(what, "c2drums"))       /* (0.40) the second core's jobs with the drums in them (a block late) */
+        *got = (int)dabke_drums_late();
     else if (!strcmp(what, "cost"))
         *got = s->cost;
+    else if (!strcmp(what, "budget"))        /* (0.40) the readout's BUDGET and LOAD (the load as read: "loadpct fm1", as
+                                              * the FM-1 would read it) */
+        *got = s->budget;
+    else if (!strcmp(what, "load"))
+        *got = s->load;
     else if (!strcmp(what, "cost1"))
         *got = s->cost1;
     else if (!strcmp(what, "cost2"))
@@ -9916,6 +9948,12 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
                                           * read wrong, 3 a number that is no number in what it made, 4 dropped */
         dabke_host_c2(-1);
         dabke_cores(a && atoi(a) == 2);
+        return 1;
+    }
+    if (!strcmp(cmd, "drums2")) {        /* (0.40) drums2 0: the drums made at once on the first core on two cores too (as
+                                          * up to 0.39, from when they are next silent); drums2 1: a block late on the
+                                          * second (0.40, as the FM-1 has it) */
+        dabke_host_drums_now(!(a && atoi(a)));
         return 1;
     }
     if (!strcmp(cmd, "c2bad")) {

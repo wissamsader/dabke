@@ -44,8 +44,11 @@ for c in cores_check shed_check move_check answer_check; do
         fail=1
     fi
 done
-# (0.28) ANSWER OFF: a busy session through the whole app recorded, its SHA-256 0.27's own (app/tests/off027.sess)
-if "$H" app/tests/off027.sess "$OUT" > "$OUT/off027.log" 2>&1 &&
+# (0.28) ANSWER OFF: a busy session through the whole app recorded, its SHA-256 0.27's own (app/tests/off027.sess).
+# (0.40) The drums made at once on the first core, as up to 0.39 ("drums2 0" before it): on two cores 0.40 makes them a
+# block late on the second (app/tests/cores_check.c checks that sound against the first core's, block for block)
+{ echo "drums2 0"; cat app/tests/off027.sess; } > "$OUT/off027_now.sess"
+if "$H" "$OUT/off027_now.sess" "$OUT" > "$OUT/off027.log" 2>&1 &&
    [ "$(shasum -a 256 "$OUT/off027.wav" | cut -d' ' -f1)" = "$(cut -d' ' -f1 app/tests/off027.sha256)" ]; then
     echo "ok    off027  (1 checks: the session's sound 0.27's to the bit)"
 else

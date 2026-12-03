@@ -397,7 +397,9 @@ int main(void)
     }
 
     /* 4. two cores as one: eight ORGAN notes on four tracks (the left hand's sound: no noise in it), each track its own
-     * PAN and CHOP, on one core (a copy of this process) and on two: the same to the rounding */
+     * PAN and CHOP, on one core (a copy of this process) and on two: the same to the rounding. (0.40) The drums made at
+     * once on the first core on two cores too (hostDrumsNow): on two cores 0.40 makes them a block late on the second,
+     * which cores_check.c checks; here the notes' split */
     quiet(2);
     fflush(stdout);
     for (t = 0; t < 4; t++) dabke_track_sound(t, SF_LEFT, MD_ORGAN);
@@ -413,6 +415,7 @@ int main(void)
     }
     waitpid(pid, &k, 0);
     dabke_cores(1);
+    hostDrumsNow = 1;
     for (t = 0; t < 4; t++) dabke_move(t, -0.8f + 0.5f * (float)t, t, 0.3f * (float)t);
     dabke_run(1);
     for (t = 0; t < 4; t++) { dabke_key(t, 48 + 5 * t, 100); dabke_key(t, 55 + 5 * t, 100); }
@@ -424,6 +427,7 @@ int main(void)
     }
     check(jobs_run > 100 && st.cores == 2, "(the second core made some of the notes)", jobs_run, 100);
     check(worst <= 4.0, "PAN and CHOP on two cores as on one (4 steps of 24 bits apart at most)", worst, 4.0);
+    hostDrumsNow = 0;
 
     /* 5. the cost: units as the load's guard plans them, and the time on this machine (printed) */
     {

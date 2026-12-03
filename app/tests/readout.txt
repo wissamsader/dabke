@@ -4,7 +4,11 @@
 # COST (what sounds, in units, as planned: on two cores the core with more to do), VOICES (the notes sounding), DROPPED
 # (the notes let go), CORES (2, or 1 after a fallback), JOBS (the second core's), DOUBTS (its doubts), LATE (the audio's
 # late renders), LOAD2 (the second core's busy share, %), WAIT (the first's wait at the join, %), COST1 and COST2 (each
-# core's share, units). Only when asked: a page changing says its own words, not this. From the repository's root:
+# core's share, units). (0.40) Then a message of its own: SHED, DROPPED split by what each note was when let go (TAIL a
+# released note's, KEY a key held, ARP an arpeggio's, LATCHED a latched arpeggio's, FROZEN a note REC holds, LOOP a
+# loop's, PART the backing's, bass line's or drone line's, NOSTART a note that never started), and DRUMS2 (the blocks
+# whose drums the second core made). Only when asked: a page changing says its own words, not this. From the
+# repository's root:
 #   app/build/host/dabke_host app/tests/readout.txt OUTDIR
 # (each "said" looks at what was said since the one before: one a "where". LOAD, LOAD2 and WAIT are the host's own
 # timing here, not checked)
@@ -15,7 +19,9 @@ where
 said DABKE. HOME. TRACK 1, MIJWIZ.
 where
 said COST1 83 COST2 0
-# ---- the rhythm, six keys held on track 1 (POLY): the second core makes some of them
+# ---- the rhythm, six keys held on track 1 (POLY): (0.40) the second core makes the drums, a block late (158 units and
+# the job's own 12: 170), the first the effects, the mix and the six notes (259): 273 as planned (0.39: 351, the second
+# core some of the notes, the drums on the first)
 tap ENV
 wait 30
 turn K2 2
@@ -34,13 +40,17 @@ key 7 down
 key 9 down
 wait 200
 where
-said COST 351 VOICES 6 DROPPED 0 CORES 2 JOBS
+said COST 273 VOICES 6 DROPPED 0 CORES 2 JOBS
 where
 said DOUBTS 0 LATE 0 LOAD2
 where
-said COST1 339 COST2 90
+said COST1 259 COST2 170
+where
+said SHED TAIL 0 KEY 0 ARP 0 LATCHED 0 FROZEN 0 LOOP 0 PART 0 NOSTART 0 DRUMS2
 where
 unsaid JOBS 0 DOUBTS
+where
+unsaid DRUMS2 0
 # ---- a doubt: the fallback shows, one core, its doubt counted, the plan all on the first
 c2bad 1
 wait 30
@@ -59,6 +69,8 @@ wait 200
 expect voice_cap 3
 where
 said BUDGET 354 COST 339 VOICES 3 DROPPED 6 CORES 1
+where
+said SHED TAIL 0 KEY 6 ARP 0 LATCHED 0 FROZEN 0 LOOP 0 PART 0 NOSTART 0 DRUMS2
 cpu 100
 key 0 up
 key 2 up

@@ -60,6 +60,19 @@ static void notes8(void)                 /* eight notes, two on each of four tra
     int t;
     for (t = 0; t < 4; t++) { start(R_KEY, t, 48 + 5 * t, 100); start(R_KEY, t, 55 + 5 * t, 100); }
 }
+static void drums_start(void)            /* (0.40) a start on two cores, each track its sound as at a first start (the
+                                          * rhythm's drum sounds on theirs), no effect, the dice as at a power-on */
+{
+    int t;
+    dabke_init();
+    seed = 22222u; seed2 = 0x1B873593u; seedOrn = 777u;
+    c2Quit = 0;
+    dabke_cores(1);
+    dabke_par(P_REVERB, 0.0f); dabke_par(P_ECHO, 0.0f); dabke_par(P_CHORUS, 0.0f); dabke_par(P_HISS, 0.0f);
+    dabke_par(P_WOW, 0.0f); dabke_par(P_AGE, 0.0f); dabke_par(P_PA, 0.0f); dabke_par(P_DRIVE, 0.0f);
+    for (t = 0; t < DAB_NTRK; t++) dabke_track_sound(t, t, t == PART_LEAD || t == PART_LEFT ? MD_ORGAN : 0);
+    dabke_render(out, 256, GAIN);
+}
 static int sounding(void) { int i, n = 0; for (i = 0; i < NV; i++) n += vo[i].used && vo[i].gate; return n; }
 static double peak_of(void) { double p = 0.0; int j; for (j = 0; j < 512; j++) if (fabs((double)out[j]) > p) p = fabs((double)out[j]); return p; }
 static int heard(int blocks)             /* the next renders: heard, every one */
@@ -242,6 +255,101 @@ int main(void)
         voices_job(arg);
         check(c2Bad == 1, "a note's track read wrong: not made, a doubt", c2Bad, 1);
         vo[i].tr = 0;
+    }
+
+    /* 10. (0.40) THE DRUMS ON THE SECOND CORE, A BLOCK LATE (dabke.c djob_t): the rhythm alone, no effect, on one core
+     * (a copy of this process) and on two: on two every sample is the one core's 32 frames (a block, 0.73 ms) later, to
+     * the bit, the same noise in them; the second core made them, block after block */
+    {
+        int32_t (*d1)[512] = mmap(NULL, 300 * 512 * sizeof(int32_t), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON, -1, 0);
+        static int32_t d2[300][512];
+        long g, bad = 0, first = -1;
+        double dpk = 0.0;
+        uint32_t dj0;
+        drums_start();
+        for (i = 0; i < 40; i++) dabke_render(out, 256, GAIN);
+        fflush(stdout);
+        pid = fork();
+        if (pid == 0) {
+            dabke_cores(0);
+            dabke_run(1);
+            for (i = 0; i < 300; i++) { dabke_render(out, 256, GAIN); memcpy(d1[i], out, sizeof out); }
+            _exit(0);
+        }
+        waitpid(pid, &k, 0);
+        dj0 = c2DrumJobs;
+        dabke_run(1);
+        for (i = 0; i < 300; i++) { dabke_render(out, 256, GAIN); memcpy(d2[i], out, sizeof out); }
+        for (g = 0; g < 300L * 256L; g++) {
+            int c;
+            for (c = 0; c < 2; c++) {
+                int32_t b2 = d2[g / 256][2 * (g % 256) + c], b1 = g >= BS ? d1[(g - BS) / 256][2 * ((g - BS) % 256) + c] : 0;
+                if (fabs((double)b1) > dpk) dpk = fabs((double)b1);
+                if (g >= BS && b2 != b1) { bad++; if (first < 0) first = g; }
+            }
+        }
+        check(dpk > 1e5, "the rhythm alone, no effect: heard", dpk, 1e5);
+        check(c2DrumJobs - dj0 >= 290u, "two cores: the second made the drums, every block", (double)(c2DrumJobs - dj0), 290);
+        check(bad == 0, "two cores: the one core's sound a block later (32 frames), every sample to the bit", (double)bad, 0);
+        munmap(d1, 300 * 512 * sizeof(int32_t));
+    }
+
+    /* 11. (0.40) the drums' job doubted as the notes' are: a guard word read wrong (made, one core from then, the drums
+     * on: late on the first till they are silent), a line not a number (that block's drums silent, their state checked),
+     * the record read wrong (nothing made, made on the first core), a drum's track read wrong (bounded, a doubt) */
+    {
+        double pk;
+        int nan = 0;
+        drums_start();
+        for (i = 0; i < 4; i++) dabke_render(out, 256, GAIN);
+        dabke_run(1);
+        for (i = 0; i < 20; i++) dabke_render(out, 256, GAIN);
+        check(dLate && !c2Quit, "the rhythm on two cores: its drums a block late", dLate, 1);
+        before = (int)c2Trips;
+        c2Inject = 1;                    /* (a guard word read wrong) */
+        dabke_render(out, 256, GAIN);
+        check((int)c2Trips > before && c2Quit, "the drums' job, a guard word read wrong: counted, one core", c2Trips, before + 1);
+        for (i = 0, pk = 0.0; i < 40; i++) { dabke_render(out, 256, GAIN); if (peak_of() > pk) pk = peak_of(); }
+        check(pk > 1e5 && dLate, "the drums heard after, made on the first (a block late still, as they ring)", pk, 1e5);
+        dabke_run(0);
+        for (i = 0; i < 400 && dLate; i++) dabke_render(out, 256, GAIN);
+        check(!dLate, "the rhythm stopped, its drums silent: made at once again on the first core, as up to 0.39", dLate, 0);
+        dabke_cores(1);
+        c2Quit = 0;
+        dabke_run(1);
+        for (i = 0; i < 20; i++) dabke_render(out, 256, GAIN);
+        c2Inject = 3;                    /* (a number that is no number in what it made: the drums' lines too) */
+        dabke_render(out, 256, GAIN);
+        for (k = 0; k < 512; k++) if (out[k] != out[k] || fabs((double)out[k]) > 2.2e9) nan = 1;
+        check(c2Quit && !nan, "the drums' lines not numbers: silent that block, one core", c2Quit, 1);
+        check(d_sane(), "the drums' state numbers after", d_sane(), 1);
+        dabke_cores(1);
+        c2Quit = 0;
+        for (i = 0; i < 4; i++) dabke_render(out, 256, GAIN);
+        {
+            uint32_t arg = (uint32_t)BS << 16 | 1u << 22;
+            arg |= arg_sum(arg) << 28;
+            c2Msh = 0u; c2Mshn = ~0u;
+            for (k = 0; k < DAB_NTRK; k++) for (i = 0; i < BS; i++) dl[k][i] = 0.5f;
+            c2Dsh = 3u; c2Dshn = ~3u;    /* (a record that is none) */
+            voices_job(arg);
+            check(c2Bad == 2 && dl[0][0] == 0.5f, "the drums' record read wrong: caught, nothing made", c2Bad, 2);
+            c2Dsh = 1u; c2Dshn = 1u;     /* (its inverted copy read wrong) */
+            voices_job(arg);
+            check(c2Bad == 2, "its inverted copy read wrong: caught", c2Bad, 2);
+            c2Dsh = 0u; c2Dshn = ~0u;    /* (the drums' bit, no record) */
+            voices_job(arg);
+            check(c2Bad == 2, "the drums' bit with no record: caught", c2Bad, 2);
+            c2Dsh = (djRun & 1u) + 1u; c2Dshn = ~c2Dsh;
+            DJ[djRun & 1u].m = BS;
+            DJ[djRun & 1u].tr[D_DUM] = 200;   /* (a drum's track read wrong) */
+            voices_job(arg);
+            check(c2Bad == 1, "a drum's track read wrong: bounded, a doubt", c2Bad, 1);
+            DJ[djRun & 1u].tr[D_DUM] = 0;
+            voices_job(arg);
+            check(c2Bad == 0, "read right: made", c2Bad, 0);
+            c2Dsh = 0u; c2Dshn = ~0u;
+        }
     }
 
     /* 9. one core (the second never started, as up to 0.24): every note on the first, no job */

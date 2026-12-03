@@ -2,8 +2,11 @@
 # between the FM-1's two cores each block (the second's code in RAM); its work checked (guard words, the job's argument
 # with its own sum and the notes again apart, every index it reads bounded, what it made numbers). At any doubt its notes
 # are made on the first core or checked, never all cut, and the FM-1 goes on one core until it is switched off. The
-# render's cost in this scene (the rhythm, the effects as at a start, six notes): 417 units on one core; on two 351
-# (the effects and the mix 261, then the longer of the two cores' notes: the second's job, 90).
+# render's cost in this scene (the rhythm, the effects as at a start, six notes): 417 units on one core; on two 351 up
+# to 0.39 (the effects, the mix and the drums 261, then the longer of the two cores' notes: the second's job, 90).
+# (0.40) The drums on the second core, a block late (dabke.c djob_t): on two 273, the first core the effects, the mix
+# and the six notes (103 + 156: 259), the second the drums (158) and its job's own 12 (170), the longer; at a doubt the
+# drums too are made on the first core or silent a block, as its notes.
 # From the repository's root:
 #   app/build/host/dabke_host app/tests/cores.txt OUTDIR
 # (cores: the notes on 1 or 2 cores now; c2jobs: the second core's jobs; c2trips: its doubts; c2quit: given up this
@@ -35,9 +38,10 @@ expect voices_all 6
 expect cores 2
 expect c2jobs >100
 expect c2trips 0
-expect cost 351
-expect cost1 339
-expect cost2 90
+expect cost 273
+expect cost1 259
+expect cost2 170
+expect c2drums >100
 expect late 0
 # ---- a guard word read wrong: given up, one core from then; no note cut
 c2bad 1
