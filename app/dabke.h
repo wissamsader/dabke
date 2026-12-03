@@ -254,6 +254,9 @@ void dabke_freeze(int track, int on);   /* REC: the track frozen: the notes of i
                                          * lets that note go (the last one: the track no longer frozen) */
 void dabke_freeze_kept(int track, int back);   /* (0.38) PLAY's stop (back 0: its notes let go, silent) and return (back 1:
                                           * frozen again): as dabke_freeze, the cloud's lock on it kept for the return */
+void dabke_freeze_drop(int track);       /* (0.39) the cloud's lock dabke_freeze_kept kept on it ends, the return never
+                                          * coming (a MIDImix REC ARM tapped): nothing let go, nothing frozen; frozen again
+                                          * meanwhile, as it is */
 void dabke_loop_off(int track, int off);   /* SEQ: the track's loop (a drum sound: its own steps) stopped, kept (off 1);
                                          * playing again (0), from the next bar */
 void dabke_track_clear(int track);      /* SEQ held: the track's loop gone, every take (a drum sound: its own steps, the
@@ -331,6 +334,8 @@ int dabke_cpu2_quit(void);              /* 1: the engine gave the second core up
 void dabke_cpu2_said(uint32_t *jobs, uint32_t *here, uint32_t *trips);   /* (its jobs done there, here, its doubts) */
 #ifdef PLAT_HOST
 int dabke_host_voices(int track);
+int dabke_host_shed(int kind);          /* (0.39: DROPPED's notes, since the start, by what each was when let go: dabke.c
+                                         * shedK) */
 int dabke_host_cpu(int scale_pct);      /* (the tests: the render's measured time as if this % of it; the cap now) */
 int dabke_host_drone(void);
 int dabke_host_drone_note(void);

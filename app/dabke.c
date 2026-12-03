@@ -1333,6 +1333,9 @@ static int guard_cap = NV, guard_parts = NV;   /* the notes the load's guard let
 static int held_on(int t, int n);
 static int arp_lat(int t);              /* (a track's latched arpeggio playing on by itself, no key of it down) */
 #define AR_LATCHED(t) arp_lat(t)
+#ifdef PLAT_HOST
+static void shed_count(int m, int tr, int note, int gate, int started);   /* (0.39, the tests: below) */
+#endif
 static int v_part(const voice_t *v)
 {
     int t = v->tr & 7;
@@ -1408,6 +1411,9 @@ static int shed_one(int want, int maxr) /* a note goes (shed_rank's order, below
         int kk = an_kept();
         for (i = 0; i < NV; i++) if (vo[i].used && vo[i].m == R_ANS && !vo[i].die && i != kk) AN.hisfirst++;
     }
+#endif
+#ifdef PLAT_HOST
+    shed_count(vo[best].m, vo[best].tr, vo[best].n, vo[best].gate, 1);
 #endif
     vo[best].die = 1; vo[best].gate = 0; vo[best].dg = 1.0f;
     st.shed++;
@@ -1545,7 +1551,13 @@ static int start(int m, int tr, int note, int vel)   /* a note of that role on t
                                      * drone line's) */
         int part = m == R_BACK || m == R_BASS || m == R_DRN || (m == R_KEY && (held_on(tr, note) || AR_LATCHED(tr)));
         slot = free_slot(tr, part);
-        if (slot < 0) { st.shed++; return -1; }
+        if (slot < 0) {
+#ifdef PLAT_HOST
+            shed_count(m, tr, note, 1, 0);
+#endif
+            st.shed++;
+            return -1;
+        }
     }
     st.starts[tr]++;
     voice_init(&vo[slot], slot, m, tr, note, vel, 0);
@@ -2041,13 +2053,17 @@ static void an_freeze(int t, int how)   /* (0.31) REC on track t (after it), hel
                                          * 0.38). how: 0 let go (none on it), 1 frozen by REC, (0.38) 2 let go by PLAY's
                                          * stop (a lock kept for its return), 3 frozen again by PLAY's return or after a
                                          * power-on (a lock as it was: in its place; none at all and it the core while
-                                         * ANSWER is ARP: one, as REC) */
+                                         * ANSWER is ARP: one, as REC), (0.39) 4 a lock 2 kept whose return never comes
+                                         * (a REC ARM tapped, its press's letting go stands): it ends, its track holding
+                                         * nothing (frozen again meanwhile: as it is) */
 {
     if (t < 0 || t >= DAB_NTRK) return;
-    if (how == 0) {
+    if (how == 0 || (how == 4 && !an_holds(t))) {
         an_unlock(t);
         return;
     }
+    if (how == 4)
+        return;
     if (how == 2) {
         if (an_locked(t)) AN.lkept |= (uint8_t)(1u << t);
         return;
@@ -3975,6 +3991,9 @@ static void hold_off(int m, int n)      /* a held note's own key pressed again: 
         for (k = 0; k < AR[m].n; k++) if (AR[m].notes[k] == n) { arp_remove(m, n); arp_tell(m); break; }
     held_count();
     st.hold_ver++;
+    an_hold_trk();                      /* (0.39, the answer-lock review's 2: its last note let go, a lock there is gone
+                                         * now, whatever ANSWER is set to; up to 0.38 only ARP dropped it, so a later REC
+                                         * there brought it back) */
 }
 static void hold_move(int m, int from, int to, int slide)   /* a held note to another note (the octave changed under its
                                          * key, a key of a frozen one-note track): its voice moves there as it sounds (no
@@ -4428,15 +4447,28 @@ static void take(const msg_t *m)
     case M_MUTE: muteM = (uint8_t)m->a; break;
     case M_TSND:                        /* a track's sound: what it played stops (its held notes too), the rest as it was */
         track_sound(m->a, m->b >> 8, m->b & 127, m->b & DAB_AGAIN);
+        an_hold_trk();                  /* (0.39, the answer-lock review's 2: a drum sound let its held notes go: a lock
+                                         * there gone now, whatever ANSWER is set to; up to 0.38 only ARP dropped it, so a
+                                         * later REC there brought it back. One asleep for PLAY's return stays) */
         break;
     case M_HOLD:
         if (m->a) hold_press(); else { hold_release(); st.hold_ver++; }
         break;
     case M_HOLDOFF: hold_off(m->a, m->b); break;
-    case M_FREEZE: freeze(m->a, m->b & 1); an_freeze(m->a, m->b); break;   /* (0.31: the cloud's hold; 0.38: b 2 and
-                                         * 3, PLAY's stop and return, its lock kept) */
+    case M_FREEZE:                      /* (0.31: the cloud's hold; 0.38: b 2 and 3, PLAY's stop and return, its lock kept;
+                                         * 0.39: b 4, a lock kept that ends, nothing let go) */
+        if (m->b == 2 && AN.on == DAB_ANS_ARP && m->a == AN.core && an_holds(m->a) && an_hold_trk() < 0 && !AN.lkept)
+            an_lock(m->a);              /* (0.39, the answer-lock review's 1: REC first, ARP after, PLAY's stop, another
+                                         * track picked while stopped, PLAY: the answer was gone. ARP playing what REC
+                                         * holds on the picked track, no lock at all: that track the lock, asleep with
+                                         * its notes, back with them whatever track is picked then) */
+        if (m->b != 4) freeze(m->a, m->b & 1);
+        an_freeze(m->a, m->b);
+        break;
     case M_LOOPOFF: loop_off(m->a, m->b); break;
-    case M_TCLEAR: track_clear(m->a); if (m->a >= 0 && m->a < DAB_NTRK) an_unlock(m->a); break;   /* (0.38: no lock) */
+    case M_TCLEAR: track_clear(m->a); break;   /* (0.39, the owner's 12-03: only letting its notes go on its track ends
+                                         * a lock; a clear takes the loop, the notes REC holds there stay, their lock
+                                         * with them, sounding or kept for PLAY's return. 0.38: no lock) */
     case M_CHO: if (m->a >= 0 && m->a < DAB_NTRK) choT[m->a] = clampf(m->f, 0.0f, 1.0f); break;   /* (the mix glides
                                          * there) */
     case M_FXOFF:                       /* the MIXER's FX: the tracks' sends and CHORUS to none (the mix glides there),
@@ -6081,6 +6113,7 @@ void dabke_lock_clear(int track, int take) { post(M_LKCLEAR, track, take, 0, 0, 
 void dabke_mute(int mask) { post(M_MUTE, mask & 255, 0, 0, 0, 0); }
 void dabke_freeze(int track, int on) { post(M_FREEZE, track, on ? 1 : 0, 0, 0, 0); }
 void dabke_freeze_kept(int track, int back) { post(M_FREEZE, track, back ? 3 : 2, 0, 0, 0); }   /* (0.38) */
+void dabke_freeze_drop(int track) { post(M_FREEZE, track, 4, 0, 0, 0); }   /* (0.39) */
 void dabke_loop_off(int track, int off) { post(M_LOOPOFF, track, off ? 1 : 0, 0, 0, 0); }
 void dabke_track_clear(int track) { post(M_TCLEAR, track, 0, 0, 0, 0); }
 void dabke_fx_off(int mask) { post(M_FXOFF, mask & 255, 0, 0, 0, 0); }
@@ -6098,6 +6131,18 @@ int dabke_family_size(int f)
 }
 int dabke_sound_drums(int f) { return f >= SF_KICK && f < SF_N ? GN[f - SF_KICK] : 0; }
 #ifdef PLAT_HOST
+static uint32_t shedK[8];               /* (0.39, the owner's "make sure no drop") DROPPED (st.shed) split by what each note
+                                         * was: 0 a released note's tail, fading; 1 a key held (its finger down); 2 an
+                                         * arpeggio's note (its keys down); 3 a latched arpeggio's; 4 a note REC holds; 5 a
+                                         * loop's; 6 the backing's, the bass line's or the drone line's; 7 a note that
+                                         * never started (no room: it gave way) */
+static void shed_count(int m, int tr, int note, int gate, int started)
+{
+    int t = tr & 7;
+    shedK[!started ? 7 : !gate ? 0 : m == R_LOOP ? 5 : m != R_KEY ? 6 : held_on(t, note) ? 4 : arp_lat(t) ? 3
+          : AR[t].on ? 2 : 1]++;
+}
+int dabke_host_shed(int kind) { return kind >= 0 && kind < 8 ? (int)shedK[kind] : 0; }
 int dabke_host_voices(int t)            /* (the tests: the voices of track t sounding with their key or hold) */
 {
     int i, c = 0;

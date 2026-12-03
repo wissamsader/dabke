@@ -1,0 +1,928 @@
+# (0.39, the answer-lock review of 0.38, fm1-organ/docs/answer-lock-review-1203/dabke.md, and the owner's word on its
+# one open case) The cloud's lock (dabke.c an_hold_trk, an_freeze, an_lock; fm1-organ/docs/answer-lock-1203.md): what
+# 0.38 missed, one part a finding, each failing on 0.38 for the reason the review gives. 1: REC first, ARP after, PLAY's
+# stop, another track picked while stopped, PLAY: the answer was gone (his complaint through PLAY; the picked frozen
+# track ARP plays is the lock now when PLAY stops it, asleep, back with its notes). 2: a lock let go by its lit keys (or a
+# drum sound) while ANSWER was not ARP came back with the next REC there (dropped now when its hold ends, whatever ANSWER
+# is). 3: a jam load locked the track picked in the jam before (its ANSWER now reaches the engine before its frozen
+# tracks come back). 4 (the owner's, 12-03: only letting the notes go on its track ends a lock): a clear (REC ARM held a
+# second on the MIDImix, SEQ held a second) keeps the lock while its frozen notes stay, sounding or kept for PLAY's
+# return (0.38: it ended); a REC ARM tapped still lets it go. 5: the COMBO and RAGA MEOW reviews' findings tried here: a
+# lock asleep for a PLAY's return that never comes (a drum sound on its track then) is gone, not woken by a later REC
+# ARM (0.38: woken); the rest held already (the level after a power-on, the lock's own register, a take closed over a
+# lock, NEW). No an_held is read while ANSWER is not ARP: the probe drops a dead lock itself (the review's trap). From the
+# repository's root:
+#   app/build/host/dabke_host app/tests/answer_lock_review.txt OUTDIR
+# (an_held: the notes ARP holds; anN_n, anN_key, anN_vel: since an_mark; frozen, kept_frozen: a bit a track. Bayati on
+# D, track 3 LEFT HAND STRINGS: keys 9 D 62, 12 F 65, 16 A 69)
+wait 900
+reverb0
+listen
+loadpct fm1
+# the tempo at 90 (ALGO), the lead's ornaments off, the drone off (as app/tests/answer.txt)
+turn ALGO -25
+wait 60
+expect tempo 90
+tap LFO
+wait 30
+turn K4 -20
+wait 30
+tap LFO
+tap LFO
+wait 30
+turn K1 -5
+wait 30
+tap HOME
+wait 30
+# ANSWER ARP (the EDIT page's ANSWER row), VOICE 1 the QANUN, 2 and 3 OFF
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+turn K1 2
+wait 50
+said ANSWER ARP
+tap EDIT
+tap EDIT
+wait 50
+expect row 5
+turn K2 -30 10
+turn K3 -30 10
+wait 50
+expect c_av1 10
+expect c_av2 255
+expect c_av3 255
+tap HOME
+wait 50
+# (the EDIT page opens on its ANSWER row from here: from row 5, round to row 3)
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+tap HOME
+wait 50
+# (a letting go seen from the MIDImix since this power-on: SOLO's note off, nothing else; from now a REC ARM held a
+# second is a clear, midimix_buttons.txt)
+midi 80 1B 00
+wait 50
+
+# ---- 1a. (finding 1, his order) REC on track 3 while ANSWER is ON, ARP after, track 3 still picked: ARP plays its
+# hold; PLAY's stop; track 1 picked while stopped; PLAY's return: track 3's notes back AND the answer on them, track 1
+# picked, its keys changing nothing (0.38: back without it, silent until track 3 was picked again)
+tap EDIT
+wait 50
+expect row 3
+turn K1 -1
+wait 50
+said ANSWER ON
+tap HOME
+wait 50
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect track 3
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 200
+expect frozen 4
+tap EDIT
+wait 50
+expect row 3
+turn K1 1
+wait 50
+said ANSWER ARP
+tap HOME
+wait 50
+expect track 3
+expect an_held 3
+tap PLAY
+wait 300
+said ALL STOPPED
+expect frozen 0
+expect kept_frozen 4
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+tap PLAY
+wait 300
+said ALL BACK
+expect frozen 4
+expect track 1
+expect an_held 3
+an_mark
+wait 1500
+expect an1_n >2
+key 19 down 90
+wait 300
+expect an_held 3
+key 19 up
+wait 100
+# (let go on its own track: no lock, nothing held)
+press SEL
+tapkey w2
+release SEL
+wait 60
+tap REC
+wait 100
+expect frozen 0
+expect an_held 0
+# ---- 1b. (finding 1, the other way in) track 3 frozen while ANSWER is OFF; ARP on with track 1 picked (its own:
+# nothing); track 3 picked: its hold; PLAY's stop, track 1 picked, PLAY's return: the answer on track 3's (0.38: none)
+tap EDIT
+wait 50
+expect row 3
+turn K1 -2
+wait 50
+said ANSWER OFF
+tap HOME
+wait 50
+key 14 down 90
+key 19 down 90
+wait 300
+tap REC
+wait 60
+key 14 up
+key 19 up
+wait 200
+expect frozen 4
+press SEL
+tapkey w0
+release SEL
+wait 60
+tap EDIT
+wait 50
+expect row 3
+turn K1 2
+wait 50
+said ANSWER ARP
+tap HOME
+wait 50
+expect track 1
+expect an_held 0
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect an_held 2
+tap PLAY
+wait 300
+said ALL STOPPED
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+tap PLAY
+wait 300
+said ALL BACK
+expect frozen 4
+expect an_held 2
+an_mark
+wait 1500
+expect an1_n >2
+press SEL
+tapkey w2
+release SEL
+wait 60
+tap REC
+wait 100
+expect frozen 0
+expect an_held 0
+
+# ---- 2a. (finding 2) a lock let go by its lit keys while ANSWER is ON is gone for good: ARP, REC on track 3 (the lock);
+# ANSWER ON; each lit key pressed again there (let go); another chord frozen there while ANSWER is ON (no lock: only
+# REC with ANSWER on ARP makes one); track 1 picked, ARP again: track 1's, its keys (0.38: track 3's, the dead lock back
+# with the new hold)
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 200
+expect an_held 3
+tap EDIT
+wait 50
+expect row 3
+turn K1 -1
+wait 50
+said ANSWER ON
+tap HOME
+wait 50
+key 9 down 90
+wait 50
+key 9 up
+wait 50
+key 12 down 90
+wait 50
+key 12 up
+wait 50
+key 16 down 90
+wait 50
+key 16 up
+wait 100
+expect frozen 0
+key 7 down 90
+key 11 down 90
+key 14 down 90
+wait 300
+tap REC
+wait 60
+key 7 up
+key 11 up
+key 14 up
+wait 200
+expect frozen 4
+press SEL
+tapkey w0
+release SEL
+wait 60
+tap EDIT
+wait 50
+expect row 3
+turn K1 1
+wait 50
+said ANSWER ARP
+tap HOME
+wait 50
+expect track 1
+expect an_held 0
+key 12 down 90
+key 16 down 90
+wait 300
+expect an_held 2
+key 12 up
+key 16 up
+wait 100
+expect an_held 0
+press SEL
+tapkey w2
+release SEL
+wait 60
+tap REC
+wait 100
+expect frozen 0
+expect an_held 0
+# ---- 2b. (finding 2, the drum sound's way) a lock whose notes a drum sound let go while ANSWER is ON is gone for good:
+# ARP, REC on track 3 (the lock); ANSWER ON; track 3's sound to a drum sound (SELECT back past its first) and back to
+# LEFT HAND STRINGS; a chord frozen there while ANSWER is ON; track 1 picked, ARP again: track 1's (0.38: track 3's)
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 200
+expect an_held 3
+tap EDIT
+wait 50
+expect row 3
+turn K1 -1
+wait 50
+said ANSWER ON
+tap HOME
+wait 50
+turn SELECT -7
+wait 100
+expect tfam2 7
+expect frozen 0
+turn SELECT 7
+wait 100
+expect tfam2 2
+expect tidx2 6
+key 7 down 90
+key 11 down 90
+key 14 down 90
+wait 300
+tap REC
+wait 60
+key 7 up
+key 11 up
+key 14 up
+wait 200
+expect frozen 4
+press SEL
+tapkey w0
+release SEL
+wait 60
+tap EDIT
+wait 50
+expect row 3
+turn K1 1
+wait 50
+said ANSWER ARP
+tap HOME
+wait 50
+expect track 1
+expect an_held 0
+key 12 down 90
+key 16 down 90
+wait 300
+expect an_held 2
+key 12 up
+key 16 up
+wait 100
+press SEL
+tapkey w2
+release SEL
+wait 60
+tap REC
+wait 100
+expect frozen 0
+expect an_held 0
+
+# ---- 4a. (the owner's, 12-03) REC ARM held a second on the MIDImix clears the loop of a lock's track, its notes back
+# as they were: the lock stays with them, track 1 picked (0.38: the press ended it, the notes came back without it)
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 200
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+expect an_held 3
+midi 90 09 7F
+wait 100
+expect frozen 0
+wait 1000
+expect frozen 4
+said TRACK 3: NO LOOP HERE
+midi 80 09 7F
+wait 300
+expect frozen 4
+expect fz_n2 3
+expect track 1
+expect an_held 3
+an_mark
+wait 1500
+expect an1_n >2
+key 19 down 90
+wait 300
+expect an_held 3
+key 19 up
+wait 100
+# ---- 4b. the same while PLAY's stop keeps it: REC ARM held a second, the notes kept again for PLAY's return; PLAY's
+# return: the notes and the lock back, track 1 picked (0.38: the clear ended it)
+tap PLAY
+wait 300
+said ALL STOPPED
+expect kept_frozen 4
+midi 90 09 7F
+wait 1100
+midi 80 09 7F
+wait 300
+expect frozen 0
+expect kept_frozen 4
+expect an_held 0
+tap PLAY
+wait 300
+said ALL BACK
+expect frozen 4
+expect track 1
+expect an_held 3
+an_mark
+wait 1500
+expect an1_n >2
+# ---- 4c. a REC ARM tapped (shorter than a second) still lets it go: no lock, the answer on track 1's; tapped again,
+# track 3 frozen afresh and not picked: no lock, it never comes back (as 0.38)
+midi 90 09 7F
+midi 80 09 7F
+wait 300
+expect frozen 0
+expect an_held 0
+midi 90 09 7F
+midi 80 09 7F
+wait 300
+expect frozen 4
+expect track 1
+expect an_held 0
+key 12 down 90
+key 16 down 90
+wait 300
+expect an_held 2
+key 12 up
+key 16 up
+wait 100
+midi 90 09 7F
+midi 80 09 7F
+wait 300
+expect frozen 0
+# ---- 4d. SEQ held a second on a lock's track (a clear) keeps it too: locks on track 3 and on track 2 (the newest); on
+# track 3, SEQ held a second; track 2 let go (REC there): track 3's leads again (0.38: the clear had ended it, the
+# answer on track 2's: nothing)
+press SEL
+tapkey w2
+release SEL
+wait 60
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 200
+expect an_held 3
+press SEL
+tapkey w1
+release SEL
+wait 60
+expect track 2
+key 14 down 90
+key 19 down 90
+wait 300
+tap REC
+wait 60
+key 14 up
+key 19 up
+wait 200
+expect an_held 2
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect an_held 2
+press SEQ
+wait 1100
+release SEQ
+wait 100
+expect rec_track -1
+expect frozen 6
+press SEL
+tapkey w1
+release SEL
+wait 60
+expect an_held 2
+tap REC
+wait 100
+expect frozen 4
+expect track 2
+expect an_held 3
+an_mark
+wait 1500
+expect an1_n >2
+press SEL
+tapkey w2
+release SEL
+wait 60
+tap REC
+wait 100
+expect frozen 0
+expect an_held 0
+
+# ---- 4e. REC ARM pressed with a key of the lock's track down (ADDED TO THE HOLD), held a second: the clear gives the
+# hold back as it was, its lock in its place too: locks on track 3 and on track 2 (the newest); on track 3 a key down,
+# REC ARM 3 held a second (the key let go before it ends); track 2 let go: track 3's leads again (0.38: the clear had
+# ended it)
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 200
+press SEL
+tapkey w1
+release SEL
+wait 60
+key 14 down 90
+key 19 down 90
+wait 300
+tap REC
+wait 60
+key 14 up
+key 19 up
+wait 200
+expect frozen 6
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect an_held 2
+key 7 down 90
+wait 100
+midi 90 09 7F
+wait 100
+expect fz_n2 4
+key 7 up
+wait 1000
+said TRACK 3: NO LOOP HERE
+midi 80 09 7F
+wait 300
+expect frozen 6
+expect fz_n2 3
+press SEL
+tapkey w1
+release SEL
+wait 60
+tap REC
+wait 100
+expect frozen 4
+expect an_held 3
+press SEL
+tapkey w2
+release SEL
+wait 60
+tap REC
+wait 100
+expect frozen 0
+expect an_held 0
+# ---- 4f. a REC ARM pressed again with no letting go seen between (a note off lost): the first press's letting go stands,
+# its lock never comes back: locked on track 3, track 1 picked; REC ARM 3 down twice: track 3 frozen afresh, not picked,
+# no lock (the answer on track 1's)
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 200
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect an_held 3
+midi 90 09 7F
+wait 200
+expect frozen 0
+midi 90 09 7F
+wait 200
+midi 80 09 7F
+wait 300
+expect frozen 4
+expect track 1
+expect an_held 0
+midi 90 09 7F
+midi 80 09 7F
+wait 300
+expect frozen 0
+expect an_held 0
+press SEL
+tapkey w2
+release SEL
+wait 60
+
+# ---- 5e. (RAGA MEOW's finding 2, a lock left asleep whose PLAY's return never comes, woken by a later freeze: NEW resets
+# the engine here, 5d; this is DABKE's door) a lock asleep for PLAY's return, a drum sound on its track at the return:
+# its notes never come back, nor its lock; LEFT HAND STRINGS again, track 1 picked, REC ARM 3 tapped: track 3 frozen and
+# not picked, no lock (0.38: the old lock woke with it, the answer on track 3's)
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 200
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect an_held 3
+tap PLAY
+wait 300
+said ALL STOPPED
+expect kept_frozen 4
+press SEL
+tapkey w2
+release SEL
+wait 60
+tap HOME
+wait 50
+turn SELECT -7
+wait 100
+expect tfam2 7
+tap PLAY
+wait 300
+expect kept_frozen 0
+expect frozen 0
+turn SELECT 7
+wait 100
+expect tfam2 2
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect running 1
+tap PLAY
+wait 300
+expect running 0
+midi 90 09 7F
+midi 80 09 7F
+wait 300
+expect frozen 4
+expect track 1
+expect an_held 0
+key 12 down 90
+key 16 down 90
+wait 300
+expect an_held 2
+key 12 up
+key 16 up
+wait 100
+midi 90 09 7F
+midi 80 09 7F
+wait 300
+expect frozen 0
+# ---- 5b. (COMBO's finding 3, the picked track's PITCH: an answer here takes no track's PITCH, dabke.c render_voice)
+# its register is its lock's own: locked on track 3, track 4 (the bass line, a bass sound) picked: track 3's notes as
+# they are, D 62 to A 69 (an answer to the bass's keys goes two octaves up: the lock's never)
+press SEL
+tapkey w2
+release SEL
+wait 60
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 200
+press SEL
+tapkey w3
+release SEL
+wait 60
+expect track 4
+expect tfam3 3
+expect an_held 3
+an_mark
+wait 1500
+expect an1_n >2
+expect an1_key >61
+expect an1_key <70
+# ---- 5c. (COMBO's finding 4, a take closed over a lock's frozen notes) SEQ on track 3, a chord, REC with it down while
+# ARP (frozen, the lock), its keys let go, SEQ (the take closes): track 3 frozen still, its three notes, the lock on them
+# with track 1 picked
+press SEL
+tapkey w2
+release SEL
+wait 60
+tap REC
+wait 100
+expect frozen 0
+tap SEQ
+wait 90
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 400
+tap SEQ
+wait 100
+expect rec_track -1
+expect frozen 4
+expect fz_n2 3
+expect an_held 3
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect an_held 3
+an_mark
+wait 1500
+expect an1_n >2
+press SEL
+tapkey w2
+release SEL
+wait 60
+press SEQ
+wait 1100
+release SEQ
+wait 100
+tap REC
+wait 100
+expect frozen 0
+expect an_held 0
+# (the rhythm the take started: stopped, nothing kept for a PLAY)
+settle
+wait 300
+expect running 0
+expect kept_frozen 0
+# ---- 5a. (COMBO's finding 1, the answer's level after a power-on) locked on track 3, PLAY's stop, kept over a
+# power-off; PLAY's return: the lock on the picked track 3, its notes at the answer's level (DABKE spells a lock at
+# 90, a key's: up to 0.38 too)
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 200
+expect an_held 3
+tap PLAY
+wait 300
+said ALL STOPPED
+wait 6000
+expect dirty 0
+reboot
+wait 900
+expect track 3
+expect c_answer 2
+expect kept_frozen 4
+tap PLAY
+wait 300
+said ALL BACK
+expect frozen 4
+expect an_held 3
+an_mark
+wait 1500
+expect an1_n >2
+expect an1_vel >60
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect an_held 3
+expect an1_vel >60
+# (the EDIT page after a power-on opens on its first row: to the ANSWER row again)
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+wait 50
+expect row 3
+tap HOME
+wait 50
+
+# ---- 3. (finding 3) a jam loaded while another track is picked locks its own picked track: a jam kept with the rhythm
+# running, ANSWER ARP, tracks 1 and 3 frozen (ANSWER ON then: no lock), track 1 picked; track 3 picked; place 1 loaded:
+# track 1 picked, the answer on track 1's chord (0.38: track 3's, the track picked in the jam before)
+press SEL
+tapkey w2
+release SEL
+wait 60
+tap REC
+wait 100
+expect frozen 0
+tap EDIT
+wait 50
+expect row 3
+turn K1 -1
+wait 50
+said ANSWER ON
+tap HOME
+wait 50
+tap PLAY
+wait 100
+expect running 1
+press SEL
+tapkey w0
+release SEL
+wait 60
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 12 up
+key 16 up
+wait 200
+press SEL
+tapkey w2
+release SEL
+wait 60
+key 9 down 90
+key 12 down 90
+key 16 down 90
+wait 300
+tap REC
+wait 60
+key 9 up
+key 12 up
+key 16 up
+wait 200
+expect frozen 5
+press SEL
+tapkey w0
+release SEL
+wait 60
+tap EDIT
+wait 50
+expect row 3
+turn K1 1
+wait 50
+said ANSWER ARP
+tap HOME
+wait 50
+expect track 1
+expect an_held 2
+tap SAVE
+wait 60
+expect slot 0
+tap SAVE
+wait 100
+said KEPT IN 1:
+expect jam_used 1
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect track 3
+expect an_held 2
+tap SAVE
+wait 60
+expect slot 1
+turn SELECT -1
+wait 60
+expect slot 0
+tap PLAY
+wait 600
+said LOADED
+expect running 1
+expect track 1
+expect frozen 5
+expect an_held 2
+an_mark
+wait 1500
+expect an1_n >2
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect an_held 2
+
+# ---- 5d. (RAGA MEOW's finding 2) NEW, a clean jam: a lock made before it is none after it, not even asleep: REC ARM 3
+# tapped later (track 3 frozen, not picked), ANSWER ARP, track 1 picked: track 1's (as 0.38: NEW resets the engine)
+tap SAVE
+wait 60
+turn SELECT 4
+wait 60
+expect slot 5
+tap SAVE
+wait 60
+tap SAVE
+wait 600
+said NEW JAM
+expect frozen 0
+expect track 1
+tap EDIT
+wait 50
+expect row 3
+turn K1 2
+wait 50
+said ANSWER ARP
+tap HOME
+wait 50
+midi 90 09 7F
+midi 80 09 7F
+wait 300
+expect frozen 4
+expect track 1
+expect an_held 0
+key 12 down 90
+key 16 down 90
+wait 300
+expect an_held 2
+key 12 up
+key 16 up
+wait 100

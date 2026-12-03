@@ -697,6 +697,9 @@ static struct {
                                           * 0): only then is a REC ARM held a second a clear (one-feel-plan-1201.md A:
                                           * his MIDImix's releases are not known to come) */
     uint8_t ra_down, ra_done;            /* its REC ARMs held, a bit a strip; held a second, their clear done */
+    uint8_t ra_slp;                      /* (0.39) the REC ARMs whose press lets a frozen track go with the clear still to
+                                          * come: the cloud's lock on it asleep till then (held a second: back with the
+                                          * notes; let go before: it ends), a bit a strip */
     uint8_t ra_frz[8], ra_n[8], ra_note[8][4];   /* each one's track before its press: frozen (2: PLAY's stop kept it), its
                                           * held notes (to take the press back when the clear comes) */
     uint32_t ra_at[8];
@@ -2624,7 +2627,10 @@ static void freeze_track(int t, int on)
         dabke_freeze(t, 1);
         for (i = 0; i < n; i++)
             dabke_key(t | DAB_KEY_TRY, nn[i], 0);
-    } else
+    } else if (!on && (ui.ra_slp >> t & 1u))
+        dabke_freeze_kept(t, 0);             /* (0.39, the owner's 12-03: a REC ARM's letting go, its clear still to come:
+                                              * the cloud's lock on it kept asleep, recarm_hold) */
+    else
         dabke_freeze(t, on);
     ui.frz_seen = (uint8_t)(on ? ui.frz_seen | 1u << t : ui.frz_seen & ~(1u << t));
     trk_name(t, b);
@@ -2685,7 +2691,10 @@ static int bring_back(int fresh)         /* what PLAY's stop (or a jam just load
             frozen_back(t);
             ui.frz_seen |= (uint8_t)(1u << t);
             n++;
-        }
+        } else if (!fresh && (ui.kept_frozen >> t & 1u) && trk_drum(t))
+            dabke_freeze_drop(t);            /* (0.39, as RAGA MEOW's review's 2: a drum sound there now, its notes never
+                                              * come back, nor the cloud's lock kept with them; up to 0.38 it stayed asleep
+                                              * and a later REC ARM there woke it) */
     ui.kept_frozen = 0;
     if (set.x.frz) {
         set.x.frz = 0;
@@ -4461,8 +4470,13 @@ static void jam_apply(int ok, int was)   /* a jam just read into set, sq and jx 
     set_dirty = sq_dirty = 1;                /* (the session it is now: saved in the next quiet moment) */
     set_changed_at = plat_ms();
     ui.ver++;
-    if (was || jx.jplay)
+    if (was || jx.jplay) {
+        dabke_answer(picked(), an_get(A_ON), ARP_RATE[an_get(A_RATE) % 6], an_get(A_CHANCE), an_get(A_REV), an_get(A_AMT),
+                     an_get(A_CLOUD));       /* (0.39, the answer-lock review's 3: this jam's picked track and ANSWER before
+                                              * its frozen tracks come back, so a lock forms on its picked track; up to 0.38
+                                              * they came after, app_frame, and the track picked in the jam before locked) */
         bring_back(1);
+    }
 }
 static int live_to_l(void)               /* the jam he is in packed into L, before a load or NEW: 1 done; 0: it could not
                                           * be (too big for an object, the flash refused: said), nothing changes */
@@ -5381,6 +5395,11 @@ static void recarm_press(int i)          /* REC ARM: as REC, for its track, at o
 {
     const dabke_status_t *s = dabke_status();
     int k;
+    if (ui.ra_slp >> i & 1u) {               /* (0.39) its last press never let go: that press's letting go stands, the
+                                              * lock it kept asleep ends */
+        ui.ra_slp &= (uint8_t)~(1u << i);
+        dabke_freeze_drop(i);
+    }
     ui.ra_frz[i] = (uint8_t)((ui.kept_frozen >> i & 1u) ? 2 : trk_frozen(i));
     ui.ra_n[i] = (uint8_t)(s->fz_n[i] > 4 ? 4 : s->fz_n[i]);
     for (k = 0; k < 4; k++)
@@ -5389,6 +5408,10 @@ static void recarm_press(int i)          /* REC ARM: as REC, for its track, at o
         ui.ra_down |= (uint8_t)(1u << i);
         ui.ra_done &= (uint8_t)~(1u << i);
         ui.ra_at[i] = plat_ms();
+        if (ui.ra_frz[i] == 1)               /* (0.39, the owner's 12-03: a clear keeps the lock of the notes it gives
+                                              * back: frozen, its press lets the hold go with the cloud's lock on it
+                                              * asleep, freeze_track) */
+            ui.ra_slp |= (uint8_t)(1u << i);
     }
     freeze_press(i);
 }
@@ -5399,9 +5422,15 @@ static void recarm_hold(void)            /* (every frame) a REC ARM held a secon
     int i;
     for (i = 0; i < 8; i++) {
         int t = i, was;
+        if ((ui.ra_slp >> i & 1u) && !(ui.ra_down >> i & 1u)) {   /* (0.39) let go before a second (or the MIDImix
+                                              * gone): a tap, its letting go stands, the lock it kept asleep ends */
+            ui.ra_slp &= (uint8_t)~(1u << i);
+            dabke_freeze_drop(t);
+        }
         if (!(ui.ra_down >> i & 1u) || (ui.ra_done >> i & 1u) || plat_ms() - ui.ra_at[i] < 1000u)
             continue;
         ui.ra_done |= (uint8_t)(1u << i);
+        ui.ra_slp &= (uint8_t)~(1u << i);    /* (0.39: the lock asleep wakes with the notes, frozen_back below) */
         if (ui.ra_frz[i] == 2) {             /* (PLAY's stop had it kept: kept again, silent, as it was) */
             if (trk_frozen(t))
                 dabke_freeze_kept(t, 0);     /* (0.38: the cloud's lock on it, if one, kept too) */
@@ -5420,7 +5449,8 @@ static void recarm_hold(void)            /* (every frame) a REC ARM held a secon
         } else {                             /* (it let the hold go, or added to it: its held notes again, as they were) */
             int k;
             if (trk_frozen(t))
-                dabke_freeze(t, 0);
+                dabke_freeze_kept(t, 0);     /* (0.39: the cloud's lock on it, if one, kept for frozen_back: in its
+                                              * place again; 0.38 let it go) */
             set.x.frz_n[t] = ui.ra_n[i];
             for (k = 0; k < 4; k++)
                 set.x.frz_note[t][k] = ui.ra_note[i][k];
@@ -9367,6 +9397,22 @@ int app_expect(const char *what, int *got)
         *got = s->voices;
     else if (!strcmp(what, "shed"))
         *got = (int)s->shed;
+    else if (!strncmp(what, "shed_", 5)) {   /* (0.39) shed (DROPPED) split, since the start: shed_tail a released note's
+                                              * tail, shed_key a key held, shed_arp an arpeggio's note, shed_latched a
+                                              * latched arpeggio's, shed_frozen a note REC holds, shed_loop a loop's,
+                                              * shed_part the backing's, bass line's or drone line's, shed_nostart a note
+                                              * that never started; shed_held: key + arp + latched + frozen */
+        static const char *const W[8] = {"tail", "key", "arp", "latched", "frozen", "loop", "part", "nostart"};
+        int k;
+        for (k = 0; k < 8 && strcmp(what + 5, W[k]); k++)
+            ;
+        if (k < 8)
+            *got = dabke_host_shed(k);
+        else if (!strcmp(what + 5, "held"))
+            *got = dabke_host_shed(1) + dabke_host_shed(2) + dabke_host_shed(3) + dabke_host_shed(4);
+        else
+            return 0;
+    }
     else if (!strcmp(what, "late"))
         *got = (int)s->late;
     else if (!strncmp(what, "vfam", 4))      /* the family of a note sounding on track N (-1: none) */
