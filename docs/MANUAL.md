@@ -2,13 +2,28 @@
 
 DABKE is a free firmware for the M-VAVE FM-1 that makes it an Arabic wedding keyboard. It has lead voices with quarter tones on any note, a drone, bass and backing from the left hand, and a rhythm box of darbuka, tabl, riq, daf, sagat, kick and claps. Eight tracks loop or freeze what you play, ANSWER adds up to three voices that answer you, SAVE keeps whole jams, and an Akai MIDImix can work as its mixer.
 
-**Status.** This is version 0.40, a free public beta from STUDIOMORPHIK. It has been tested on one FM-1.
+**Status.** This is version 0.41, a free public beta from STUDIOMORPHIK. It has been tested on one FM-1.
+
+**New in 0.41.** A key's pressure counts from a lighter touch, gives all of PRESSURE before the hardest press, and comes in and goes out smoothly. PRESSURE SENS (the ORNAMENTS page, row 4, K2) sets how much press that takes, and the LEAN bar on the ORNAMENTS page shows how hard you press. See What changed in 0.41, below.
 
 **New in 0.40.** The rhythm's drums are made on the FM-1's second core, so many more of your notes fit while the rhythm runs. A locked answer stays with its track in more cases: through PLAY when REC came before ARP, and through a cleared loop. After a jam load it locks to the track picked in the jam. See What changed in 0.40, below.
 
 **New in 0.38.** The home page is the singer at a keyboard over a list of the eight tracks. ANSWER answers what you play with up to three voices. SAVE keeps whole jams in four places, and your jams can go to a file over USB. Each track has its own arpeggio, and the EFFECTS page starts with the picked track's SENDS, TONE and MOVE. If you played 0.22, read What changed in 0.38, below: SAVE, REC and the MIDImix's knobs work differently now.
 
 ![The home page with the rhythm running: the singer at his keyboard, the eight tracks listed under him, the rhythm's name at the bottom](img/screen-home.png "The home page, the rhythm running")
+
+---
+
+## What changed in 0.41
+
+0.41 changes how a key's pressure is read, and adds PRESSURE SENS and the LEAN bar. Everything else is as in 0.40: with no press, or with PRESSURE on NOTHING, DABKE sounds as 0.40 did. 0.41 loads what 0.40 saved as it is, with PRESSURE SENS at +2, and PRESSURE stays as you set it.
+
+| Part | In 0.40 | In 0.41 |
+| --- | --- | --- |
+| How hard to press | A press counted from a firmer touch, and all of PRESSURE came only with the hardest press | A press counts from a lighter touch, and all of PRESSURE comes before the hardest press |
+| Starting and letting go | PRESSURE came in with a small jump, and was gone a few hundredths of a second after you eased off | It comes in from nothing and goes out smoothly, also when your press moves from one track to another (LEFT KEYS on SPLIT or BASS) |
+| PRESSURE SENS | No such knob | The ORNAMENTS page, row 4, K2: -5 to +5, +2 as DABKE starts. Higher needs less press. A load or NEW leaves it as it is |
+| LEAN bar | None | At the right of the ORNAMENTS page's pictures, on all four rows: it fills red from the bottom as you press |
 
 ---
 
@@ -110,11 +125,11 @@ Each track's delay is its own, a lead sound's loop and arpeggio follow its PLAY,
 
 DABKE installs from the browser, with Chrome or Edge on a computer. Connect the FM-1 by USB, open the [DABKE installer](https://studiomorphik.com/dabke/install/) and follow its steps. The browser asks once to allow MIDI: allow it. Keep the cable in while it writes.
 
-You can also install `dabke-0.40.fwsc` with any FM-1 installer that takes a `.fwsc` package. To try DABKE first, the site's Emulator page runs it in your browser.
+You can also install `dabke-0.41.fwsc` with any FM-1 installer that takes a `.fwsc` package. To try DABKE first, the site's Emulator page runs it in your browser.
 
 To go back to another firmware, install that one the same way. When an installer starts writing over USB while DABKE runs, DABKE first saves anything it had not saved yet. When you install DABKE again, it goes on where you left it: its saves stay in the flash, unless the other firmware wrote over them (see below). To begin again from DABKE's first start instead, hold SAVE while you switch the FM-1 on (see Start fresh, in Saving). To keep your jams safe on a computer, back them up over USB first (see Back up over USB, in Saving).
 
-DABKE 0.40 loads what 0.22 saved, whole, and what the versions before it saved, as 0.22 did (see From 0.22, in Saving). At its first start after one of them it moves its saves into a new form, and 0.22 and the versions before it do not read what 0.40 saves: put one of them back and it may start as on its first start.
+DABKE 0.41 loads what 0.22 saved, whole, and what the versions before it saved, as 0.22 did (see From 0.22, in Saving). At its first start after one of them it moves its saves into a new form, and 0.22 and the versions before it do not read what 0.41 saves: put one of them back and it may start as on its first start.
 
 > Some other FM-1 firmwares keep their saves in the same part of the flash as DABKE. After you install one of them, DABKE can start fresh when you come back to it, as on its first start.
 
@@ -704,9 +719,9 @@ Up to 0.22, SAVE kept a track's sound as a MY SOUND, on the KEEP THE SOUND page.
 
 ### From 0.22
 
-DABKE 0.40 loads what 0.22 saved, whole: every track's sound, the settings, the loops, the steps, the locks and the MY SOUNDs. It writes nothing until you change something. A song from 0.22 sounds as it did. Each track's DRIVE, MID and HIGH start at 0, its MOVE at the centre with no chop, and ANSWER is OFF. Its reverb is the HALL at SIZE 35, DAMP 50 and PRE 20, a little more present than 0.22's. The arpeggio's settings go to every track's own arpeggio, and if it was on, it is on for the track that was picked. The four places and L start empty.
+DABKE 0.41 loads what 0.22 saved, whole: every track's sound, the settings, the loops, the steps, the locks and the MY SOUNDs. It writes nothing until you change something. A song from 0.22 sounds as it did. Each track's DRIVE, MID and HIGH start at 0, its MOVE at the centre with no chop, and ANSWER is OFF. Its reverb is the HALL at SIZE 35, DAMP 50 and PRE 20, a little more present than 0.22's. The arpeggio's settings go to every track's own arpeggio, and if it was on, it is on for the track that was picked. The four places and L start empty.
 
-0.40 also loads what 0.21, 0.20, 0.19 and the versions before them saved, as 0.22 did. 0.22 and the versions before it do not read what 0.40 saves. What 0.38 saved loads in 0.40 as it is.
+0.41 also loads what 0.21, 0.20, 0.19 and the versions before them saved, as 0.22 did. 0.22 and the versions before it do not read what 0.41 saves. What 0.38 and 0.40 saved loads in 0.41 as it is, with PRESSURE SENS at +2.
 
 ### Back up over USB
 
@@ -974,7 +989,7 @@ Turn TOP SOUND to clear the top sound (TOP SOUND CLEARED). The top sound is kept
 
 An Akai MIDImix on the FM-1's USB port works as DABKE's mixer: a strip for each track. Nothing on DABKE works only from the MIDImix. Every control has its place on the FM-1 too.
 
-![The ORNAMENTS page, row 4: HOME SCENE, USB PORT and KEY TOUCH](img/orn-4.png "The ORNAMENTS page, row 4: USB PORT on K3")
+![The ORNAMENTS page, row 4: HOME SCENE, PRESSURE SENS, USB PORT and KEY TOUCH](img/orn-4.png "The ORNAMENTS page, row 4: USB PORT on K3")
 
 To use it, set USB PORT (the ORNAMENTS page, row 4, K3) to AUTO and plug the MIDImix into the FM-1's USB port. With AUTO and no computer on the port, the port looks for a controller in turns, from 30 seconds after the FM-1 starts. The screen says CONTROLLER READY when it finds one, and CONTROLLER UNPLUGGED when it goes. With COMPUTER, as DABKE starts, the port stays a computer's. In AUTO the port also takes another USB MIDI controller, such as a keyboard.
 
@@ -1051,7 +1066,7 @@ Over the USB cable the FM-1 is also a sound card. Your computer can record DABKE
 
 **My changes were not kept.** DABKE saves the jam you are in only when nothing sounds: the rhythm stopped, no note sounding or frozen, and the sound faded out. Press PLAY to stop everything and wait a few seconds before you switch the FM-1 off. To keep a jam for good, SAVE it in a place.
 
-**DABKE started fresh.** Another firmware installed since may have written over DABKE's saves (see Install). So does putting 0.22 or an older DABKE back after 0.38 or 0.40.
+**DABKE started fresh.** Another firmware installed since may have written over DABKE's saves (see Install). So does putting 0.22 or an older DABKE back after 0.38, 0.40 or 0.41.
 
 **TOO MANY NOTES TO KEEP.** The jam has too many notes and locks for one place. Clear a loop or some locks, then SAVE again.
 

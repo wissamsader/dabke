@@ -50,7 +50,7 @@ The manual is at [studiomorphik.com/dabke/manual](https://studiomorphik.com/dabk
 [docs/MANUAL.md](docs/MANUAL.md).
 
 To go back to another firmware, install it the same way. DABKE keeps its saves where 0.22 and older do not read
-them: saves from 0.22 load whole in 0.40, but 0.22 does not see what 0.40 saves.
+them: saves from 0.22 load whole in 0.41, but 0.22 does not see what 0.41 saves.
 
 ## Beta
 
@@ -70,7 +70,7 @@ at `f66ac4a` with a few additions, on the `dabke` branch of
 [wissamsader/fm1-base](https://github.com/wissamsader/fm1-base/tree/dabke). Among them are `APP_UPDATE_SAVE` (the app
 saves its unsaved work when an update starts), the emulator on a phone, `plat_lights_breath` and its own `bsp/`
 submodule: felucca-bsp on the `dabke` branch of [wissamsader/felucca-bsp](https://github.com/wissamsader/felucca-bsp/tree/dabke),
-with three inline helpers. With them `--release 0.40` builds the released package byte for byte.
+with three inline helpers. With them `--release 0.41` builds the released package byte for byte.
 
     git clone --recursive https://github.com/wissamsader/dabke
     cd dabke
