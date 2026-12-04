@@ -7,6 +7,15 @@ o2 = ["dabke.c"]               # the sound engine, compiled on its own at -O2
 cpu2 = true                    # (0.25) the second core makes about half the notes (dabke.c voices_run, voices_job: its code in RAM)
 cpu2_fallback = true           # a second core that misreads or faults: one core from then (no restart), barred till power-off
 cpu2_stack = 4096              # its job's stack (render_voice on it; the default 2816)
+ir_pass = "layout041.py"       # (0.41) every function and constant of 0.40 where 0.40 has it: layout041.py, dabke.h DAB41_CODE
+layout_inline = ["unity touch_sens"]   # fm1-base's, written into 0.41's code that calls it (PRESSURE SENS)
+layout_pad = [                 # zero bytes before the function after one 0.41 made shorter (UNIT FUNCTION BYTES)
+  "unity ram_forget 6",        # app_log: its RANGE through log_pair41 (PRESSURE SENS)
+  "unity a_arc 8",             # pic_knobs: its pictures through knob_pics41 (the ORNAMENTS page's LEAN)
+  "unity strip 2",             # page_frame: its glasses through glasses41 (PRESSURE SENS's glass)
+  "dabke.c dabke_render 46",   # block: the keys' lean by press_block, each track's
+  "dabke.c dabke_pressure 4",  # dabke_press_debug: the lean as it eases
+  "dabke.c voices_job 20"]     # render_voice: each track's lean (RAM code)
 words = "words.tsv"
 ble = false                    # no Bluetooth
 wifi = false                   # no WiFi

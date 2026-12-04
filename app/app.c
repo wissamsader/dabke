@@ -790,6 +790,21 @@ static uint8_t boot_ui;                  /* app_init ran: the next first screen 
 static volatile uint8_t hush;            /* starting fresh: the render gives silence and leaves the engine alone */
 
 /* ----------------------------------------------------------------- helpers --- */
+/* (0.41) The helpers 0.41's own code calls (dabke.h DAB41_CODE: placed after all of 0.40's), written into it as 0.40's
+ * code has them written in already. The FM-1's compiler never writes a function into one placed in another section
+ * unless told to: called instead, each would be made a function of its own among 0.40's, and move all after it */
+#define DAB41_INL __attribute__((always_inline))
+static void text_cat(char *d, const char *s) DAB41_INL;
+static void changed(void) DAB41_INL;
+static int lk_ok(int id) DAB41_INL;
+static int lk_has(int t, int id) DAB41_INL;
+static int picked(void) DAB41_INL;
+static int step_held(void) DAB41_INL;
+static void clip_set(int32_t x, int32_t y, int32_t w, int32_t h) DAB41_INL;
+static void clip_all(void) DAB41_INL;
+static int in_strip(int32_t y0, int32_t y1) DAB41_INL;
+static int32_t ri(float v) DAB41_INL;
+static void glass(float cx, float y, float fill, float h) DAB41_INL;
 static void text_cat(char *d, const char *s)
 {
     while (*d)
@@ -1143,8 +1158,9 @@ static int same_text(const char *a, const char *b)   /* (the device has no strcm
     return *a == *b;
 }
 #define TOUCH_ON() (set.ch[C_TOUCH] != 0 || set.ch[C_PRESS] != 0)   /* the keys are sensed for the velocity or for the pressure */
-static int sens_get(void)                /* (0.41) PRESSURE SENS, -5 .. +5: kept as its step from +2 in set.x.rsv[0], 0 in
-                                          * every record before, so a song or a jam from before has RAGA MEOW's +2 */
+static inline __attribute__((always_inline)) int sens_get(void)   /* (0.41) PRESSURE SENS, -5 .. +5: kept as its step
+                                          * from +2 in set.x.rsv[0], 0 in every record before, so a song or a jam from
+                                          * before has RAGA MEOW's +2 */
 {
     int v = 2 + (int8_t)set.x.rsv[0];
     return v < -5 ? -5 : v > 5 ? 5 : v;
@@ -1180,6 +1196,12 @@ static void arp_view(int t)              /* (0.25) the ARP panel's choices and L
     set.ch[C_ARPSWING] = a[TA_SWING]; set.ch[C_ARPLATCH] = a[TA_LATCH];
     set.arp = (uint8_t)(set.tarp >> (t & 7) & 1u);
 }
+static DAB41_CODE void touch_on41(int on)   /* (0.41) the keys sensed or not (touch_on), and PRESSURE SENS with them, as
+                                          * RAGA MEOW's touch_set: choice_send's, TOUCH or PRESSURE set */
+{
+    touch_on(on);
+    touch_sens(sens_get());
+}
 static void choice_send(int c)          /* (one of a sound's: the sound the pages show, ed_trk's; one of the ARP panel's:
                                           * the picked track's arpeggio's, 0.25) */
 {
@@ -1195,11 +1217,9 @@ static void choice_send(int c)          /* (one of a sound's: the sound the page
     else if (c == C_LEFT || c == C_BACKING || c == C_BASSPLAY)
         left_send();
     else if (c == C_TOUCH)
-        touch_on(TOUCH_ON());
+        touch_on41(TOUCH_ON());
     if (c == C_PRESS)
-        touch_on(TOUCH_ON());
-    if (c == C_TOUCH || c == C_PRESS)        /* (0.41: and PRESSURE SENS, as RAGA MEOW's touch_set) */
-        touch_sens(sens_get());
+        touch_on41(TOUCH_ON());
 }
 
 static void model_defaults(int m)        /* an instrument chosen (the pages' sound's): its own knobs */
@@ -4012,11 +4032,6 @@ static void knob_step(int id, int n)
     case K_CENTS:
         note_cents(ui.cur, set.ntune[ui.cur] + n);
         return;
-    case K_SENS:                             /* (0.41) PRESSURE SENS: -5 .. +5, the keys' lean read at once */
-        set.x.rsv[0] = (uint8_t)(int8_t)(clamp(sens_get() + n, -5, 5) - 2);
-        touch_sens(sens_get());
-        changed();
-        return;
     case K_DRUM:
         ui.drum = (uint8_t)((ui.drum + n + DAB_NDRUM * 100) % DAB_NDRUM);
         ui.ver++;
@@ -4227,6 +4242,30 @@ static void knob_step(int id, int n)
     if (IS_KNOB(id))                         /* (a control of the scene: with its fader at the top, its top value) */
         ctl_move(id, knob_next(id, ctl_from(id), n));
 }
+static DAB41_CODE void sens_value41(char *b, const char **label);
+static DAB41_CODE void sens_step41(int n)   /* (0.41) PRESSURE SENS turned: -5 .. +5, the keys' lean read at once. A step
+                                          * held: no lock can hold it, said as knob_step says it of any such knob */
+{
+    if (step_held()) {
+        char b[24];
+        const char *label;
+        sens_value41(b, &label);
+        lock_refuse(label);
+        return;
+    }
+    n += sens_get();                         /* (plat.h's clamp, written in: see DAB41_INL) */
+    set.x.rsv[0] = (uint8_t)(int8_t)((n < -5 ? -5 : n > 5 ? 5 : n) - 2);
+    touch_sens(sens_get());
+    changed();
+}
+static DAB41_CODE void knob_step41(int id, int n)   /* (0.41) a knob turned: knob_step's, PRESSURE SENS's here */
+{
+    if (id != K_SENS) {
+        knob_step(id, n);
+        return;
+    }
+    sens_step41(n);
+}
 
 /* ---- KEEP THE JAM (0.25, one-feel-plan-1201.md B1 and B3, as COMBO 0.25's): SAVE opens it; SELECT picks a place,
  * the DAB_NJAM places, L (the jam he left at the last load or NEW, so neither ever loses one) and NEW; SAVE keeps the
@@ -4427,13 +4466,11 @@ static int dev_ch(int c)                 /* the FM-1's own settings: a jam loade
     return c == C_USB || c == C_TOUCH || c == C_PRESS || c == C_PSTEPS || c == C_SCENE || c == C_PANEL;
 }
 static uint8_t dev_keep[NCH];
-static uint8_t dev_sens DAB_APART;      /* (0.41: PRESSURE SENS's, kept with them) */
 static void dev_take(void)
 {
     int c;
     for (c = 0; c < NCH; c++)
         dev_keep[c] = set.ch[c];
-    dev_sens = set.x.rsv[0];                 /* (0.41: PRESSURE SENS too, as RAGA MEOW keeps its C_SENS) */
 }
 static void dev_give(void)
 {
@@ -4441,9 +4478,16 @@ static void dev_give(void)
     for (c = 0; c < NCH; c++)
         if (dev_ch(c))
             set.ch[c] = dev_keep[c];
-    set.x.rsv[0] = dev_sens;
 }
+static uint8_t dev_sens DAB41_BSS;      /* (0.41) PRESSURE SENS's, kept with them as RAGA MEOW keeps its C_SENS: taken just
+                                          * before dev_take (live_to_l41), given back just after dev_give (seq_sane41) */
 static void seq_sane(void);
+static DAB41_CODE void seq_sane41(void)  /* (0.41) jam_apply's: PRESSURE SENS given back (dev_give, just before, gave the
+                                          * others), then seq_sane */
+{
+    set.x.rsv[0] = dev_sens;
+    seq_sane();
+}
 static int bring_back(int fresh);
 static void steps_let_go(void);
 static void jam_apply(int ok, int was)   /* a jam just read into set, sq and jx (dev_take before; ok 0: none, the first
@@ -4468,7 +4512,7 @@ static void jam_apply(int ok, int was)   /* a jam just read into set, sq and jx 
     mv_sane();
     dev_give();
     set.rhy[0][23] = set.rhy[1][23] = 0;
-    seq_sane();
+    seq_sane41();
     view_load();
     push_all();
     if (!ok) {                               /* (the first ready sound on track 1, as a first start) */
@@ -4525,6 +4569,13 @@ static int live_to_l(void)               /* the jam he is in packed into L, befo
     jam_info(KEEP_L, (const jhead_t *)jam_buf);
     return 1;
 }
+static DAB41_CODE int live_to_l41(void)   /* (0.41) live_to_l, then PRESSURE SENS taken with the FM-1's own settings
+                                          * (jam_load's and jam_new's dev_take comes next) */
+{
+    int ok = live_to_l();
+    dev_sens = set.x.rsv[0];
+    return ok;
+}
 static void jam_keep(int p)              /* SAVE on a place (asked first if in use): the jam as it plays kept there */
 {
     uint8_t frz = set.x.frz, frzn[DAB_NTRK], fn[DAB_NTRK][4];
@@ -4575,7 +4626,7 @@ static void jam_load(int p)              /* PLAY on a place (or SAVE twice on L)
         return;
     }
     jam_label(p, b);                         /* (what it is: L's changes now) */
-    if (!live_to_l())                        /* (the one he is in, into L first: a load never loses a jam) */
+    if (!live_to_l41())                      /* (the one he is in, into L first: a load never loses a jam) */
         return;
     dev_take();
     jam_unpack(jam_buf2, n, 1);
@@ -4585,7 +4636,7 @@ static void jam_load(int p)              /* PLAY on a place (or SAVE twice on L)
 static void jam_new(void)                /* PLAY on NEW (or SAVE twice there): a clean jam, as a first start's; the one he
                                           * is in, in L */
 {
-    if (!live_to_l())
+    if (!live_to_l41())
         return;
     dev_take();
     jam_apply(0, 0);
@@ -4711,7 +4762,7 @@ static void turn(int e, int n)
         return;
     }
     if (e >= EN_K1 && e <= EN_K4)
-        knob_step(kctl(e - EN_K1), n);
+        knob_step41(kctl(e - EN_K1), n);
 }
 
 /* The development readout (fm1_remote.py log): why a lean does or does not bend. The picked track and the two settings
@@ -4726,6 +4777,12 @@ static void log_pair(char *b, const char *k, int32_t v)
     int_text(v, n);
     text_cat(b, n);
 }
+static const char S41_SENS_LOG[] DAB41_RO = " sens ";
+static DAB41_CODE void log_pair41(char *b, const char *k, int32_t v)   /* (0.41) app_log's RANGE, then PRESSURE SENS */
+{
+    log_pair(b, k, v);
+    log_pair(b, S41_SENS_LOG, sens_get());
+}
 void app_log(void (*line)(const char *t))
 {
     char b[48];
@@ -4735,7 +4792,7 @@ void app_log(void (*line)(const char *t))
     dabke_press_debug(o);
     b[0] = 0;
     log_pair(b, "trk ", set.track); log_pair(b, " touch ", set.ch[C_TOUCH]); log_pair(b, " mode ", set.ch[C_PRESS]);
-    log_pair(b, " range ", set.ch[C_BEND]); log_pair(b, " sens ", sens_get());   /* (0.41: PRESSURE SENS) */
+    log_pair41(b, " range ", set.ch[C_BEND]);   /* (0.41: and PRESSURE SENS) */
     line(b);
     b[0] = 0;
     log_pair(b, "lean ", ui.press_sent); log_pair(b, " on ", ui.press_trk); log_pair(b, " peak ", ui.cnt_peak);
@@ -5908,12 +5965,19 @@ static void fresh_input(uint32_t btn)
     plat_lights_mid(0, 0);
 }
 
-static float lean_of(uint32_t p)         /* (0.41) a key's pressure as read (0..127) as the lean sent, 0..1: RAGA MEOW 0.47's
-                                          * (app.c input): from 8 up, all of it at 108; up to 0.40 p / 127, from 10 (a step
-                                          * of 10/127 as a lean began) and all of it only at 127 */
+static inline __attribute__((always_inline)) float lean_of(uint32_t p)   /* (0.41) a key's pressure as read (0..127)
+                                          * as the lean sent, 0..1: RAGA MEOW 0.47's (app.c input): from 8 up, all of it at
+                                          * 108; up to 0.40 p / 127, from 10 (a step of 10/127 as a lean began) and all of
+                                          * it only at 127 */
 {
     float v = (float)(p > 8u ? p - 8u : 0u) * (1.0f / 100.0f);
     return v > 1.0f ? 1.0f : v;
+}
+static DAB41_CODE void dabke_pressure41(int tracks, float v)   /* (0.41) input's lean, sent as RAGA MEOW's (lean_of):
+                                          * input works out p / 127 as up to 0.40, the pressure p taken back from it here
+                                          * (exactly: checked for every p to 99,999) */
+{
+    dabke_pressure(tracks, lean_of((uint32_t)(v * 127.0f + 0.5f)));
 }
 static void input(void)
 {
@@ -6008,10 +6072,10 @@ static void input(void)
     if (pmax && ptrk != ui.press_trk) {      /* (another track leant on: said even when the pressure is the same) */
         ui.press_trk = (uint8_t)ptrk;
         ui.press_sent = (uint8_t)pmax;
-        dabke_pressure((int)ptrk, lean_of(pmax));
+        dabke_pressure41((int)ptrk, (float)pmax * (1.0f / 127.0f));
     } else if ((uint8_t)pmax != ui.press_sent && (pmax == 0 || pmax > ui.press_sent + 1u || pmax + 1u < ui.press_sent)) {
         ui.press_sent = (uint8_t)pmax;
-        dabke_pressure(pmax ? (int)ptrk : 0, lean_of(pmax));
+        dabke_pressure41(pmax ? (int)ptrk : 0, (float)pmax * (1.0f / 127.0f));
     }
     if (btn != ui.btn)
         ui.ver++;
@@ -6736,7 +6800,6 @@ static float knob_fill(int id)           /* how full a knob's glass is, 0..1: wh
     case K_TLEN: return fm_minf(1.0f, (float)trk_nsteps(t) / (float)DAB_TSTEPS);
     case K_SECOND: return (float)(ui.r1 + 1) / (float)rhythm_total();
     case K_QDEPTH: return (float)(set.qdepth - 20) / 60.0f;
-    case K_SENS: return (float)(sens_get() + 5) / 10.0f;
     case K_CENTS: return (float)(set.ntune[ui.cur % 12] + 100) / 200.0f;
     case K_NOTE: return (float)(ui.cur % 12) / 11.0f;
     case K_TRACK: return (float)t / (float)(DAB_NPART - 1);
@@ -6781,8 +6844,6 @@ static const char *glass_label(int id, const char *label, int arp)   /* a knob's
     if (id == K_ARATE || id == K_AAMT || id == K_ADECAY || id == K_AREV)   /* (0.28: ANSWER's, shorter on a glass, as
                                           * RAGA MEOW's; 0.37 its ATTACK's, RAGA MEOW 0.44's: up to 0.36 "ANSWER ATT") */
         label = id == K_ARATE ? "ARP RATE" : id == K_AAMT ? "REV AMT" : id == K_AREV ? "ATTACK" : "DECAY";
-    if (id == K_SENS)                        /* (0.41: RAGA MEOW's glass, "SENS") */
-        label = "SENS";
     return label;
 }
 static void glasses(const uint16_t *ids, int arp)   /* the row's four, K1 to K4: a glass each, as full as its knob is
@@ -6811,6 +6872,39 @@ static void glasses(const uint16_t *ids, int arp)   /* the row's four, K1 to K4:
         if (set.track && lk_ok(pid) && lk_has(picked(), pid))
             plock((int32_t)cx + 13, 192, K_LK);
     }
+}
+static const char S41_SENS[] DAB41_RO = "SENS";
+static DAB41_CODE void sens_glass41(int k)   /* (0.41) PRESSURE SENS's glass in place k, as glasses() draws a knob's (RAGA
+                                          * MEOW's: "SENS" under it, its value under that); never "--", never a lock's */
+{
+    float cx = (float)(k * 60 + 30);
+    char v[40];
+    const char *label;
+    int pid = strip_id(K_SENS) >= 0 ? strip_id(K_SENS) : K_SENS;
+    if (!in_strip(186, 240))
+        return;
+    sens_value41(v, &label);
+    glass(cx, 186.0f, (float)(sens_get() + 5) / 10.0f, 24.0f);
+    TXF(S41_SENS, (int32_t)cx, 226, 0, K_FAINT, 1, 58);
+    TXF(v, (int32_t)cx, 238, 1, kv_locked ? K_LK : K_INK, 1, 58);
+    if (set.track && lk_ok(pid) && lk_has(picked(), pid))
+        plock((int32_t)cx + 13, 192, K_LK);
+}
+static DAB41_CODE void glasses41(const uint16_t *ids, int arp)   /* (0.41) page_frame's: glasses(), and PRESSURE SENS's
+                                          * glass in its place (glasses() leaves it empty; the four never overlap) */
+{
+    uint16_t o[4];
+    int k, sens = -1;
+    for (k = 0; k < 4; k++) {
+        o[k] = ids[k];
+        if (ids[k] == K_SENS) {
+            o[k] = K_NONE;
+            sens = k;
+        }
+    }
+    glasses(o, arp);
+    if (sens >= 0)
+        sens_glass41(sens);
 }
 
 /* ---- him, small and in ink, where RAGA MEOW draws its cat: his keffiyeh (its red lattice, its red hem), its black
@@ -7823,13 +7917,6 @@ static void knob_value(int id, char *b, const char **label)   /* a knob's name a
         text_cat(b, t);
         text_cat(b, " CT");
         return;
-    case K_SENS:                             /* (0.41) RAGA MEOW's: "PRESSURE SENS +2" (on its glass "SENS") */
-        *label = "PRESSURE SENS";
-        if (sens_get() > 0)
-            text_cat(b, "+");
-        int_text(sens_get(), t);
-        text_cat(b, t);
-        return;
     case K_CENTS:                            /* the note NOTE points at: its cents */
         *label = "ITS CENTS";
         int_text(set.ntune[ui.cur % 12], t);
@@ -7996,6 +8083,27 @@ static void knob_value(int id, char *b, const char **label)   /* a knob's name a
     } else
         *label = "";
 }
+static const char S41_PSENS[] DAB41_RO = "PRESSURE SENS", S41_PLUS[] DAB41_RO = "+";
+static DAB41_CODE void sens_value41(char *b, const char **label)   /* (0.41) PRESSURE SENS's name and value, as
+                                          * knob_value gives a knob's: RAGA MEOW's "PRESSURE SENS +2" (on its glass "SENS") */
+{
+    char t[12];
+    b[0] = 0;
+    kv_locked = 0;
+    *label = S41_PSENS;
+    if (sens_get() > 0)
+        text_cat(b, S41_PLUS);
+    int_text(sens_get(), t);
+    text_cat(b, t);
+}
+static DAB41_CODE void knob_value41(int id, char *b, const char **label)   /* (0.41) knob_value's, PRESSURE SENS's here */
+{
+    if (id != K_SENS) {
+        knob_value(id, b, label);
+        return;
+    }
+    sens_value41(b, label);
+}
 
 /* ---- the pages' pictures ---- */
 static const float ICX[4] = {37.0f, 90.0f, 150.0f, 203.0f};   /* the knobs' pictures' middles: over their glasses, the
@@ -8013,6 +8121,41 @@ static void knob_pics(const uint16_t *ids, float y, float h)   /* a row's four k
         icon(ids[k], x0, y, 54.0f, h, t_now);
         clip_all();
     }
+}
+static const char S41_LEAN[] DAB41_RO = "LEAN";
+static DAB41_CODE void orn_pics41(const uint16_t *ids, float y, float h)   /* (0.41) the ORNAMENTS page's pictures: the
+                                          * last of them ending at 212 (228 elsewhere, knob_pics), and its LEAN beside
+                                          * them, where PRESSURE and PRESSURE SENS are: the lean on the keys now, a red
+                                          * level, RAGA MEOW 0.47's (app.c pic_meend: on its EDIT page's rows with PRESSURE
+                                          * and SENS), as it eases (the most leant track's) */
+{
+    uint16_t three[4];
+    float x0 = ICX[3] - 27.0f;
+    three[0] = ids[0]; three[1] = ids[1]; three[2] = ids[2]; three[3] = K_NONE;
+    knob_pics(three, y, h);
+    if (ids[3] != K_NONE) {
+        clip_set(ri(x0) + 2, ri(y), 212 - (ri(x0) + 2), ri(h));
+        icon(ids[3], x0, y, 54.0f, h, t_now);
+        clip_all();
+    }
+    if (in_strip(60, 170)) {
+        float lean = dabke_lean();
+        lean = lean < 0.0f ? 0.0f : lean > 1.0f ? 1.0f : lean;   /* (fastmath.h's fm_clampf, written in: DAB41_INL) */
+        TX(S41_LEAN, 222, 74, 0, K_INK, 1, 0);
+        box(216, 80, 12, 80, K_GLASS);
+        a_rim(216.0f, 80.0f, 12.0f, 80.0f, 1.0f, K_INK);
+        box(217, 80 + (int32_t)(79.0f * (1.0f - lean)), 10, (int32_t)(79.0f * lean), K_RED);
+    }
+}
+static DAB41_CODE void knob_pics41(const uint16_t *ids, float y, float h)   /* (0.41) pic_knobs' row of pictures:
+                                          * knob_pics, or on the ORNAMENTS page (the page shown: pic_knobs draws ui.page's
+                                          * here) the LEAN beside them */
+{
+    if (ui.page != PG_LFO) {
+        knob_pics(ids, y, h);
+        return;
+    }
+    orn_pics41(ids, y, h);
 }
 static void who_words(int pg, char *b)   /* whose the row shown is: "TRACK 3  SAZ" (the SOUND and ORNAMENTS pages: the sound
                                           * they change; the EDIT page's STEPS: the picked track); the RHYTHM page: its
@@ -8059,31 +8202,9 @@ static void pic_knobs(int pg)            /* a page of DABKE's knobs: whose it is
         who_words(pg, b);
         TXF(b, 120, 66, 1, K_INK, 1, 204);
     }
-    if (pg != PG_LFO)
-        knob_pics(ids, 74.0f, 74.0f);
-    else {                                   /* (0.41) the ORNAMENTS page: its LEAN beside the pictures, the last of them
-                                              * ending at 212 (228 elsewhere, knob_pics) */
-        uint16_t three[4];
-        float x0 = ICX[3] - 27.0f;
-        three[0] = ids[0]; three[1] = ids[1]; three[2] = ids[2]; three[3] = K_NONE;
-        knob_pics(three, 74.0f, 74.0f);
-        if (ids[3] != K_NONE) {
-            clip_set(ri(x0) + 2, ri(74.0f), 212 - (ri(x0) + 2), ri(74.0f));
-            icon(ids[3], x0, 74.0f, 54.0f, 74.0f, t_now);
-            clip_all();
-        }
-    }
+    knob_pics41(ids, 74.0f, 74.0f);          /* (0.41: on ORNAMENTS its LEAN too) */
     if (in_strip(158, 176))
         TXF(row_title(pg, ui.row[pg], rn), 120, 168, 0, K_FAINT, 1, 204);
-    if (pg == PG_LFO && in_strip(60, 170)) { /* (0.41) the ORNAMENTS page, where PRESSURE and PRESSURE SENS are: the lean on
-                                              * the keys now, a red level, RAGA MEOW 0.47's (app.c pic_meend: on its EDIT
-                                              * page's rows with PRESSURE and SENS), as it eases (the most leant track's) */
-        float lean = fm_clampf(dabke_status()->lean, 0.0f, 1.0f);
-        TX("LEAN", 222, 74, 0, K_INK, 1, 0);
-        box(216, 80, 12, 80, K_GLASS);
-        a_rim(216.0f, 80.0f, 12.0f, 80.0f, 1.0f, K_INK);
-        box(217, 80 + (int32_t)(79.0f * (1.0f - lean)), 10, (int32_t)(79.0f * lean), K_RED);
-    }
 }
 
 /* the EFFECTS page: the hall (the delay and reverb, the wedding PA, the MASTER EQ, the background's rows), the tape, the
@@ -8524,7 +8645,7 @@ static void page_frame(int pg)           /* a page: RAGA MEOW's label, its name 
         pic_knobs(pg);
     for (k = 0; k < 4; k++)
         ids[k] = (uint16_t)row_id(pg, ui.row[pg], k);
-    glasses(ids, 0);
+    glasses41(ids, 0);                       /* (0.41: PRESSURE SENS's too) */
 }
 
 /* ARP held: the arpeggio's panel over any page, as a page: ARP on its ribbon, its two rows as dots, both rows' pictures
@@ -8792,7 +8913,7 @@ static void speak(void)                  /* a screen reader that starts listenin
                 int id = kctl(k);
                 if (id == K_NONE)
                     continue;
-                knob_value(id, b, &label);
+                knob_value41(id, b, &label);
                 text_cat(t, label);
                 text_cat(t, " ");
                 text_cat(t, b);
@@ -9258,8 +9379,8 @@ int app_expect(const char *what, int *got)
         char v[40];
         const char *label = "";
         if (id != K_NONE)
-            knob_value(id, v, &label);
-        *got = text_wf(glass_label(id, label, 0), 0) > 58;
+            knob_value41(id, v, &label);
+        *got = text_wf(id == K_SENS ? S41_SENS : glass_label(id, label, 0), 0) > 58;   /* (0.41: SENS's glass, glasses41) */
     }
     else if (!strncmp(what, "list_red", 8)) {
         int t = atoi(what + 8) & 7;
@@ -9807,7 +9928,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "sens"))              /* (0.41) PRESSURE SENS */
         *got = sens_get();
     else if (!strcmp(what, "lean_pct"))          /* (0.41) the lean as it eases, the LEAN picture's, % (rounded) */
-        *got = (int)(dabke_status()->lean * 100.0f + 0.5f);
+        *got = (int)(dabke_lean() * 100.0f + 0.5f);
     else if (!strcmp(what, "lean_bar")) {        /* (0.41) the LEAN picture as drawn now: its red rows, of 79 */
         int y;
         for (y = 80, *got = 0; y < 160; y++)

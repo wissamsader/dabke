@@ -13,11 +13,26 @@
 
 /* the drums, in the rhythm box's lanes; the rhythm's two more lanes are the bass and the backing */
 enum { D_DUM, D_TEK, D_KA, D_SLAP, D_TABL, D_TIK, D_RIQ, D_DAF, D_SAGAT, D_KICK, D_CLAP, D_SNARE, D_SHAKER, DAB_NDRUM };
-/* (0.41) A small static that 0.41 adds, kept out of the compiler's packing of the small statics into shared blocks (the
- * FM-1's compiler, LLVM's GlobalMerge, leaves out one aligned past its type's need). Packed with them, a new one moves
- * the others, and with them the registers of the code that reads them: 0.41's first build ran some 7 % slower with no
- * lean at all (the effects' sample loops spilling more). Kept apart, the rest of the code compiles as 0.40's */
-#define DAB_APART __attribute__((aligned(8)))
+/* (0.41) Where 0.41's own code, constants and statics go on the FM-1: after everything 0.40 has, so every function,
+ * constant and static of 0.40 keeps 0.40's address and the caches see 0.40's layout (device/app.ld puts the sections
+ * named *_const after all the flash's code and constants, *_bss after all the RAM's statics). With 0.41's code in among
+ * 0.40's, the engine's busiest code sat 1,316 B further on and his unit runs dropped a few more notes than 0.40's.
+ * A 0.40 function 0.41 adds to is 0.40's still, called through a wrapper of 0.41's (DAB41_CODE: the wrapper calls 0.40's
+ * first, so the compiler, laying out the code in the order of its calls, puts 0.40's where it was). A function of 0.40's
+ * that 0.41 changed in place, or whose call 0.41 changed, is padded back to 0.40's length (fm1.toml layout_pad,
+ * app/layout041.py).
+ * A static with its own section is also kept out of the compiler's packing of small statics into shared blocks (LLVM's
+ * GlobalMerge): packed with them, a new one moved the others and the registers of code nobody edited (0.41's first
+ * build ran some 7 % slower with no lean at all). The host: ordinary code */
+#ifdef PLAT_HOST
+#define DAB41_CODE __attribute__((noinline))
+#define DAB41_RO
+#define DAB41_BSS
+#else
+#define DAB41_CODE __attribute__((noinline, section(".dab41_code_const")))
+#define DAB41_RO __attribute__((section(".dab41_ro_const")))
+#define DAB41_BSS __attribute__((section(".dab41_bss")))
+#endif
 #define DAB_NLANE (DAB_NDRUM + 2)
 #define DAB_LBASS DAB_NDRUM
 #define DAB_LCHORD (DAB_NDRUM + 1)
@@ -468,10 +483,11 @@ typedef struct {
     uint32_t answers;                   /* the notes it has played (answers, arpeggios' and echoes) */
     uint32_t an_drop;                   /* its notes not played (no spare voice) or let go for his (never counted in
                                          * shed: DROPPED is his notes' alone) */
-    float lean;                         /* (0.41) the keys' lean as it eases, 0..1, the most leant track's: the ORNAMENTS
-                                         * page's LEAN (RAGA MEOW 0.47's, its track's press) */
 } dabke_status_t;
 const dabke_status_t *dabke_status(void);
+float dabke_lean(void);                                 /* (0.41) the keys' lean as it eases, 0..1, the most leant track's:
+                                                         * the ORNAMENTS page's LEAN (RAGA MEOW 0.47's, its track's press).
+                                                         * Not in dabke_status_t: kept as 0.40's, every static after it too */
 const int16_t *dabke_scope(void);                       /* the last DAB_SCOPE samples of the output, +-32767 full scale */
 
 /* the rhythms (built in; then the DAB_NOWN of your own) */
