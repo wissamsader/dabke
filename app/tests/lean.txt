@@ -1,0 +1,306 @@
+# (0.41) The keys' pressure read as RAGA MEOW 0.47 reads it, and its LEAN picture (fm1-organ/docs/pressure-1204/dabke.md;
+# the owner, 12-04: "on Raga Meow ... I can see how much I'm pressing ... it doesn't cut"). PRESSURE SENS (the
+# ornaments page, row 4, K2; RAGA MEOW's C_SENS): -5 to +5, +2 as it starts and on every record from before 0.41 (its
+# byte was spare and 0 there), the FM-1's own as KEY TOUCH is: kept, not changed by a jam loaded or NEW, START FRESH
+# puts it back to +2. A lean counts from 8 of 127 up, (p - 8) / 100 of it, all of it from 108 (up to 0.40: from 10,
+# p / 127, all of it at 127), and it eases as RAGA MEOW's does (on its way 30 ms after it starts, still most of it 30 ms
+# after the fingers let go; up to 0.40 nearly at once). The LEAN picture beside the ornaments page's pictures, all four
+# rows: a bar, red as far as the lean (of the track leant on most). DABKE's own PRESSURE (BEND UP, BEND DOWN, VIBRATO,
+# BRIGHTER) as it was. Last: 0.40's flash (app/tests/dkba-0.40.bin, his session and setup, two jams kept by 0.40) reads
+# whole: every sum as 0.40's own simulator reads it, after each jam too, PRESSURE SENS +2. From the repository's root:
+#   app/build/host/dabke_host app/tests/lean.txt OUTDIR
+# (key K down VEL LEAN: the lean in %; pressure: the count sent, of 127; lean_pct: the lean as it eases, the picture's,
+# %; lean_bar: the picture's red rows as drawn, of 79; sens: PRESSURE SENS; pitch_x10: what sounds, tenths of a hertz)
+wait 900
+listen
+expect sens 2
+expect lean_pct 0
+
+# ---- the reading, RAGA MEOW's: nothing under 8 of 127, then (p - 8) / 100, all of it from 108. Track 1, BEND UP (as
+# it starts), the lead's automatic ornaments off (row 1, K4) so a held note's pitch is the note's
+tap LFO
+wait 60
+expect page 4
+expect row 0
+turn K4 -20
+wait 30
+expect ch3 0
+key 12 down 100 0
+wait 900
+expect pressure 0
+expect lean_pct 0
+expect lean_bar 0
+expect pitch_x10 >3482
+expect pitch_x10 <3496
+key 12 down 100 5
+wait 600
+expect pressure 0
+expect lean_pct 0
+key 12 down 100 6
+wait 600
+expect pressure 8
+expect lean_pct 0
+key 12 down 100 9
+wait 600
+expect pressure 12
+expect lean_pct 4
+key 12 down 100 30
+wait 600
+expect pressure 39
+expect lean_pct 31
+expect lean_bar 24
+# 70 %, counted 90: 82 % of the bend (BEND RANGE's semitone; up to 0.40 90 / 127 of it, 3624 here)
+key 12 down 100 70
+wait 900
+expect pressure 90
+expect lean_pct 82
+expect pitch_x10 >3636
+expect pitch_x10 <3656
+key 12 down 100 85
+wait 600
+expect pressure 108
+expect lean_pct 100
+key 12 down 100 100
+wait 600
+expect pressure 126
+expect lean_pct 100
+expect pitch_x10 >3685
+expect pitch_x10 <3715
+
+# ---- eased as RAGA MEOW's (0.012 a 16-frame block): let go, 30 ms later still most of it, then none; leant on, 30 ms
+# later on its way, not there, then all of it
+key 12 down 100 0
+wait 30
+expect lean_pct >60
+expect lean_pct <95
+wait 570
+expect lean_pct 0
+expect pressure 0
+key 12 down 100 100
+wait 30
+expect lean_pct >15
+expect lean_pct <50
+wait 570
+expect lean_pct 100
+
+# ---- the LEAN picture on each of the ornaments page's rows (31 %: 24 red rows of 79), none with no lean
+key 12 down 100 30
+wait 600
+expect lean_pct 31
+expect lean_bar 24
+tap LFO
+wait 60
+expect row 1
+expect lean_bar 24
+shot lean-30.png
+tap LFO
+wait 60
+expect row 2
+expect lean_bar 24
+tap LFO
+wait 60
+expect row 3
+expect lean_bar 24
+tap LFO
+wait 60
+expect row 0
+expect lean_bar 24
+key 12 down 100 0
+wait 600
+expect lean_bar 0
+key 12 up
+wait 600
+expect lean_pct 0
+tap HOME
+wait 60
+
+# ---- PRESSURE SENS: row 4 (SETTINGS), K2, its glass's name SENS (fits), read with the page; -5 to +5
+tap LFO
+wait 60
+tap LFO
+tap LFO
+tap LFO
+wait 60
+expect page 4
+expect row 3
+expect glass_cut1 0
+shot lean-settings.png
+where
+said SETTINGS: HOME SCENE STAGE, PRESSURE SENS +2, USB PORT COMPUTER, KEY TOUCH VELOCITY.
+turn K2 -20
+wait 60
+expect sens -5
+turn K2 30
+wait 60
+expect sens 5
+turn K2 -4
+wait 60
+expect sens 1
+where
+said PRESSURE SENS +1,
+tap HOME
+wait 60
+# kept: saved, and after a power-off and on
+wait 6000
+expect dirty 0
+power
+wait 900
+expect sens 1
+
+# ---- the FM-1's own: a jam kept (SAVE, SAVE: place 1) with +1; then -3; that jam loaded: still -3; NEW: still -3
+tap SAVE
+wait 100
+expect slot 0
+tap SAVE
+wait 300
+said KEPT IN 1:
+tap LFO
+wait 60
+tap LFO
+tap LFO
+tap LFO
+wait 60
+expect row 3
+turn K2 -4
+wait 60
+expect sens -3
+tap HOME
+wait 60
+tap SAVE
+wait 100
+expect slot 1
+turn SELECT -1
+wait 60
+expect slot 0
+tap PLAY
+wait 900
+said LOADED 1:
+expect sens -3
+tap HOME
+wait 100
+tap SAVE
+wait 100
+turn SELECT 4
+wait 60
+expect slot 5
+tap PLAY
+wait 900
+said NEW JAM
+expect sens -3
+tap HOME
+wait 100
+wait 6000
+expect dirty 0
+power
+wait 900
+expect sens -3
+# START FRESH (SAVE held at the start, SAVE): +2 again, as every setting goes back
+press SAVE
+reboot
+wait 300
+expect fresh 1
+release SAVE
+wait 100
+tap SAVE
+wait 300
+said STARTED FRESH
+expect sens 2
+tap HOME
+wait 100
+
+# ---- 0.40's flash (app/tests/dkba-0.40.make): the settings, the sequencer's part and the engine's tracks as 0.40's own
+# simulator reads them (hash_part1 to 3, the same 12,643 bytes compared raw in the report), nothing to save, PRESSURE
+# SENS +2; then each jam loaded (places 1 to 4, L, NEW): the same again, SENS still +2
+flash_load app/tests/dkba-0.40.bin
+reboot
+wait 900
+expect dirty 0
+expect sens 2
+expect hash_part1 8868
+expect hash_part2 7674
+expect hash_part3 2443
+expect tempo 120
+expect jam_used 31
+expect kept 3
+tap SAVE
+wait 100
+expect slot 0
+tap PLAY
+wait 900
+said LOADED 1: CHOBI 120
+expect hash_part1 9600
+expect hash_part2 7674
+expect hash_part3 2443
+expect sens 2
+tap HOME
+wait 200
+tap SAVE
+wait 100
+turn SELECT 1
+wait 60
+expect slot 1
+tap PLAY
+wait 900
+said LOADED 2: DABKE LEBANON 154
+expect hash_part1 6131
+expect hash_part2 7137
+expect hash_part3 6064
+expect tempo 154
+tap HOME
+wait 200
+tap SAVE
+wait 100
+turn SELECT 1
+wait 60
+expect slot 2
+tap PLAY
+wait 900
+said LOADED 3: CHOBI 120
+expect hash_part1 9600
+expect hash_part2 7674
+expect hash_part3 2443
+tap HOME
+wait 200
+tap SAVE
+wait 100
+turn SELECT 1
+wait 60
+expect slot 3
+tap PLAY
+wait 900
+said LOADED 4: MALFUF 108
+expect hash_part1 1828
+expect hash_part2 7137
+expect hash_part3 6064
+expect tempo 108
+tap HOME
+wait 200
+tap SAVE
+wait 100
+turn SELECT 1
+wait 60
+expect slot 4
+tap PLAY
+wait 900
+said LOADED L: CHOBI 120
+expect hash_part1 9600
+expect hash_part2 7674
+expect hash_part3 2443
+tap HOME
+wait 200
+tap SAVE
+wait 100
+expect slot 0
+turn SELECT -1
+wait 60
+expect slot 5
+tap PLAY
+wait 900
+said NEW JAM
+expect hash_part1 6624
+expect hash_part2 6977
+expect hash_part3 7211
+expect tempo 140
+expect sens 2
+tap HOME
+wait 200

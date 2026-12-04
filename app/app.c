@@ -287,6 +287,8 @@ enum { K_TPAN = K_SECOND - 3, K_TCSPD, K_TCDEP };   /* (0.27) the picked track's
                                           * background's while it is picked: its drum tracks', mv_bg): the three ids left
                                           * between the choices' and the pages' own (every one above is taken) */
 enum { K_ANSWER = 256, K_ARATE, K_ACHANCE, K_AREV, K_ADECAY, K_AAMT, K_ACLOUD, K_AMAIN, K_AV1, K_AV2, K_AV3, K_ADLY };
+enum { K_SENS = 280 };                   /* (0.41) PRESSURE SENS, RAGA MEOW 0.47's (its C_SENS): how far a key leans for
+                                          * all of the lean, -5 .. +5, +2 as it starts (set.x.rsv[0], sens_get) */
                                          /* (0.28) ANSWER's (the EDIT page's rows after the MIXER): past a byte, the
                                           * rows' ids 16 bits since (every byte's id was taken). REVERB DECAY: the reverb's
                                           * SIZE (K_RSIZE's), MAIN: the picked track's LEVEL (K_TVOL's), each said as its
@@ -350,7 +352,8 @@ static const uint16_t ROWS[NPG][MAXROWS][4] = {
                 {P_ATTACK, P_RELEASE, P_GLIDE, P_TRANSPOSE}, {P_TUNE, P_VELAMT, CH(C_BEND), CH(C_PICK)},
                 {CH(C_ARPMODE), CH(C_ARPRATE), CH(C_ARPOCT), P_ARPGATE}, {CH(C_ARPPAT), CH(C_ARPREP), CH(C_ARPSWING), CH(C_ARPLATCH)}},
     [PG_LFO] = {{P_VIBRATE, P_VIBDEPTH, P_VIBDELAY, CH(C_ORN)}, {P_ORNSPEED, P_ORNAMOUNT, CH(C_TRILLTO), CH(C_PRESS)},
-                {CH(C_DRONE), CH(C_DRONESND), P_DRONE, CH(C_DRONEOCT)}, {CH(C_SCENE), K_NONE, CH(C_USB), CH(C_TOUCH)}},
+                {CH(C_DRONE), CH(C_DRONESND), P_DRONE, CH(C_DRONEOCT)}, {CH(C_SCENE), K_SENS, CH(C_USB), CH(C_TOUCH)}},
+                /* (0.41: PRESSURE SENS on SETTINGS' K2, up to 0.40 none there) */
     [PG_GLO] = {{P_SWING, P_ACCENT, CH(C_VAR), P_LOOSE}, {CH(C_ADDCLAP), CH(C_ADDRIQ), CH(C_ADDSAGAT), CH(C_ADDKICK)},
                 {CH(C_AUTOFILL), CH(C_FILL), K_SECOND, CH(C_SYNC)}, {CH(C_LEFT), CH(C_BASSPLAY), CH(C_BACKING), CH(C_CHORD)},
                 {CH(C_LEFTMODEL), CH(C_BASSMODEL), P_BASSTONE, P_BASSDECAY}, {K_DRUM, K_DLEVEL, K_DTUNE, K_DLEN},
@@ -1140,6 +1143,12 @@ static int same_text(const char *a, const char *b)   /* (the device has no strcm
     return *a == *b;
 }
 #define TOUCH_ON() (set.ch[C_TOUCH] != 0 || set.ch[C_PRESS] != 0)   /* the keys are sensed for the velocity or for the pressure */
+static int sens_get(void)                /* (0.41) PRESSURE SENS, -5 .. +5: kept as its step from +2 in set.x.rsv[0], 0 in
+                                          * every record before, so a song or a jam from before has RAGA MEOW's +2 */
+{
+    int v = 2 + (int8_t)set.x.rsv[0];
+    return v < -5 ? -5 : v > 5 ? 5 : v;
+}
 static int ta_of(int c)                 /* (0.25) an ARP choice's place in a track's arpeggio (TA_*), -1: not one */
 {
     return c == C_ARPMODE ? TA_MODE : c == C_ARPRATE ? TA_RATE : c == C_ARPOCT ? TA_OCT : c == C_ARPPAT ? TA_PAT
@@ -1189,6 +1198,8 @@ static void choice_send(int c)          /* (one of a sound's: the sound the page
         touch_on(TOUCH_ON());
     if (c == C_PRESS)
         touch_on(TOUCH_ON());
+    if (c == C_TOUCH || c == C_PRESS)        /* (0.41: and PRESSURE SENS, as RAGA MEOW's touch_set) */
+        touch_sens(sens_get());
 }
 
 static void model_defaults(int m)        /* an instrument chosen (the pages' sound's): its own knobs */
@@ -4001,6 +4012,11 @@ static void knob_step(int id, int n)
     case K_CENTS:
         note_cents(ui.cur, set.ntune[ui.cur] + n);
         return;
+    case K_SENS:                             /* (0.41) PRESSURE SENS: -5 .. +5, the keys' lean read at once */
+        set.x.rsv[0] = (uint8_t)(int8_t)(clamp(sens_get() + n, -5, 5) - 2);
+        touch_sens(sens_get());
+        changed();
+        return;
     case K_DRUM:
         ui.drum = (uint8_t)((ui.drum + n + DAB_NDRUM * 100) % DAB_NDRUM);
         ui.ver++;
@@ -4410,12 +4426,13 @@ static int dev_ch(int c)                 /* the FM-1's own settings: a jam loade
 {
     return c == C_USB || c == C_TOUCH || c == C_PRESS || c == C_PSTEPS || c == C_SCENE || c == C_PANEL;
 }
-static uint8_t dev_keep[NCH];
+static uint8_t dev_keep[NCH], dev_sens;
 static void dev_take(void)
 {
     int c;
     for (c = 0; c < NCH; c++)
         dev_keep[c] = set.ch[c];
+    dev_sens = set.x.rsv[0];                 /* (0.41: PRESSURE SENS too, as RAGA MEOW keeps its C_SENS) */
 }
 static void dev_give(void)
 {
@@ -4423,6 +4440,7 @@ static void dev_give(void)
     for (c = 0; c < NCH; c++)
         if (dev_ch(c))
             set.ch[c] = dev_keep[c];
+    set.x.rsv[0] = dev_sens;
 }
 static void seq_sane(void);
 static int bring_back(int fresh);
@@ -4695,9 +4713,11 @@ static void turn(int e, int n)
         knob_step(kctl(e - EN_K1), n);
 }
 
-/* The development readout (fm1_remote.py log): why a lean does or does not bend. The picked track and the two settings;
- * the pressure as counted now, on which tracks, and the most since the last readout (counted, and read from any key);
- * what the engine has of it; then the keys that are down: the note, the manual, the pressure read, sensed or not. */
+/* The development readout (fm1_remote.py log): why a lean does or does not bend. The picked track and the two settings
+ * (0.41: and PRESSURE SENS); the pressure as counted now, on which tracks, and the most since the last readout (counted,
+ * and read from any key); what the engine has of it (0.41: "eng p" the lean as it eases, %, the LEAN picture's; "cents"
+ * the bend it makes now; up to 0.40 the lean sent, of 127, and the whole instrument's bend); then the keys that are
+ * down: the note, the manual, the pressure read, sensed or not. */
 static void log_pair(char *b, const char *k, int32_t v)
 {
     char n[12];
@@ -4714,7 +4734,7 @@ void app_log(void (*line)(const char *t))
     dabke_press_debug(o);
     b[0] = 0;
     log_pair(b, "trk ", set.track); log_pair(b, " touch ", set.ch[C_TOUCH]); log_pair(b, " mode ", set.ch[C_PRESS]);
-    log_pair(b, " range ", set.ch[C_BEND]);
+    log_pair(b, " range ", set.ch[C_BEND]); log_pair(b, " sens ", sens_get());   /* (0.41: PRESSURE SENS) */
     line(b);
     b[0] = 0;
     log_pair(b, "lean ", ui.press_sent); log_pair(b, " on ", ui.press_trk); log_pair(b, " peak ", ui.cnt_peak);
@@ -5887,6 +5907,13 @@ static void fresh_input(uint32_t btn)
     plat_lights_mid(0, 0);
 }
 
+static float lean_of(uint32_t p)         /* (0.41) a key's pressure as read (0..127) as the lean sent, 0..1: RAGA MEOW 0.47's
+                                          * (app.c input): from 8 up, all of it at 108; up to 0.40 p / 127, from 10 (a step
+                                          * of 10/127 as a lean began) and all of it only at 127 */
+{
+    float v = (float)(p > 8u ? p - 8u : 0u) * (1.0f / 100.0f);
+    return v > 1.0f ? 1.0f : v;
+}
 static void input(void)
 {
     uint32_t keys, btn = plat_buttons(), k, pmax = 0, ptrk = 0;
@@ -5963,12 +5990,13 @@ static void input(void)
             uint32_t p = touch_pressure(k), m = ui.keynote[k] >> 7 & 15u;
             if (p > pmax)
                 pmax = p;
-            if (p >= 10u)
+            if (p >= 8u)                     /* (0.41: RAGA MEOW's 8; up to 0.40 10) */
                 ptrk |= 1u << (m < DAB_NTRK ? m : PART_LEFT);
         }
     }
     ui.keys = keys;
-    if (pmax < 10u)                          /* (a key at rest reads a little: not a bend) */
+    if (pmax < 8u)                           /* (a key at rest reads a little: not a bend. 0.41: under 8, RAGA MEOW 0.47's
+                                              * app.c input; up to 0.40 under 10, and 10 sent as 10/127 at once) */
         pmax = 0;
     if (touch)                               /* (the readout's peaks) */
         for (k = 0; k < NKEYS; k++)
@@ -5979,10 +6007,10 @@ static void input(void)
     if (pmax && ptrk != ui.press_trk) {      /* (another track leant on: said even when the pressure is the same) */
         ui.press_trk = (uint8_t)ptrk;
         ui.press_sent = (uint8_t)pmax;
-        dabke_pressure((int)ptrk, (float)pmax * (1.0f / 127.0f));
+        dabke_pressure((int)ptrk, lean_of(pmax));
     } else if ((uint8_t)pmax != ui.press_sent && (pmax == 0 || pmax > ui.press_sent + 1u || pmax + 1u < ui.press_sent)) {
         ui.press_sent = (uint8_t)pmax;
-        dabke_pressure(pmax ? (int)ptrk : 0, (float)pmax * (1.0f / 127.0f));
+        dabke_pressure(pmax ? (int)ptrk : 0, lean_of(pmax));
     }
     if (btn != ui.btn)
         ui.ver++;
@@ -6707,6 +6735,7 @@ static float knob_fill(int id)           /* how full a knob's glass is, 0..1: wh
     case K_TLEN: return fm_minf(1.0f, (float)trk_nsteps(t) / (float)DAB_TSTEPS);
     case K_SECOND: return (float)(ui.r1 + 1) / (float)rhythm_total();
     case K_QDEPTH: return (float)(set.qdepth - 20) / 60.0f;
+    case K_SENS: return (float)(sens_get() + 5) / 10.0f;
     case K_CENTS: return (float)(set.ntune[ui.cur % 12] + 100) / 200.0f;
     case K_NOTE: return (float)(ui.cur % 12) / 11.0f;
     case K_TRACK: return (float)t / (float)(DAB_NPART - 1);
@@ -6751,6 +6780,8 @@ static const char *glass_label(int id, const char *label, int arp)   /* a knob's
     if (id == K_ARATE || id == K_AAMT || id == K_ADECAY || id == K_AREV)   /* (0.28: ANSWER's, shorter on a glass, as
                                           * RAGA MEOW's; 0.37 its ATTACK's, RAGA MEOW 0.44's: up to 0.36 "ANSWER ATT") */
         label = id == K_ARATE ? "ARP RATE" : id == K_AAMT ? "REV AMT" : id == K_AREV ? "ATTACK" : "DECAY";
+    if (id == K_SENS)                        /* (0.41: RAGA MEOW's glass, "SENS") */
+        label = "SENS";
     return label;
 }
 static void glasses(const uint16_t *ids, int arp)   /* the row's four, K1 to K4: a glass each, as full as its knob is
@@ -7791,6 +7822,13 @@ static void knob_value(int id, char *b, const char **label)   /* a knob's name a
         text_cat(b, t);
         text_cat(b, " CT");
         return;
+    case K_SENS:                             /* (0.41) RAGA MEOW's: "PRESSURE SENS +2" (on its glass "SENS") */
+        *label = "PRESSURE SENS";
+        if (sens_get() > 0)
+            text_cat(b, "+");
+        int_text(sens_get(), t);
+        text_cat(b, t);
+        return;
     case K_CENTS:                            /* the note NOTE points at: its cents */
         *label = "ITS CENTS";
         int_text(set.ntune[ui.cur % 12], t);
@@ -7961,13 +7999,15 @@ static void knob_value(int id, char *b, const char **label)   /* a knob's name a
 /* ---- the pages' pictures ---- */
 static const float ICX[4] = {37.0f, 90.0f, 150.0f, 203.0f};   /* the knobs' pictures' middles: over their glasses, the
                                           * outer two kept inside the frame */
+static int32_t kp_right = 228;           /* (0.41) where the pictures end at the right: the ORNAMENTS page's LEAN beside
+                                          * them (pic_knobs), 212 */
 static void knob_pics(const uint16_t *ids, float y, float h)   /* a row's four knobs' pictures (DABKE's own), ink and red */
 {
     int k;
     for (k = 0; k < 4; k++) {
         float x0 = ICX[k] - 27.0f;
-        int32_t a = ri(x0) + 2 < 12 ? 12 : ri(x0) + 2, b = ri(x0) + 52 > 228 ? 228 : ri(x0) + 52;   /* (a gap between
-                                          * them, and from the frame) */
+        int32_t a = ri(x0) + 2 < 12 ? 12 : ri(x0) + 2, b = ri(x0) + 52 > kp_right ? kp_right : ri(x0) + 52;   /* (a gap
+                                          * between them, and from the frame) */
         if (ids[k] == K_NONE)
             continue;
         clip_set(a, ri(y), b - a, ri(h));
@@ -8020,9 +8060,21 @@ static void pic_knobs(int pg)            /* a page of DABKE's knobs: whose it is
         who_words(pg, b);
         TXF(b, 120, 66, 1, K_INK, 1, 204);
     }
+    if (pg == PG_LFO)                        /* (0.41: the LEAN beside the pictures) */
+        kp_right = 212;
     knob_pics(ids, 74.0f, 74.0f);
+    kp_right = 228;
     if (in_strip(158, 176))
         TXF(row_title(pg, ui.row[pg], rn), 120, 168, 0, K_FAINT, 1, 204);
+    if (pg == PG_LFO && in_strip(60, 170)) { /* (0.41) the ORNAMENTS page, where PRESSURE and PRESSURE SENS are: the lean on
+                                              * the keys now, a red level, RAGA MEOW 0.47's (app.c pic_meend: on its EDIT
+                                              * page's rows with PRESSURE and SENS), as it eases (the most leant track's) */
+        float lean = fm_clampf(dabke_status()->lean, 0.0f, 1.0f);
+        TX("LEAN", 222, 74, 0, K_INK, 1, 0);
+        box(216, 80, 12, 80, K_GLASS);
+        a_rim(216.0f, 80.0f, 12.0f, 80.0f, 1.0f, K_INK);
+        box(217, 80 + (int32_t)(79.0f * (1.0f - lean)), 10, (int32_t)(79.0f * lean), K_RED);
+    }
 }
 
 /* the EFFECTS page: the hall (the delay and reverb, the wedding PA, the MASTER EQ, the background's rows), the tape, the
@@ -9743,6 +9795,15 @@ int app_expect(const char *what, int *got)
         *got = set.dlen[ui.drum];
     else if (!strcmp(what, "pressure"))
         *got = ui.press_sent;
+    else if (!strcmp(what, "sens"))              /* (0.41) PRESSURE SENS */
+        *got = sens_get();
+    else if (!strcmp(what, "lean_pct"))          /* (0.41) the lean as it eases, the LEAN picture's, % (rounded) */
+        *got = (int)(dabke_status()->lean * 100.0f + 0.5f);
+    else if (!strcmp(what, "lean_bar")) {        /* (0.41) the LEAN picture as drawn now: its red rows, of 79 */
+        int y;
+        for (y = 80, *got = 0; y < 160; y++)
+            *got += host_drawn(222, y) == K_RED;
+    }
     else if (!strncmp(what, "cents", 5))
         *got = set.ntune[atoi(what + 5) % 12];
     else if (!strncmp(what, "an", 2) && what[2] >= '1' && what[2] <= '3' && what[3] == '_') {   /* (0.28) ANSWER's voice

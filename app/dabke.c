@@ -557,11 +557,24 @@ static float lastPitch = 60.0f;
 static uint32_t leadIdle;           /* samples since the last lead note let go (the drone's hold) */
 
 /* movement */
-static float vibPh, bendS, droneG, droneLvl, pressS;
-static float pbendS, vibP;               /* the keys' pressure as a bend and as vibrato: the leant track's notes only */
+static float vibPh, bendS, droneG, droneLvl;
+static float pressT[DAB_NTRK];           /* (0.41) each track's lean as it eases, 0..1: RAGA MEOW 0.47's (meend.c trk_ctl,
+                                         * a track's press), toward the keys' lean on the tracks they lean on, back to
+                                         * none on the others (the track the lean leaves eases off, its M_PRESS). Up to
+                                         * 0.40 one lean for all (pressS, some 3 ms): a track joining had the whole bend
+                                         * at once, one leaving lost it at once */
+static float pbendGT[DAB_NTRK], vibPG[DAB_NTRK];   /* each track's lean as a bend and as vibrato by the whole
+                                         * instrument's (its notes of a sound with no bend range of its own: up to 0.40
+                                         * pbendS, vibP) */
 static float vibPhT[DAB_NTRK], vibST[DAB_NTRK], vibPT[DAB_NTRK], bendST[DAB_NTRK], pbendST[DAB_NTRK];   /* the same,
                                          * a lead sound's on each track: its own vibrato's speed and depth, its bend range */
 static uint8_t pressTr;                  /* the tracks whose keys are leant on, a bit each */
+static uint8_t pressOn;                  /* (0.41) the tracks the lean moves now (leant on, or easing back), a bit each:
+                                         * their keys' notes take it */
+#define PRESS_EASE 0.023856f             /* (0.41) RAGA MEOW's ease of the lean, 0.012 a 16-sample block (1 - 0.988^2 a
+                                         * 32-sample one): some 30 ms */
+#define PBEND_EASE 0.2775f               /* (0.41) and of the bend it makes, 0.15 a 16-sample block (1 - 0.85^2): some
+                                         * 2 ms. Up to 0.40 0.2 and 0.08 a block: some 3 ms and 9 ms */
 static float pitchS[DAB_NTRK];          /* each track's pitch as it sounds now (semitones): its knob's, eased in ~3 ms */
 /* 0.21 (the owner, 11-25: "the pitch should be more smooth"; "make sure it works similar to RAGA MEOW ... compare"):
  * a note track's PITCH turned while it sounds slides there exactly as RAGA MEOW's PITCH does (its PITCH KNOB as it
@@ -4433,7 +4446,13 @@ static void take(const msg_t *m)
     case M_KEY: if (m->b) key_on(m->a >> 8 & 15, m->a & 255, m->b, m->a >> 12 & 1); else key_off(m->a >> 8 & 15, m->a & 255); break;
     case M_PAR:
         if (m->a >= 0 && m->a < P_COUNT) {
-            if (m->a == P_PRESSURE && m->b) pressTr = (uint8_t)m->b;   /* (eased off: the bend comes back on the same tracks) */
+            if (m->a == P_PRESSURE) {   /* the keys' lean: on its tracks (eased off: the bend comes back on the same
+                                         * tracks). (0.41) Nothing else: no sound is made again for it (derive), as RAGA
+                                         * MEOW's M_PRESS; up to 0.40 every sound and drum was, a message at a time */
+                if (m->b) pressTr = (uint8_t)m->b;
+                par[P_PRESSURE] = m->f;
+                break;
+            }
             if (m->a == P_PLAY && m->f != par[P_PLAY]) one_reset(&leadO);
             if (m->a < DAB_NLK) {       /* a knob a lock can hold: its normal value, heard unless a lock holds it now */
                 parN[m->a] = m->f;
@@ -4739,8 +4758,9 @@ static C1_CODE int render_voice(voice_t *v, int n, float vibS, int core)
     float inN = 1.0f / (float)n, g0 = v->g, g1, a0, da, pitch, pp0, f, dt, dt2, sec = (float)n / SR, lpF = t->lpF;
     uint32_t d1, d2, p1 = v->ph1, p2 = v->ph2;
     int lead = v->fam == SF_LEAD, bassv = v->fam == SF_BASS, plucked = MD_PLUCKED(v->model) && !bassv, i, live;
-    int leant = v->m == R_KEY && (pressTr >> (v->tr & 7) & 1u);   /* a key's note on a track whose keys are leant on: the
-                                         * pressure is its own (not a loop's notes, not another track's) */
+    int leant = v->m == R_KEY && (pressOn >> (v->tr & 7) & 1u);   /* a key's note on a track whose keys are leant on: the
+                                         * pressure is its own (not a loop's notes, not another track's). (0.41: or easing
+                                         * back, pressOn; up to 0.40 pressTr) */
     float s1 = v->s1, s2 = v->s2, s3 = v->s3, s4 = v->s4;
     /* the pitch: the key with its quarter tones, the glide, the ornament, vibrato and the bend */
     v->age += sec;
@@ -4758,7 +4778,7 @@ static C1_CODE int render_voice(voice_t *v, int n, float vibS, int core)
         if (v->age > KT[v->tr & 7].vibDelay) v->vamt += (1.0f - v->vamt) * 0.04f;
         pitch += v->oo + vibST[v->tr & 7] * v->vamt + bendST[v->tr & 7];
     } else if (!bassv && v->m != R_ANS) pitch += vibS * 0.35f;   /* (0.28: ANSWER's plain, no vibrato) */
-    if (leant) pitch += lead ? pbendST[v->tr & 7] + vibPT[v->tr & 7] : pbendS + vibP;
+    if (leant) pitch += lead ? pbendST[v->tr & 7] + vibPT[v->tr & 7] : pbendGT[v->tr & 7] + vibPG[v->tr & 7];
     f = 440.0f * c1_exp2f((pitch - 69.0f) * (1.0f / 12.0f));
     if (f > 16000.0f) f = 16000.0f;
     dt = f / SR; dt2 = dt * t->detB;
@@ -4798,7 +4818,7 @@ static C1_CODE int render_voice(voice_t *v, int n, float vibS, int core)
     }
     a0 = g0 * v->vel * t->gain; da = (g1 - g0) * v->vel * t->gain * inN;
     if (bassv) { a0 = g0 * pp0 * v->vel * t->gain; da = (g1 * v->pp - g0 * pp0) * v->vel * t->gain * inN; }
-    if (leant && par[P_PRESS] == 4.0f) lpF = clampf(lpF * (1.0f + pressS * 1.5f), 0.0f, t->lpTop);
+    if (leant && par[P_PRESS] == 4.0f) lpF = clampf(lpF * (1.0f + pressT[v->tr & 7] * 1.5f), 0.0f, t->lpTop);
     if (v->model == MD_BRASS && !bassv) {   /* the brass's filter opens as it starts */
         v->pp *= 0.94f;
         lpF = clampf(lpF * (1.0f + t->fenv * v->pp * (v->gate ? 1.0f : 0.0f)), 0.0f, t->lpTop);
@@ -5789,19 +5809,32 @@ static void block(int32_t *lr, int n, float gain)
     }
     /* vibrato, the bend, the keys' pressure */
     vibPh += par[P_VIBRATE] * (float)n / SR; WRAP(vibPh);
-    pressS += (par[P_PRESSURE] - pressS) * 0.2f;
+    for (k = 0; k < DAB_NTRK; k++) {     /* (0.41) each track's lean eases toward the keys' (RAGA MEOW 0.47's: meend.c
+                                         * trk_ctl), none off the tracks it is on: the track it leaves eases off */
+        float to = pressTr >> k & 1u ? par[P_PRESSURE] : 0.0f;
+        pressT[k] += (to - pressT[k]) * PRESS_EASE;
+        if (pressT[k] < 0.0005f && to == 0.0f) pressT[k] = 0.0f;
+    }
     {
         float depth = K.vib + par[P_MOD] * 0.4f, turn = sin_turn(vibPh);
         vibS = turn * depth;
-        vibP = (int)par[P_PRESS] == 3 ? turn * pressS * 0.5f : 0.0f;
+        for (k = 0; k < DAB_NTRK; k++) vibPG[k] = (int)par[P_PRESS] == 3 ? turn * pressT[k] * 0.5f : 0.0f;
     }
     bendT = par[P_BEND] * par[P_BENDRANGE];
     bendS += (bendT - bendS) * 0.08f;
     if (bendS < 0.0005f && bendS > -0.0005f) bendS = 0.0f;
-    bendT = (int)par[P_PRESS] == 1 ? pressS * par[P_BENDRANGE] : (int)par[P_PRESS] == 2 ? -pressS * par[P_BENDRANGE] : 0.0f;
-    pbendS += (bendT - pbendS) * 0.08f;
-    if (pbendS < 0.0005f && pbendS > -0.0005f) pbendS = 0.0f;
-    st.bend = bendS + pbendS;
+    {
+        float pb = 0.0f, pl = 0.0f;
+        for (k = 0; k < DAB_NTRK; k++) {
+            bendT = (int)par[P_PRESS] == 1 ? pressT[k] * par[P_BENDRANGE] : (int)par[P_PRESS] == 2 ? -pressT[k] * par[P_BENDRANGE] : 0.0f;
+            pbendGT[k] += (bendT - pbendGT[k]) * PBEND_EASE;
+            if (pbendGT[k] < 0.0005f && pbendGT[k] > -0.0005f) pbendGT[k] = 0.0f;
+            if (fm_fabsf(pbendGT[k]) > fm_fabsf(pb)) pb = pbendGT[k];
+            if (pressT[k] > pl) pl = pressT[k];
+        }
+        st.bend = bendS + pb;            /* (the singer leans with the most bent track's) */
+        st.lean = pl;                    /* (0.41: the LEAN picture's, the most leant track's) */
+    }
     for (k = 0; k < DAB_NTRK; k++) {     /* each track's own sound's vibrato and bend (track 1's: the same as the whole
                                          * instrument's above, which the sounds without their own follow) */
         const float *p = tpar[k];
@@ -5809,14 +5842,18 @@ static void block(int32_t *lr, int n, float gain)
         vibPhT[k] += p[S_VIBRATE] * (float)n / SR; WRAP(vibPhT[k]);
         turn = sin_turn(vibPhT[k]);
         vibST[k] = turn * (KT[k].vib + par[P_MOD] * 0.4f);
-        vibPT[k] = (int)par[P_PRESS] == 3 ? turn * pressS * 0.5f : 0.0f;
+        vibPT[k] = (int)par[P_PRESS] == 3 ? turn * pressT[k] * 0.5f : 0.0f;
         bendT = par[P_BEND] * p[S_BENDRANGE];
         bendST[k] += (bendT - bendST[k]) * 0.08f;
         if (bendST[k] < 0.0005f && bendST[k] > -0.0005f) bendST[k] = 0.0f;
-        bendT = (int)par[P_PRESS] == 1 ? pressS * p[S_BENDRANGE] : (int)par[P_PRESS] == 2 ? -pressS * p[S_BENDRANGE] : 0.0f;
-        pbendST[k] += (bendT - pbendST[k]) * 0.08f;
+        bendT = (int)par[P_PRESS] == 1 ? pressT[k] * p[S_BENDRANGE] : (int)par[P_PRESS] == 2 ? -pressT[k] * p[S_BENDRANGE] : 0.0f;
+        pbendST[k] += (bendT - pbendST[k]) * PBEND_EASE;
         if (pbendST[k] < 0.0005f && pbendST[k] > -0.0005f) pbendST[k] = 0.0f;
     }
+    pressOn = 0;                         /* (0.41) the tracks whose keys' notes the lean moves now */
+    for (k = 0; k < DAB_NTRK; k++)
+        if (pressT[k] != 0.0f || pbendGT[k] != 0.0f || pbendST[k] != 0.0f)
+            pressOn |= (uint8_t)(1u << k);
     droneLvl = 1.0f;
     for (k = 0; k < DAB_NTRK; k++) {     /* each track's pitch: its knob turned while it sounds, a slide (pgGl, above); else
                                          * moved at once on what sounds, eased so it does not click */
@@ -6277,9 +6314,15 @@ void dabke_moves(const float *pan, const uint8_t *speed, const float *depth)
     }
     post(M_MOVE, -1, 0, 0.0f, 0.0f, 0.0f);
 }
-void dabke_press_debug(int32_t o[4])
+void dabke_press_debug(int32_t o[4])   /* (0.41) the lean as it eases, % (the most leant track's), the bend it makes there
+                                         * now, cents; the tracks leant on; PRESSURE. Up to 0.40 the lean sent (of 127),
+                                         * the whole instrument's bend */
 {
-    o[0] = (int32_t)(par[P_PRESSURE] * 127.0f + 0.5f); o[1] = (int32_t)(pbendS * 100.0f); o[2] = pressTr; o[3] = (int32_t)par[P_PRESS];
+    int k, m = 0;
+    for (k = 1; k < DAB_NTRK; k++) if (pressT[k] > pressT[m]) m = k;
+    o[0] = (int32_t)(pressT[m] * 100.0f + 0.5f);
+    o[1] = (int32_t)((tfam[m] == SF_LEAD ? pbendST[m] : pbendGT[m]) * 100.0f);
+    o[2] = pressTr; o[3] = (int32_t)par[P_PRESS];
 }
 void dabke_pressure(int tracks, float v) { post(M_PAR, P_PRESSURE, tracks & 255, v, 0, 0); }
 void dabke_tpar(int track, int id, float v) { post(M_TPAR, id, track, v, 0, 0); }

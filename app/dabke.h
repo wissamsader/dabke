@@ -183,9 +183,12 @@ void dabke_arp(int track, int what, float v);           /* (0.25) a track's own 
                                                          * again; KEEP: a note into the set kept (a jam loaded). Each track's plays its own keys, latched it plays on
                                                          * while another track is picked (the P_ARP* are no longer read) */
 void dabke_tpar(int track, int id, float v);            /* a knob or choice of track's own lead sound (above), DAB_PLAIN */
-void dabke_press_debug(int32_t o[4]);                   /* (the readout: the pressure 0..127, its bend in cents, its tracks, PRESSURE) */
+void dabke_press_debug(int32_t o[4]);                   /* (the readout: the lean as it eases %, its bend in cents, its
+                                                         * tracks, PRESSURE; up to 0.40 the pressure 0..127 first) */
 void dabke_pressure(int tracks, float v);                /* the keys' pressure 0..1 and the tracks leant on (a bit each):
-                                                         * it bends, shakes or brightens those tracks' key notes */
+                                                         * it bends, shakes or brightens those tracks' key notes (0.41:
+                                                         * each track's eased in some 30 ms, RAGA MEOW's, the track it
+                                                         * leaves eased off) */
 void dabke_ntune(int pc, int cents);                    /* one note's tuning, C = 0: -50 is a quarter tone flat */
 void dabke_rhythms(const uint8_t *list, int n);         /* the rhythms playing together, 1..4, the first leads */
 void dabke_run(int on);
@@ -460,6 +463,8 @@ typedef struct {
     uint32_t answers;                   /* the notes it has played (answers, arpeggios' and echoes) */
     uint32_t an_drop;                   /* its notes not played (no spare voice) or let go for his (never counted in
                                          * shed: DROPPED is his notes' alone) */
+    float lean;                         /* (0.41) the keys' lean as it eases, 0..1, the most leant track's: the ORNAMENTS
+                                         * page's LEAN (RAGA MEOW 0.47's, its track's press) */
 } dabke_status_t;
 const dabke_status_t *dabke_status(void);
 const int16_t *dabke_scope(void);                       /* the last DAB_SCOPE samples of the output, +-32767 full scale */
