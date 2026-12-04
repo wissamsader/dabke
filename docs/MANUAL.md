@@ -480,6 +480,8 @@ Only the 20 lowest keys sense pressure: F3 to C5. The top seven keys, C#5 to G5,
 
 The pressure goes to the notes the keys are playing, on whichever track that is: the lead, the left hand, the bass line, any note sound. With track 1 picked and LEFT KEYS on SPLIT or BASS, each key's pressure goes to its own track. A light touch does nothing, so a resting finger does not bend. Drum keys have no pressure. The pressure does not move a loop's notes as they play back, and it is not recorded. It does not bend the drone. BRIGHTER changes every instrument but ORGAN, BUZUQ, OUD and QANUN, and it does not change the bass sounds.
 
+The LEAN bar at the right of the ORNAMENTS page's pictures shows how hard you press, on all four rows: it fills red from the bottom, for the track you press hardest. A press starts to count just above a light touch and reaches all of PRESSURE before the hardest press. It comes in and goes out smoothly, so a note does not jump when you start to press and does not cut off when you ease off. PRESSURE SENS (the ORNAMENTS page, row 4, K2) sets how much press that takes: -5 to +5, +2 as DABKE starts. Higher needs less press.
+
 With KEY TOUCH on PLAIN and PRESSURE on NOTHING, the keys work as plain switches.
 
 ---
@@ -692,7 +694,7 @@ Press SAVE: the KEEP THE JAM page shows four places, then L and NEW, and opens o
 - L holds the jam you left at the last load or NEW. PLAY on L loads it back, and the jam you were in takes its place in L. SAVE on L asks LOAD L?, and SAVE again loads it.
 - NEW starts a clean jam, as DABKE's first start, and the jam you were in goes to L (NEW JAM: THE ONE BEFORE IS IN L). PLAY on NEW starts it. SAVE on NEW asks START A NEW JAM?, and SAVE again starts it.
 
-A load or a new jam leaves the FM-1's own settings as they are: USB PORT, KEY TOUCH, PRESSURE, PITCH STEPS and HOME SCENE. MY SOUNDs are not part of a jam: they stay on every list.
+A load or a new jam leaves the FM-1's own settings as they are: USB PORT, KEY TOUCH, PRESSURE, PRESSURE SENS, PITCH STEPS and HOME SCENE. MY SOUNDs are not part of a jam: they stay on every list.
 
 HOME leaves KEEP THE JAM and opens the home page. Any other button leaves too, and does its own job. SAVE and PLAY there write to the flash at once, which stops the sound for a moment. A jam with very many notes and locks does not fit in a place: the screen says TOO MANY NOTES TO KEEP, CLEAR A LOOP OR LOCKS, and nothing changes.
 
@@ -771,14 +773,14 @@ VEL AMOUNT is shared by all the tracks. The dots by the title show the row, the 
 
 ## 19. The ORNAMENTS page
 
-Press LFO. The vibrato and the ornaments, the drone, and a few settings. Rows 1 and 2 edit the same track's sound as the SOUND page, and the line under the title says whose, as in TRACK 3 BUZUQ (see The SOUND page). PRESSURE, the drone and row 4 are shared by all the tracks.
+Press LFO. The vibrato and the ornaments, the drone, and a few settings. Rows 1 and 2 edit the same track's sound as the SOUND page, and the line under the title says whose, as in TRACK 3 BUZUQ (see The SOUND page). PRESSURE, the drone and row 4 are shared by all the tracks. The LEAN bar at the right shows how hard you press a key (see Velocity and key pressure).
 
 | Row | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
 | 1 | VIB SPEED | VIB DEPTH | VIB DELAY | ORNAMENT |
 | 2 | ORN SPEED | HOW OFTEN | TRILL TO | PRESSURE |
 | 3 | DRONE | SOUND | DRONE VOL | DRONE PITCH |
-| 4 | HOME SCENE | (none) | USB PORT | KEY TOUCH |
+| 4 | HOME SCENE | PRESSURE SENS | USB PORT | KEY TOUCH |
 
 | Knob | What it does |
 | --- | --- |
@@ -792,6 +794,7 @@ Press LFO. The vibrato and the ornaments, the drone, and a few settings. Rows 1 
 | PRESSURE | NOTHING, BEND UP, BEND DOWN, VIBRATO, BRIGHTER (see Velocity and key pressure). |
 | DRONE, SOUND, DRONE VOL, DRONE PITCH | The drone (see The drone). |
 | HOME SCENE | PORTRAIT, STAGE, DANCERS, CASSETTE: the picture on the home page. |
+| PRESSURE SENS | -5 to +5, +2 as DABKE starts: how much press gives all of PRESSURE. Higher needs less (see Velocity and key pressure). |
 | USB PORT | COMPUTER, as DABKE starts, or AUTO (see The Akai MIDImix). Also on the MAQAM page's TUNING row. |
 | KEY TOUCH | PLAIN or VELOCITY (see Velocity and key pressure). Also on the MAQAM page's TUNING row. |
 

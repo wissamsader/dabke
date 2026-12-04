@@ -33,6 +33,10 @@ The first core keeps the effects and the notes, and hands notes to the second co
 two. With the drums off the first core, far fewer notes stop early while the rhythm runs. When the second core is not
 running, DABKE makes the drums on the first core, as earlier versions did.
 
+Since 0.41 the keys' pressure is read as RAGA MEOW reads it: a press counts from a lighter touch, reaches all of
+PRESSURE before the hardest press, and comes in and goes out smoothly. PRESSURE SENS (the ORNAMENTS page, row 4, K2)
+sets how much press that takes, and a LEAN bar on the ORNAMENTS page shows how hard you press.
+
 Made by [STUDIOMORPHIK](https://studiomorphik.com).
 
 ## Install
@@ -73,7 +77,7 @@ with three inline helpers. With them `--release 0.40` builds the released packag
     python3 base/tools/build.py app --host            # the host simulator
     ./run_tests.sh                                    # its tests: every one must say ok
     python3 base/tools/build.py app --web             # the browser version (needs Emscripten): app/build/emu/
-    python3 base/tools/build.py app --release 0.40    # the FM-1 package: app/build/dabke-0.40.fwsc
+    python3 base/tools/build.py app --release 0.41    # the FM-1 package: app/build/dabke-0.41.fwsc
 
 The FM-1 package needs JieLi's toolchain and AC79 SDK in a container; fm1-base's README explains the setup. The
 simulator and its tests need only a C compiler and Python 3.
