@@ -4426,7 +4426,8 @@ static int dev_ch(int c)                 /* the FM-1's own settings: a jam loade
 {
     return c == C_USB || c == C_TOUCH || c == C_PRESS || c == C_PSTEPS || c == C_SCENE || c == C_PANEL;
 }
-static uint8_t dev_keep[NCH], dev_sens;
+static uint8_t dev_keep[NCH];
+static uint8_t dev_sens DAB_APART;      /* (0.41: PRESSURE SENS's, kept with them) */
 static void dev_take(void)
 {
     int c;
@@ -4716,8 +4717,8 @@ static void turn(int e, int n)
 /* The development readout (fm1_remote.py log): why a lean does or does not bend. The picked track and the two settings
  * (0.41: and PRESSURE SENS); the pressure as counted now, on which tracks, and the most since the last readout (counted,
  * and read from any key); what the engine has of it (0.41: "eng p" the lean as it eases, %, the LEAN picture's; "cents"
- * the bend it makes now; up to 0.40 the lean sent, of 127, and the whole instrument's bend); then the keys that are
- * down: the note, the manual, the pressure read, sensed or not. */
+ * the most bent track's bend by the whole instrument's range; up to 0.40 the lean sent, of 127, and the whole
+ * instrument's bend); then the keys that are down: the note, the manual, the pressure read, sensed or not. */
 static void log_pair(char *b, const char *k, int32_t v)
 {
     char n[12];
@@ -7999,15 +8000,13 @@ static void knob_value(int id, char *b, const char **label)   /* a knob's name a
 /* ---- the pages' pictures ---- */
 static const float ICX[4] = {37.0f, 90.0f, 150.0f, 203.0f};   /* the knobs' pictures' middles: over their glasses, the
                                           * outer two kept inside the frame */
-static int32_t kp_right = 228;           /* (0.41) where the pictures end at the right: the ORNAMENTS page's LEAN beside
-                                          * them (pic_knobs), 212 */
 static void knob_pics(const uint16_t *ids, float y, float h)   /* a row's four knobs' pictures (DABKE's own), ink and red */
 {
     int k;
     for (k = 0; k < 4; k++) {
         float x0 = ICX[k] - 27.0f;
-        int32_t a = ri(x0) + 2 < 12 ? 12 : ri(x0) + 2, b = ri(x0) + 52 > kp_right ? kp_right : ri(x0) + 52;   /* (a gap
-                                          * between them, and from the frame) */
+        int32_t a = ri(x0) + 2 < 12 ? 12 : ri(x0) + 2, b = ri(x0) + 52 > 228 ? 228 : ri(x0) + 52;   /* (a gap between
+                                          * them, and from the frame) */
         if (ids[k] == K_NONE)
             continue;
         clip_set(a, ri(y), b - a, ri(h));
@@ -8060,10 +8059,20 @@ static void pic_knobs(int pg)            /* a page of DABKE's knobs: whose it is
         who_words(pg, b);
         TXF(b, 120, 66, 1, K_INK, 1, 204);
     }
-    if (pg == PG_LFO)                        /* (0.41: the LEAN beside the pictures) */
-        kp_right = 212;
-    knob_pics(ids, 74.0f, 74.0f);
-    kp_right = 228;
+    if (pg != PG_LFO)
+        knob_pics(ids, 74.0f, 74.0f);
+    else {                                   /* (0.41) the ORNAMENTS page: its LEAN beside the pictures, the last of them
+                                              * ending at 212 (228 elsewhere, knob_pics) */
+        uint16_t three[4];
+        float x0 = ICX[3] - 27.0f;
+        three[0] = ids[0]; three[1] = ids[1]; three[2] = ids[2]; three[3] = K_NONE;
+        knob_pics(three, 74.0f, 74.0f);
+        if (ids[3] != K_NONE) {
+            clip_set(ri(x0) + 2, ri(74.0f), 212 - (ri(x0) + 2), ri(74.0f));
+            icon(ids[3], x0, 74.0f, 54.0f, 74.0f, t_now);
+            clip_all();
+        }
+    }
     if (in_strip(158, 176))
         TXF(row_title(pg, ui.row[pg], rn), 120, 168, 0, K_FAINT, 1, 204);
     if (pg == PG_LFO && in_strip(60, 170)) { /* (0.41) the ORNAMENTS page, where PRESSURE and PRESSURE SENS are: the lean on

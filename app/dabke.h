@@ -13,6 +13,11 @@
 
 /* the drums, in the rhythm box's lanes; the rhythm's two more lanes are the bass and the backing */
 enum { D_DUM, D_TEK, D_KA, D_SLAP, D_TABL, D_TIK, D_RIQ, D_DAF, D_SAGAT, D_KICK, D_CLAP, D_SNARE, D_SHAKER, DAB_NDRUM };
+/* (0.41) A small static that 0.41 adds, kept out of the compiler's packing of the small statics into shared blocks (the
+ * FM-1's compiler, LLVM's GlobalMerge, leaves out one aligned past its type's need). Packed with them, a new one moves
+ * the others, and with them the registers of the code that reads them: 0.41's first build ran some 7 % slower with no
+ * lean at all (the effects' sample loops spilling more). Kept apart, the rest of the code compiles as 0.40's */
+#define DAB_APART __attribute__((aligned(8)))
 #define DAB_NLANE (DAB_NDRUM + 2)
 #define DAB_LBASS DAB_NDRUM
 #define DAB_LCHORD (DAB_NDRUM + 1)
