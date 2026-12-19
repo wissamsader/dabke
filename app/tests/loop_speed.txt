@@ -1,0 +1,407 @@
+# (0.42) A loop's speed (the owner's 12-06, as COMBO 0.56): LOOP SPEED, the EDIT page's SCENE row, K3 (the picked
+# track's loop: HALF, NORMAL, DOUBLE; said "TRACK 1 LOOP SPEED DOUBLE"). The same notes at the same pitch, twice as
+# slow or twice as fast, the drums as they are, always where (the time since the loop's start on the grid) x (its
+# speed), round its length, puts it: a change from the next beat, there at once (a note just there plays), the notes
+# sounding let go. A layer on a loop at DOUBLE: its notes where they were heard (played on the drums' steps, in the
+# loop's own time: twice the time since its start). Kept with the jam (its first note's spare bits): after a power-off
+# each loop at its speed. Checked a little after each beat (161 ms, mid step; at DOUBLE 80 ms, its mid step): tstepN
+# (the step track N's loop is on), the last note the loops played, and loop_plays, every note the loops played,
+# counted as the speeds say (no note missed, none twice: no gap, no burst). 0.41 has no LOOP SPEED (K3 there:
+# nothing): this file fails on it. Dabke Syria at 140: a beat 428.6 ms, 24 ticks; a step 6 ticks; beat k at 1+428.6k
+# ms after PLAY's press (the times below count from it). From the repository's root:
+#   app/build/host/dabke_host app/tests/loop_speed.txt OUTDIR
+wait 900
+listen
+expect track 1
+tap PLAY
+wait 20
+expect running 1
+# ---- a 4-beat loop on track 1 (two bars, 96 ticks): C4 on its beat 0 (30 ticks long), E4 on its beat 2, G4 on its
+# beat 3; from beat 6, NORMAL
+wait 768
+press SEQ
+wait 8
+key 7 down
+wait 28
+release SEQ
+wait 469
+key 7 up
+wait 319
+key 11 down
+wait 105
+key 11 up
+wait 320
+key 14 down
+wait 105
+key 14 up
+wait 234
+press SEQ
+wait 40
+release SEQ
+wait 30
+expect trk_len0 96
+expect trk_n0 3
+expect trk_key0_0 60
+expect trk_pos0_0 0
+expect trk_dur0_0 30
+expect trk_key0_1 64
+expect trk_pos0_1 48
+expect trk_dur0_1 6
+expect trk_key0_2 67
+expect trk_pos0_2 72
+expect trk_dur0_2 6
+expect loop_speed0 0
+said TRACK 1 LOOP PLAYING, 2 BARS
+wait 187
+expect tstep0 1
+expect loop_last_key 60
+wait 429
+expect tstep0 5
+expect loop_last_key 60
+wait 429
+expect tstep0 9
+expect loop_last_key 64
+wait 428
+expect tstep0 13
+expect loop_last_key 67
+expect loop_plays 3
+# ---- LOOP SPEED (EDIT, EDIT: the SCENE row; K3) DOUBLE, turned at beat 10: from beat 11, a round every two beats, in
+# phase over eight beats (its place at beat 11: 2 x 5 beats, round 4: beat 2, E4 there at once)
+wait 89
+tap EDIT
+tap EDIT
+wait 30
+expect page 6
+expect row 1
+wait 89
+turn K3 1
+wait 30
+said TRACK 1 LOOP SPEED DOUBLE
+expect loop_speed0 2
+expect trk_len0 96
+wait 298
+expect tstep0 9
+expect loop_last_key 64
+expect loop_plays 5
+wait 429
+expect tstep0 1
+expect loop_last_key 60
+expect loop_plays 7
+wait 428
+expect tstep0 9
+expect loop_last_key 64
+expect loop_plays 8
+wait 429
+expect tstep0 1
+expect loop_last_key 60
+expect loop_plays 10
+wait 429
+expect tstep0 9
+expect loop_last_key 64
+expect loop_plays 11
+wait 428
+expect tstep0 1
+expect loop_last_key 60
+expect loop_plays 13
+wait 429
+expect tstep0 9
+expect loop_last_key 64
+expect loop_plays 14
+wait 428
+expect tstep0 1
+expect loop_last_key 60
+expect loop_plays 16
+# ---- HALF (K3 two down, NORMAL said on the way), turned mid-loop: from beat 19, a round every eight beats (its place
+# at beat 19: 13 beats / 2, round 4: 2.5 beats, tick 60)
+wait 170
+turn K3 -2
+wait 30
+said TRACK 1 LOOP SPEED HALF
+expect loop_speed0 1
+wait 150
+expect tstep0 10
+expect loop_last_key 60
+expect loop_plays 16
+wait 428
+expect tstep0 12
+expect loop_last_key 67
+expect loop_plays 17
+wait 429
+expect tstep0 14
+expect loop_last_key 67
+expect loop_plays 17
+wait 429
+expect tstep0 0
+expect loop_last_key 60
+expect loop_plays 18
+# ---- a note held across a switch: C4 from beat 22 (at HALF 2.5 beats long), NORMAL turned: at beat 23 C4 let go (no
+# other note there: its place 17 beats, round 4: tick 24), E4 at beat 24, in phase
+wait 59
+expect voices0 1
+turn K3 1
+wait 30
+said TRACK 1 LOOP SPEED NORMAL
+expect loop_speed0 0
+wait 70
+expect voices0 1
+wait 128
+expect voices0 0
+wait 379
+expect voices0 1
+wait 111
+expect tstep0 9
+expect loop_last_key 64
+expect loop_plays 19
+wait 428
+expect tstep0 13
+expect loop_last_key 67
+expect loop_plays 20
+wait 429
+expect tstep0 1
+expect loop_last_key 60
+expect loop_plays 21
+wait 428
+expect tstep0 5
+expect loop_last_key 60
+expect loop_plays 21
+# ---- two tracks at two speeds: a 5-beat loop on track 3 (the left hand: A4 on its beat 0, B4 on its beat 3; from
+# beat 35, a round every five beats), then HALF (from beat 38: a round every ten beats), and track 1 DOUBLE (from beat
+# 39), both in phase over ten beats
+wait 89
+tap HOME
+press SEL
+tapkey w2
+release SEL
+wait 30
+expect track 3
+wait 842
+press SEQ
+wait 8
+key 16 down
+wait 28
+release SEQ
+wait 40
+key 16 up
+wait 1177
+key 18 down
+wait 105
+key 18 up
+wait 663
+press SEQ
+wait 40
+release SEQ
+wait 30
+expect trk_len2 120
+expect loop_beats2 5
+expect trk_key2_0 69
+expect trk_pos2_0 0
+expect trk_dur2_0 6
+expect trk_key2_1 71
+expect trk_pos2_1 72
+expect trk_dur2_1 6
+expect loop_speed2 0
+said TRACK 3 LOOP PLAYING, 5 BEATS
+wait 555
+tap EDIT
+wait 30
+expect page 6
+expect row 1
+wait 318
+turn K3 -1
+wait 30
+said TRACK 3 LOOP SPEED HALF
+expect loop_speed2 1
+wait 269
+press SEL
+tapkey w0
+release SEL
+wait 30
+expect track 1
+turn K3 1
+wait 30
+said TRACK 1 LOOP SPEED DOUBLE
+expect loop_speed0 2
+expect loop_speed2 1
+wait 653
+expect tstep0 1
+expect loop_plays 34
+wait 81
+expect tstep2 10
+expect loop_plays 34
+wait 347
+expect tstep0 9
+expect loop_plays 36
+wait 81
+expect tstep2 12
+expect loop_plays 36
+wait 348
+expect tstep0 1
+expect loop_plays 38
+wait 81
+expect tstep2 14
+expect loop_plays 38
+wait 348
+expect tstep0 9
+expect loop_plays 39
+wait 81
+expect tstep2 16
+expect loop_plays 39
+wait 347
+expect tstep0 1
+expect loop_plays 41
+wait 81
+expect tstep2 18
+expect loop_plays 41
+wait 348
+expect tstep0 9
+expect loop_plays 43
+wait 81
+expect tstep2 0
+expect loop_plays 43
+wait 347
+expect tstep0 1
+expect loop_plays 45
+wait 81
+expect tstep2 2
+expect loop_plays 45
+wait 348
+expect tstep0 9
+expect loop_plays 46
+wait 81
+expect tstep2 4
+expect loop_plays 46
+wait 347
+expect tstep0 1
+expect loop_plays 48
+wait 81
+expect tstep2 6
+expect loop_plays 48
+wait 348
+expect tstep0 9
+expect loop_plays 49
+wait 81
+expect tstep2 8
+expect loop_plays 49
+# ---- a layer on track 1 at DOUBLE (EDIT and SEQ at beat 50 and 100 ms): D4 played a step after beat 52, let go a
+# step later; at DOUBLE its place there is 2 x (46 beats and a step), round 4: tick 12, and 12 ticks long (24 at
+# NORMAL), so it plays back where it was heard: a step after every other beat (54, 56 ...)
+wait 268
+press EDIT
+wait 98
+press SEQ
+wait 40
+release SEQ
+wait 30
+release EDIT
+wait 30
+expect rec_track 0
+expect overdub 1
+said TRACK 1 LOOP: RECORDING ON TOP
+wait 743
+key 9 down
+wait 105
+key 9 up
+wait 277
+press SEQ
+wait 40
+release SEQ
+wait 30
+expect rec_track -1
+expect trk_n0 4
+expect trk_takes0 2
+expect trk_key0_3 62
+expect trk_pos0_3 12
+expect trk_dur0_3 12
+expect loop_speed0 2
+wait 466
+expect loop_last_trk 0
+expect loop_last_key 62
+expect loop_plays 59
+wait 347
+expect tstep0 9
+expect loop_plays 61
+# ---- kept: everything stopped, saved when quiet, a power-off and on: track 1 DOUBLE, track 3 HALF; PLAY (the times
+# count from it again): each from the rhythm's start at its speed, in phase
+tap PLAY
+wait 60
+expect running 0
+expect loop_plays 61
+wait 6000
+expect dirty 0
+power
+wait 900
+expect trk_n0 4
+expect trk_takes0 2
+expect trk_len2 120
+expect loop_speed0 2
+expect loop_speed2 1
+expect loop_beats2 5
+tap PLAY
+wait 20
+expect running 1
+wait 410
+expect tstep0 9
+expect loop_plays 65
+wait 81
+expect tstep2 2
+expect loop_plays 65
+wait 347
+expect tstep0 1
+expect loop_plays 67
+wait 81
+expect tstep2 4
+expect loop_plays 68
+wait 348
+expect tstep0 9
+expect loop_plays 69
+wait 81
+expect tstep2 6
+expect loop_plays 69
+wait 347
+expect tstep0 1
+expect loop_plays 71
+wait 81
+expect tstep2 8
+expect loop_plays 72
+wait 348
+expect tstep0 9
+expect loop_plays 73
+wait 81
+expect tstep2 10
+expect loop_plays 73
+wait 347
+expect tstep0 1
+expect loop_plays 76
+wait 81
+expect tstep2 12
+expect loop_plays 77
+wait 348
+expect tstep0 9
+expect loop_plays 78
+wait 81
+expect tstep2 14
+expect loop_plays 78
+wait 348
+expect tstep0 1
+expect loop_plays 80
+wait 81
+expect tstep2 16
+expect loop_plays 81
+wait 347
+expect tstep0 9
+expect loop_plays 82
+wait 81
+expect tstep2 18
+expect loop_plays 82
+wait 348
+expect tstep0 1
+expect loop_plays 85
+wait 81
+expect tstep2 0
+expect loop_plays 86
+wait 347
+expect tstep0 9
+expect loop_plays 87
+wait 81
+expect tstep2 2
+expect loop_plays 87

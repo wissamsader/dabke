@@ -911,7 +911,9 @@ expect trk_n0 0
 tap SEQ
 wait 30
 tapkey 7
-wait 200
+# (0.42) SEQ again past the bar's middle (up to 0.41 200 ms after the key): a first take ends on the beat nearest the
+# press (0.41: at the bars begun), so the loop is the same bar as 0.41's
+wait 650
 tap SEQ
 wait 60
 tap PLAY
@@ -992,7 +994,9 @@ expect trk_n0 0
 tap SEQ
 wait 30
 tapkey 7
-wait 200
+# (0.42) SEQ again past the bar's middle (up to 0.41 200 ms after the key): a first take ends on the beat nearest the
+# press (0.41: at the bars begun), so the loop is the same bar as 0.41's
+wait 650
 tap SEQ
 wait 60
 tap PLAY

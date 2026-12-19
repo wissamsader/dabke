@@ -169,6 +169,8 @@ expect row 4
 tap ENV
 tap ENV
 tap ENV
+# (0.43: one press more, the SOUND page's seventh row, VOICES, before the first)
+tap ENV
 wait 30
 expect row 1
 tap ENV
@@ -225,6 +227,8 @@ tap ENV
 tap ENV
 tap ENV
 tap ENV
+# (0.43: one press more, the SOUND page's seventh row, VOICES, before the first)
+tap ENV
 wait 30
 expect row 0
 where
@@ -270,6 +274,8 @@ said NOT ON THE DRONE'S TRACK
 tap ENV
 tap ENV
 tap ENV
+# (0.43: one press more, the SOUND page's seventh row, VOICES, before the first)
+tap ENV
 wait 30
 expect row 0
 where
@@ -314,6 +320,8 @@ where
 said TUNE AND TOUCH: TUNE 0 CT, VEL AMOUNT 50, BEND RANGE 1/2 TONE, PICKING --.
 tap ENV
 tap ENV
+tap ENV
+# (0.43: one press more, the SOUND page's seventh row, VOICES, before the first)
 tap ENV
 wait 30
 expect row 0

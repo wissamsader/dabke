@@ -3,19 +3,41 @@ name = "DABKE"                 # APP_NAME is in app.h; this names the build's fi
 id_prefix = "FM-1_65"          # package identity: dev FM-1_6500, releases FM-1_65XXYYZZ (FM-1_62 was Veffbox's on the hub; 65 checked free there 11-16)
 usb_manufacturer = "DABKE"
 usb_product = "DABKE FM-1"
-o2 = ["dabke.c"]               # the sound engine, compiled on its own at -O2
+o2 = ["dabke.c", "x42.c", "x43.c"]   # the sound engine, compiled on its own at -O2; (0.42) x42.c: the panel's 0.42 code
+                               # (layout042.py); (0.43) x43.c: the panel's 0.43 code (layout043.py; the engine's stays in
+                               # dabke.c, placed last by base/device/app.ld: dabke.h DAB43E_CODE)
 cpu2 = true                    # (0.25) the second core makes about half the notes (dabke.c voices_run, voices_job: its code in RAM)
 cpu2_fallback = true           # a second core that misreads or faults: one core from then (no restart), barred till power-off
 cpu2_stack = 4096              # its job's stack (render_voice on it; the default 2816)
-ir_pass = "layout041.py"       # (0.41) every function and constant of 0.40 where 0.40 has it: layout041.py, dabke.h DAB41_CODE
+ir_pass = "layout043.py"       # (0.43) every function, constant and static of 0.42 where 0.42 has it: layout043.py,
+                               # dabke.h DAB43_CODE, DAB43E_CODE (0.42's layout042.py within it: 0.41's where 0.41 has
+                               # it, DAB42_CODE; 0.41's layout041.py within that: 0.40's where 0.40 has it, DAB41_CODE)
 layout_inline = ["unity touch_sens"]   # fm1-base's, written into 0.41's code that calls it (PRESSURE SENS)
 layout_pad = [                 # zero bytes before the function after one 0.41 made shorter (UNIT FUNCTION BYTES)
   "unity ram_forget 6",        # app_log: its RANGE through log_pair41 (PRESSURE SENS)
   "unity a_arc 8",             # pic_knobs: its pictures through knob_pics41 (the ORNAMENTS page's LEAN)
-  "unity strip 2",             # page_frame: its glasses through glasses41 (PRESSURE SENS's glass)
+  "unity strip 82",            # page_frame: its glasses through glasses41 (PRESSURE SENS's glass); (0.42) 70 more:
+                               # through glasses42 (LOOP SPEED's glass), its stack laid out anew; (0.43) 10 more: the
+                               # SOUND page's seven rows (PAGE_ROWS: its ribbon and dots as a page of more than six)
+  "unity ann_tick 250",        # (0.42) input: SEQ's press and hold through seq_press42 and seq_hold42 (x42.c)
   "dabke.c dabke_render 46",   # block: the keys' lean by press_block, each track's
   "dabke.c dabke_pressure 4",  # dabke_press_debug: the lean as it eases
-  "dabke.c voices_job 20"]     # render_voice: each track's lean (RAM code)
+  "dabke.c voices_job 20",     # render_voice: each track's lean (RAM code)
+  "dabke.c free_slot 532",     # (0.42) trk_key: all of it in trk_key42 (a first take's beats, a layer)
+  "dabke.c trk_runs 938",      # (0.42) trk_stop: all of it in trk_stop42 (a take closed on a beat)
+  "dabke.c chord_on 86"]       # (0.43) start: its lead glide in glide43 (0.42's, or POLY GLIDE's slide)
+layout_share = [               # (0.42) the panel's 0.41 functions and statics its 0.42 code (x42.c) calls, each out of
+                               # line in 0.41 (the rest it calls: copied into x42.c's code, layout042.py split_unity)
+  "ui", "set", "sqk", "sq_dirty", "set_changed_at", "fm1_ms", "app_say", "loop_state", "loop_say", "trk_name",
+  "int_text", "lock_refuse", "set_choice", "track_clear_now", "trk_loop", "knob_value41", "glasses41", "TXF", "mixc",
+  "box", "a_seg", "a_poly"]
+layout_arg = ["unity glasses41 1 0"]   # (0.42) arp 0: every call's (page_frame's in 0.41, glasses42's in x42.c now)
+layout_share43 = [             # (0.43) the panel's statics its 0.43 code (x43.c) reads or writes that 0.42's code does not
+                               # (layout_share's it reaches by 0.42's second names, x42.NAME; the rest it calls: copied
+                               # into x43.c's code, layout043.py split43). A second name the optimiser does not see:
+                               # safe only as the unity build uses the static (layout043.py's header). set_dirty: x43.c
+                               # stores only 1, input() never loads it, app_frame loads it after input()
+  "set_dirty"]
 words = "words.tsv"
 ble = false                    # no Bluetooth
 wifi = false                   # no WiFi

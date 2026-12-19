@@ -1,0 +1,359 @@
+# (0.42) A first take on the beat (the owner's 12-06): on a track with a note sound and no loop, SEQ records from B0,
+# the beat nearest its press (TEMPO's beat: Dabke Syria's quarter notes, two to its bar), to B1, the beat nearest the
+# press that ends it (a beat at least): its loop whole beats, not whole bars (up to 0.41: from the bar's start, the
+# bars begun). Each note where it was played against the drums, on the nearest step (a sixteenth, as 0.41); one played
+# between the press and B0 at the loop's end; the keys down at the press in from B0. The end pressed before B1: closed
+# at once, the loop playing from B1, what is played until B1 still going in (on B1: the loop's start); pressed after:
+# playing at once from where B1 puts it, what was played after B1 not kept. The rhythm stopped: the first key starts
+# the rhythm and the take, B0 its start. Said in beats when not whole bars ("TRACK 1 LOOP PLAYING, 5 BEATS"); whole
+# bars as 0.41 ("2 BARS"). Kept over a power-off as any loop. 0.41 makes bars of these takes: this file fails on it.
+# Dabke Syria at 140: a beat 428.6 ms, 24 ticks; a step (sixteenth) 6 ticks, 107 ms; a bar two beats. Beat k of the
+# rhythm at 1+428.6k ms after PLAY's press (the times below count from it). The loops' place checked a little after
+# each beat (161 ms: three eighths of a beat, mid step): tstep, the step a track's loop is on (its tick / 6), and the
+# last note the loops played. From the repository's root:
+#   app/build/host/dabke_host app/tests/seq_beats.txt OUTDIR
+wait 900
+listen
+expect track 1
+expect rec_track -1
+tap PLAY
+wait 20
+expect running 1
+# ---- a 3-beat loop on track 1 (the lead). SEQ pressed 200 ms before beat 2 (658 ms): B0 is beat 2 (858 ms). A key
+# pressed 90 ms before B0 (A#3, -5 ticks: the step before B0, tick -6): at the loop's end (66), going on round into
+# its start (12 ticks); C4 on its beat 1, E4 on its beat 2 (12 ticks each); SEQ again 100 ms before beat 5 (B0 + 3
+# beats): closed at once (said), 72 ticks, playing from beat 5; G4 played between that press and beat 5: in, on the
+# loop's start (6 ticks, the shortest)
+wait 558
+press SEQ
+wait 40
+release SEQ
+wait 30
+expect rec_track 0
+said TRACK 1 LOOP RECORDING
+wait 36
+key 5 down
+wait 188
+key 5 up
+wait 337
+key 7 down
+wait 198
+key 7 up
+wait 226
+key 11 down
+wait 198
+key 11 up
+wait 117
+press SEQ
+release SEQ
+wait 30
+expect rec_track -1
+said TRACK 1 LOOP PLAYING, 3 BEATS
+wait 26
+key 14 down
+wait 23
+key 14 up
+wait 30
+expect trk_len0 72
+expect trk_n0 4
+expect trk_takes0 1
+expect loop_beats0 3
+expect trk_key0_0 58
+expect trk_pos0_0 66
+expect trk_dur0_0 12
+expect trk_key0_1 60
+expect trk_pos0_1 24
+expect trk_dur0_1 12
+expect trk_key0_2 64
+expect trk_pos0_2 48
+expect trk_dur0_2 12
+expect trk_key0_3 67
+expect trk_pos0_3 0
+expect trk_dur0_3 6
+# in phase with the drums over three rounds: from beat 5, its tick 0 on each third beat (G4), C4 a beat later, E4 a
+# beat after that
+wait 144
+expect tstep0 1
+expect loop_last_key 67
+wait 428
+expect tstep0 5
+expect loop_last_key 60
+wait 429
+expect tstep0 9
+expect loop_last_key 64
+wait 429
+expect tstep0 1
+expect loop_last_key 67
+wait 428
+expect tstep0 5
+expect loop_last_key 60
+wait 429
+expect tstep0 9
+expect loop_last_key 64
+wait 428
+expect tstep0 1
+expect loop_last_key 67
+wait 429
+expect tstep0 5
+expect loop_last_key 60
+wait 428
+expect tstep0 9
+expect loop_last_key 64
+# ---- a 5-beat loop, both presses just after a beat. Track 1 cleared (SEQ held a second); D4 pressed and held, then
+# SEQ 100 ms after beat 18: B0 is beat 18, D4 in from it (tick 0, as long as it was held: let go just before beat 19,
+# 24 ticks); E4 on its beat 2, F4 on its beat 4; G4 pressed 30 ms after beat 23 (B0 + 5 beats, B1), then SEQ 120 ms
+# after it: B1 is beat 23, the loop 120 ticks, playing at once from tick 7, where B1 puts it; G4 (its second round,
+# heard) not kept. Its place: the step a loop is on shows from its next step (0.41's, a loop joining)
+wait 368
+press SEQ
+wait 1100
+release SEQ
+wait 30
+expect trk_len0 0
+said TRACK 1 LOOP CLEARED
+wait 330
+key 9 down
+wait 248
+press SEQ
+wait 40
+release SEQ
+wait 265
+key 9 up
+wait 466
+key 11 down
+wait 148
+key 11 up
+wait 706
+key 12 down
+wait 148
+key 12 up
+wait 286
+key 14 down
+wait 48
+key 14 up
+wait 38
+press SEQ
+wait 40
+release SEQ
+wait 30
+expect rec_track -1
+expect trk_len0 120
+expect trk_n0 3
+expect loop_beats0 5
+expect trk_key0_0 62
+expect trk_pos0_0 0
+expect trk_dur0_0 24
+expect trk_key0_1 64
+expect trk_pos0_1 48
+expect trk_dur0_1 12
+expect trk_key0_2 65
+expect trk_pos0_2 96
+expect trk_dur0_2 12
+said TRACK 1 LOOP PLAYING, 5 BEATS
+# in phase over three rounds from beat 23 (its tick 0 on beat 23, 28, 33 ...)
+wait 396
+expect tstep0 5
+wait 428
+expect tstep0 9
+expect loop_last_key 64
+wait 429
+expect tstep0 13
+expect loop_last_key 64
+wait 428
+expect tstep0 17
+expect loop_last_key 65
+wait 429
+expect tstep0 1
+expect loop_last_key 62
+wait 429
+expect tstep0 5
+expect loop_last_key 62
+wait 428
+expect tstep0 9
+expect loop_last_key 64
+wait 429
+expect tstep0 13
+expect loop_last_key 64
+wait 428
+expect tstep0 17
+expect loop_last_key 65
+wait 429
+expect tstep0 1
+expect loop_last_key 62
+wait 428
+expect tstep0 5
+expect loop_last_key 62
+wait 429
+expect tstep0 9
+expect loop_last_key 64
+wait 429
+expect tstep0 13
+expect loop_last_key 64
+wait 428
+expect tstep0 17
+expect loop_last_key 65
+# ---- the rhythm stopped: SEQ waits for a key, the first key starts the rhythm and the take (B0 its start). A 7-beat
+# loop: C4 on its beat 0, D4 on 3, F4 on 6; SEQ again 80 ms before its beat 7: closed at once, 168 ticks, from beat 7
+wait 796
+press SEQ
+wait 1100
+release SEQ
+wait 30
+expect trk_len0 0
+tap PLAY
+wait 60
+expect running 0
+tap SEQ
+wait 30
+expect rec_track 0
+expect rec_waiting 1
+said TRACK 1 LOOP RECORDING: A KEY STARTS IT
+wait 200
+key 7 down
+wait 20
+expect running 1
+expect rec_waiting 0
+wait 173
+key 7 up
+wait 1100
+key 9 down
+wait 78
+key 9 up
+wait 1203
+key 12 down
+wait 78
+key 12 up
+wait 257
+press SEQ
+wait 40
+release SEQ
+wait 30
+expect trk_len0 168
+expect trk_n0 3
+expect loop_beats0 7
+expect trk_key0_0 60
+expect trk_pos0_0 0
+expect trk_dur0_0 12
+expect trk_key0_1 62
+expect trk_pos0_1 72
+expect trk_dur0_1 6
+expect trk_key0_2 65
+expect trk_pos0_2 144
+expect trk_dur0_2 6
+said TRACK 1 LOOP PLAYING, 7 BEATS
+# in phase over two rounds from beat 7
+wait 167
+expect tstep0 1
+expect loop_last_key 60
+wait 429
+expect tstep0 5
+wait 428
+expect tstep0 9
+wait 429
+expect tstep0 13
+expect loop_last_key 62
+wait 428
+expect tstep0 17
+wait 429
+expect tstep0 21
+wait 428
+expect tstep0 25
+expect loop_last_key 65
+wait 429
+expect tstep0 1
+expect loop_last_key 60
+wait 429
+expect tstep0 5
+wait 428
+expect tstep0 9
+wait 429
+expect tstep0 13
+expect loop_last_key 62
+wait 428
+expect tstep0 17
+wait 429
+expect tstep0 21
+wait 428
+expect tstep0 25
+expect loop_last_key 65
+# ---- kept: everything stopped (PLAY), saved when quiet, a power-off and on: the 7-beat loop as it was, said in
+# beats; PLAY: the rhythm and the loop from their start, in phase
+tap PLAY
+wait 60
+expect running 0
+wait 6000
+expect dirty 0
+power
+wait 900
+expect trk_len0 168
+expect trk_n0 3
+expect trk_pos0_1 72
+expect trk_pos0_2 144
+expect loop_beats0 7
+tap PLAY
+wait 20
+expect running 1
+wait 62
+expect tstep0 1
+wait 429
+expect tstep0 5
+wait 428
+expect tstep0 9
+wait 429
+expect tstep0 13
+wait 428
+expect tstep0 17
+wait 429
+expect tstep0 21
+wait 428
+expect tstep0 25
+wait 429
+expect tstep0 1
+wait 429
+expect tstep0 5
+wait 428
+expect tstep0 9
+# ---- presses on bar lines: the same loop as 0.41's. Track 1 cleared; SEQ 30 ms after beat 14 (a bar line: B0, the
+# bar's start as 0.41 has it), C4 on its beat 1, E4 on its beat 3, SEQ again 40 ms before beat 18 (B0 + 2 bars: B1,
+# the bars begun as 0.41 has them): 96 ticks, 2 bars, said so; from beat 18 (0.41: from the next bar)
+wait 368
+press SEQ
+wait 1100
+release SEQ
+wait 30
+expect trk_len0 0
+wait 510
+press SEQ
+wait 40
+release SEQ
+wait 365
+key 7 down
+wait 78
+key 7 up
+wait 775
+key 11 down
+wait 78
+key 11 up
+wait 296
+press SEQ
+wait 30
+release SEQ
+wait 30
+expect trk_len0 96
+expect trk_bars0 2
+expect loop_beats0 0
+expect trk_key0_0 60
+expect trk_pos0_0 24
+expect trk_dur0_0 6
+expect trk_key0_1 64
+expect trk_pos0_1 72
+expect trk_dur0_1 6
+said TRACK 1 LOOP PLAYING, 2 BARS
+wait 137
+expect tstep0 1
+wait 429
+expect tstep0 5
+wait 428
+expect tstep0 9
+wait 429
+expect tstep0 13

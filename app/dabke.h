@@ -33,6 +33,66 @@ enum { D_DUM, D_TEK, D_KA, D_SLAP, D_TABL, D_TIK, D_RIQ, D_DAF, D_SAGAT, D_KICK,
 #define DAB41_RO __attribute__((section(".dab41_ro_const")))
 #define DAB41_BSS __attribute__((section(".dab41_bss")))
 #endif
+/* (0.42) 0.42's own, the same way: after everything 0.41 has (its sections named after 0.41's, so placed after them),
+ * every function, constant and static of 0.41 at 0.41's address (fm1.toml layout_pad, app/layout042.py) */
+#ifdef PLAT_HOST
+#define DAB42_CODE __attribute__((noinline))
+#define DAB42_RO
+#define DAB42_BSS
+#else
+#define DAB42_CODE __attribute__((noinline, section(".dab42_code_const")))
+#define DAB42_RO __attribute__((section(".dab42_ro_const")))
+#define DAB42_BSS __attribute__((section(".dab42_bss")))
+#endif
+/* (0.43) 0.43's own, after everything 0.42 has, so every function, constant and static of 0.42 keeps 0.42's address
+ * (app/layout043.py). The panel's (app.c, DAB43_CODE and DAB43_RO) moved to a unit of its own, x43.c, linked after
+ * x42.c, as 0.42's to x42.c. The engine's (dabke.c, DAB43E_CODE and DAB43E_BSS) kept in dabke.c, so the compiler sees
+ * start(), dabke_render and block42 as 0.42's did (what they call there, what that touches); its own sections, which
+ * base/device/app.ld places last: .dab43_text after all the code and constants, .dab43_zero after all the statics.
+ * The host: ordinary code */
+#ifdef PLAT_HOST
+#define DAB43_CODE __attribute__((noinline))
+#define DAB43_RO
+#define DAB43E_CODE __attribute__((noinline))
+#define DAB43E_BSS
+#else
+#define DAB43_CODE __attribute__((noinline, section(".dab43_code_const")))
+#define DAB43_RO __attribute__((section(".dab43_ro_const")))
+#define DAB43E_CODE __attribute__((noinline, section(".dab43_text")))
+#define DAB43E_BSS __attribute__((section(".dab43_zero")))
+#endif
+/* (0.44) 0.44's own, after everything 0.43 has, so every function, constant and static of 0.43 keeps 0.43's address:
+ * the engine's new code (dabke.c, DAB44E_CODE) in .dab44_text, the panel's one new constant (app.c, DAB44_RO: ARP
+ * ORDER's ten names) in .dab44_ro, both placed by base/device/app.ld after .dab43_text. 0.44 has no statics of its own
+ * (no RAM). The host: ordinary code */
+#ifdef PLAT_HOST
+#define DAB44E_CODE __attribute__((noinline))
+#define DAB44_RO
+#else
+#define DAB44E_CODE __attribute__((noinline, section(".dab44_text")))
+#define DAB44_RO __attribute__((section(".dab44_ro")))
+#endif
+/* (0.45) the fixes' code (the engine's, dabke.c: DAB45E_CODE; the panel's, app.c: DAB45_CODE), in .dab45_text after
+ * everything 0.44 has, so every function, constant and static of 0.44 keeps 0.44's address; no constants, no statics of
+ * its own. No tail calls: a call that goes on to the old function returns through it. The host: ordinary code */
+#ifdef PLAT_HOST
+#define DAB45E_CODE __attribute__((noinline))
+#define DAB45_CODE __attribute__((noinline))
+#else
+#define DAB45E_CODE __attribute__((noinline, section(".dab45_text"), disable_tail_calls))
+#define DAB45_CODE __attribute__((noinline, section(".dab45_text"), disable_tail_calls))
+#endif
+/* (0.46) the battery's number (app/batt46.h): its code, its table and its eight bytes, after everything 0.45 has, so every
+ * function, constant and variable of 0.45 keeps its address (base/device/app.ld .dab46_text, .dab46_ro, .dab46_zero) */
+#ifdef PLAT_HOST
+#define DAB46_CODE __attribute__((noinline))
+#define DAB46_RO
+#define DAB46_BSS
+#else
+#define DAB46_CODE __attribute__((noinline, section(".dab46_text"), disable_tail_calls))
+#define DAB46_RO __attribute__((section(".dab46_ro")))
+#define DAB46_BSS __attribute__((section(".dab46_zero")))
+#endif
 #define DAB_NLANE (DAB_NDRUM + 2)
 #define DAB_LBASS DAB_NDRUM
 #define DAB_LCHORD (DAB_NDRUM + 1)
@@ -165,6 +225,10 @@ enum { ORN_OFF, ORN_MORDENT, ORN_TURN, ORN_SCOOP, ORN_TRILL, ORN_SHAKE, ORN_AUTO
 #define DAB_PLAIN P_COUNT               /* dabke_tpar's: 1 the instrument's own tone (as it plays alone); 0 its knobs' */
 /* the arpeggio: its orders, how far it goes, its patterns ('X' an accent, 'x' a note, '.' a rest, a step each) */
 enum { ARP_UP, ARP_DOWN, ARP_UPDOWN, ARP_DOWNUP, ARP_PLAYED, ARP_ANY, ARP_CHORD, ARP_INOUT, ARP_THUMB, ARP_NORDER };
+/* (0.44) MAQAM, after THUMB: the maqam's own notes (the MAQAM page's, on its root), up from the lowest key held over
+ * OVER's octaves and back down, as UP DOWN (dabke.c arp_sound44). ARP_NORDER stays 0.43's nine (the tables made of it
+ * keep their sizes: the names', the ARP ORDER picture's); the ORDER's choices and the engine's limit are ARP_NORDER44 */
+enum { ARP_MAQAM = ARP_NORDER, ARP_NORDER44 };
 enum { ARPO_1, ARPO_2UP, ARPO_3UP, ARPO_4UP, ARPO_2DOWN, ARPO_3DOWN, ARPO_BOTH, ARPO_N };
 #define DAB_ARP_NPAT 8
 /* (0.25) each track its own arpeggio (dabke_arp): on, its settings, PLAY's stop and return */
@@ -403,6 +467,7 @@ int dabke_held(int manual, int note);   /* HOLD keeps that note of that manual s
 void dabke_panic(void);                                 /* every note off, now */
 int dabke_idle(void);                                   /* 1: the audio side has taken everything asked of it (what it
                                                          * shows is up to date with the main loop's calls) */
+int dabke_room45(void);                                 /* (0.45) how many more calls it could take before its next block */
 
 /* ---- what the engine shows ---- */
 typedef struct {
@@ -488,6 +553,34 @@ const dabke_status_t *dabke_status(void);
 float dabke_lean(void);                                 /* (0.41) the keys' lean as it eases, 0..1, the most leant track's:
                                                          * the ORNAMENTS page's LEAN (RAGA MEOW 0.47's, its track's press).
                                                          * Not in dabke_status_t: kept as 0.40's, every static after it too */
+/* (0.42) the owner's 12-06. A first take (dabke_track_rec on a track with a note sound and no loop) is whole beats of the
+ * rhythm: from the beat nearest the press that starts it to the beat nearest the press that ends it (one beat at least,
+ * any number of them), each note where it was played against the drums, one played before the first beat at the loop's
+ * end; the notes sounding as it starts (keys down, HOLD's) in it from its first beat. Its end pressed before that beat:
+ * closed at once, playing from the beat, what is played until then still going in; pressed after: it plays at once
+ * from where it is, what was played after the beat not kept. The rhythm stopped: the first key starts it, as ever. Its
+ * first tick is the bar line before its first beat (its notes turned by that beat's place in the bar), so a restart,
+ * which puts a loop's first tick on a bar line, brings it back where it was played against the bar.
+ * Not in dabke_status_t (kept as 0.41's, every static after it too) */
+void dabke_layer(int track);            /* (0.42) a layer on top of the track's loop: it records on top while the loop plays
+                                         * (a loop stopped: playing at once, where it would be); dabke_track_rec(-1) ends it
+                                         * at once, kept */
+void dabke_layer_off(int track);        /* (0.42) the loop's last layer gone (a layer recording: that one too, first), the
+                                         * loop playing on; its first take never */
+void dabke_loop_speed(int track, int speed);   /* (0.42) the loop's speed: 0 NORMAL, 1 HALF, 2 DOUBLE (its notes as slow or
+                                         * as fast, the drums as they are), from the next beat; a new loop: NORMAL */
+int dabke_loop_speed_of(int track);     /* (0.42) the speed asked for it (0 NORMAL, 1 HALF, 2 DOUBLE) */
+int dabke_loop_beats(int track);        /* (0.42) the loop's length in beats when whole beats and not whole bars (said so:
+                                         * "5 BEATS"), else 0 (said in bars, as 0.41) */
+void dabke_poly_glide(int track, int on);   /* (0.43) POLY GLIDE on track's notes, RAGA MEOW's GLIDE (ONLY IN POLY): on
+                                         * a POLY track a new note slides in from the note of its track sounding nearest
+                                         * it (or its last, within 1.5 s), over its GLIDE as RAGA MEOW's SLIDE TIME. Off:
+                                         * 0.42's glide. Kept by the panel (set.x.rsv[1]), given at every load */
+#ifdef PLAT_HOST
+int dabke_host_pglide(int track, int what);   /* (0.43, the tests) track's newest note of its keys or loop: 0 its POLY
+                                         * GLIDE, 1 its pitch from its key now (cents, its octave's layer not), 2 sliding,
+                                         * 3 its slide's time (ms), 4 the track's notes sliding (a DOUBLE's octave too) */
+#endif
 const int16_t *dabke_scope(void);                       /* the last DAB_SCOPE samples of the output, +-32767 full scale */
 
 /* the rhythms (built in; then the DAB_NOWN of your own) */

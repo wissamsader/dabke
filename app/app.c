@@ -195,8 +195,14 @@ static const char *const N_FILL[3] = {"ROLL", "BREAK", "STOPS"};
 static const char *const N_LEFT[3] = {"SAME", "SPLIT", "BASS"};
 static const char *const N_BACKING[4] = {"STABS", "HELD", "ARPEGGIO", "NONE"};
 static const char *const N_BASSPLAY[5] = {"PATTERN", "ROOT", "OCTAVES", "WALKING", "NONE"};
-static const char *const N_ARPM[ARP_NORDER] = {"UP", "DOWN", "UP DOWN", "DOWN UP", "AS PLAYED", "ANY", "CHORD", "IN OUT",
-                                                "THUMB"};
+static const char *const N_ARPM[ARP_NORDER] __attribute__((used)) = {"UP", "DOWN", "UP DOWN", "DOWN UP", "AS PLAYED",
+                                                                     "ANY", "CHORD", "IN OUT", "THUMB"};
+                                         /* (0.44: no longer read, ARP ORDER's names are N_ARPM44; kept (used), so
+                                          * every constant after it keeps 0.43's address) */
+static const char *const N_ARPM44[ARP_NORDER44] DAB44_RO = {"UP", "DOWN", "UP DOWN", "DOWN UP", "AS PLAYED", "ANY",
+                                                            "CHORD", "IN OUT", "THUMB", "MAQAM"};
+                                         /* (0.44) ARP ORDER's ten names: 0.43's nine, then MAQAM (in .dab44_ro, after
+                                          * all of 0.43's: dabke.h DAB44_RO; the texts are 0.43's own) */
 static const char *const N_ARPR[6] = {"QUARTERS", "8THS", "TRIPLETS", "16THS", "SEXTUPLETS", "32NDS"};
 static const uint8_t ARP_RATE[6] = {1, 2, 3, 4, 6, 8};   /* (notes a beat) */
 static const char *const N_ARPO[ARPO_N] = {"1 OCT", "2 UP", "3 UP", "4 UP", "2 DOWN", "3 DOWN", "2 BOTH WAYS"};
@@ -241,7 +247,7 @@ static const choice_t CHOICE[NCH] = {
     [C_LEFT] = {"LEFT KEYS", 3, NOENG, 0, N_LEFT},
     [C_BACKING] = {"BACKING", 4, NOENG, 0, N_BACKING},
     [C_BASSPLAY] = {"BASS PLAYS", 5, NOENG, 0, N_BASSPLAY},
-    [C_ARPMODE] = {"ARP ORDER", ARP_NORDER, P_ARPMODE, 0, N_ARPM},
+    [C_ARPMODE] = {"ARP ORDER", ARP_NORDER44, P_ARPMODE, 0, N_ARPM44},   /* (0.44: MAQAM after THUMB) */
     [C_ARPRATE] = {"ARP SPEED", 6, P_ARPRATE, 3, N_ARPR},
     [C_ARPOCT] = {"ARP OVER", ARPO_N, P_ARPOCT, 0, N_ARPO},
     [C_SCENE] = {"HOME SCENE", 4, NOENG, 1, N_SCENE},     /* (as he chose: the STAGE, over the DIALS panel) */
@@ -289,6 +295,18 @@ enum { K_TPAN = K_SECOND - 3, K_TCSPD, K_TCDEP };   /* (0.27) the picked track's
 enum { K_ANSWER = 256, K_ARATE, K_ACHANCE, K_AREV, K_ADECAY, K_AAMT, K_ACLOUD, K_AMAIN, K_AV1, K_AV2, K_AV3, K_ADLY };
 enum { K_SENS = 280 };                   /* (0.41) PRESSURE SENS, RAGA MEOW 0.47's (its C_SENS): how far a key leans for
                                           * all of the lean, -5 .. +5, +2 as it starts (set.x.rsv[0], sens_get) */
+enum { K_LSPD = 281 };                   /* (0.42) LOOP SPEED: the picked track's loop at HALF, NORMAL or DOUBLE speed (the
+                                          * engine's, dabke_loop_speed; kept with the loop, never in the settings) */
+enum { K_PGL = K_LSPD };                 /* (0.43) POLY GLIDE: the picked track's, OFF or ON (set.x.rsv[1], a bit a track;
+                                          * the engine's dabke_poly_glide). On the SOUND page's VOICES row (K2) with the id
+                                          * LOOP SPEED has on the EDIT page's SCENE row (K3): 0.42's code calls 0.43's where
+                                          * it called its own (turn step43, page_frame glasses43, speak knob_value43), as it
+                                          * called it, and 0.43's tells the two apart by the page and the row (pgl_row43) */
+enum { PGL_ROW43 = 6 };                  /* (0.43) the SOUND page's VOICES row */
+static DAB43_CODE void step43(int n);    /* (0.43: LOOP SPEED's or POLY GLIDE's, turned; turn's) */
+static DAB43_CODE void glasses43(const uint16_t *ids);   /* (0.43: glasses42's, POLY GLIDE's glass; page_frame's) */
+static DAB43_CODE void knob_value43(int id, char *b, const char **label);   /* (0.43: knob_value42's; speak's) */
+static DAB43_CODE void tpar43(int t, int id, float v);   /* (0.43: dabke_tpar, then POLY GLIDE; ts_send's last) */
                                          /* (0.28) ANSWER's (the EDIT page's rows after the MIXER): past a byte, the
                                           * rows' ids 16 bits since (every byte's id was taken). REVERB DECAY: the reverb's
                                           * SIZE (K_RSIZE's), MAIN: the picked track's LEVEL (K_TVOL's), each said as its
@@ -340,7 +358,7 @@ static const char *const PAGE_TITLE[NPG] = {"HOME", "MAQAM", "EFFECTS", "SOUND",
 #define FX_EQ_ROW 7                      /* its last: the MASTER EQ */
 #define MIX_ROW 2                        /* the EDIT page's MIXER (its last up to 0.27) */
 #define ANS_ROW 3                        /* (0.28) its ANSWER rows after the MIXER: ANSWER, ANSWER MIX, ANSWER VOICES */
-static const uint8_t PAGE_ROWS[NPG] = {3, 2, 8, 6, 4, 8, 6};
+static const uint8_t PAGE_ROWS[NPG] = {3, 2, 8, 7, 4, 8, 6};   /* (0.43: SOUND's seventh, VOICES) */
 static const uint16_t ROWS[NPG][MAXROWS][4] = {
     [PG_HOME] = {{K_TPITCH, K_TFILT, K_TCHORUS, K_TVOL}, {K_TSEND, K_TRSEND, K_TBASS, K_TSOUND},
                  {P_ORNAMOUNT, P_VIBDEPTH, P_GLIDE, CH(C_ORN)}},
@@ -350,7 +368,10 @@ static const uint16_t ROWS[NPG][MAXROWS][4] = {
                {K_EQLOW, K_EQMID, K_EQHIGH, K_NONE}},
     [PG_ENV] = {{CH(C_MODEL), CH(C_PLAY), P_TONE, P_BUZZ}, {P_DETUNE, P_BREATH, P_BODY, CH(C_DOUBLE)},
                 {P_ATTACK, P_RELEASE, P_GLIDE, P_TRANSPOSE}, {P_TUNE, P_VELAMT, CH(C_BEND), CH(C_PICK)},
-                {CH(C_ARPMODE), CH(C_ARPRATE), CH(C_ARPOCT), P_ARPGATE}, {CH(C_ARPPAT), CH(C_ARPREP), CH(C_ARPSWING), CH(C_ARPLATCH)}},
+                {CH(C_ARPMODE), CH(C_ARPRATE), CH(C_ARPOCT), P_ARPGATE}, {CH(C_ARPPAT), CH(C_ARPREP), CH(C_ARPSWING), CH(C_ARPLATCH)},
+                {CH(C_PLAY), K_PGL, K_NONE, K_NONE}},
+                /* (0.43: VOICES, RAGA MEOW 0.47's VOICES row, its VOICES and GLIDE: PLAY and POLY GLIDE. Up to 0.42 six
+                 * rows, none with a knob free near PLAY and GLIDE) */
     [PG_LFO] = {{P_VIBRATE, P_VIBDEPTH, P_VIBDELAY, CH(C_ORN)}, {P_ORNSPEED, P_ORNAMOUNT, CH(C_TRILLTO), CH(C_PRESS)},
                 {CH(C_DRONE), CH(C_DRONESND), P_DRONE, CH(C_DRONEOCT)}, {CH(C_SCENE), K_SENS, CH(C_USB), CH(C_TOUCH)}},
                 /* (0.41: PRESSURE SENS on SETTINGS' K2, up to 0.40 none there) */
@@ -358,17 +379,19 @@ static const uint16_t ROWS[NPG][MAXROWS][4] = {
                 {CH(C_AUTOFILL), CH(C_FILL), K_SECOND, CH(C_SYNC)}, {CH(C_LEFT), CH(C_BASSPLAY), CH(C_BACKING), CH(C_CHORD)},
                 {CH(C_LEFTMODEL), CH(C_BASSMODEL), P_BASSTONE, P_BASSDECAY}, {K_DRUM, K_DLEVEL, K_DTUNE, K_DLEN},
                 {P_KITTUNE, P_KITDECAY, P_KITTONE, P_BALANCE}, {P_GKICK, P_GDRUM, P_GCLAP, P_GMETAL}},
-    [PG_EDIT] = {{K_TRACK, K_TLEN, K_TDRUM, CH(C_PSTEPS)}, {K_FADE, K_TOPCLR, K_NONE, K_NONE}, {K_TVOL, K_TFX, K_TMUTE, K_TSOLO},
+    [PG_EDIT] = {{K_TRACK, K_TLEN, K_TDRUM, CH(C_PSTEPS)}, {K_FADE, K_TOPCLR, K_LSPD, K_NONE}, {K_TVOL, K_TFX, K_TMUTE, K_TSOLO},
                  {K_ANSWER, K_ARATE, K_ACHANCE, K_AREV}, {K_ADECAY, K_AAMT, K_ACLOUD, K_AMAIN}, {K_AV1, K_AV2, K_AV3, K_ADLY}},
                  /* (0.28: ANSWER, the note cloud, as Joe C.S.'s rack's panel and RAGA MEOW 0.29's rows: its eight, then its
-                  * three voices' instruments) */
+                  * three voices' instruments. 0.42: LOOP SPEED on SCENE's K3, up to 0.41 none there: LENGTH's row, the
+                  * one above, has no knob free) */
 };
+static const char S43_VOICES[] DAB43_RO = "VOICES";   /* (0.43: the SOUND page's seventh row's name) */
 static const char *const ROW_NAME[NPG][MAXROWS] = {
     [PG_HOME] = {"TRACK", "MIX", "PLAYING"},
     [PG_SEL] = {"MAQAM", "TUNING"},
     [PG_FX] = {"SENDS", "TONE", "MOVE", "ALL TRACKS DELAY AND REVERB", "ALL TRACKS REVERB", "ALL TRACKS WEDDING PA", "ALL TRACKS TAPE",
                "MASTER EQ"},
-    [PG_ENV] = {"INSTRUMENT", "PIPES", "SHAPE", "TUNE AND TOUCH", "ARP", "ARP RHYTHM"},
+    [PG_ENV] = {"INSTRUMENT", "PIPES", "SHAPE", "TUNE AND TOUCH", "ARP", "ARP RHYTHM", S43_VOICES},
     [PG_LFO] = {"VIBRATO", "ORNAMENTS", "DRONE", "SETTINGS"},
     [PG_GLO] = {"FEEL", "ADD", "FILLS", "LEFT HAND", "SOUNDS", "ONE DRUM", "KIT", "DRUM LEVELS"},
     [PG_EDIT] = {"STEPS", "SCENE", "MIXER", "ANSWER", "ANSWER MIX", "ANSWER VOICES"},
@@ -1604,7 +1627,7 @@ static void ts_send(int t)               /* track t's own sound, all of it, to t
         dabke_tpar(t, sk_id(k), par_eng(sk_id(k), o->par[k]));
     for (k = 0; k < NTSC; k++)
         dabke_tpar(t, CHOICE[TSC[k]].eng, ch_engine(TSC[k], o->ch[k]));
-    dabke_tpar(t, DAB_PLAIN, (float)o->plain);
+    tpar43(t, DAB_PLAIN, (float)o->plain);   /* (0.43: tpar43, its POLY GLIDE after it) */
 }
 static void view_of(int t)               /* the pages' sound knobs and choices (set.par, set.ch): track t's own sound.
                                           * Nothing is sent */
@@ -2136,6 +2159,7 @@ static void seq_sane(void)               /* (the sequencer's part as loaded, or 
 }
 
 /* everything set, to the engine: at the start */
+DAB45_CODE void master45(float v);       /* (0.45: the file's end) */
 static void push_all(void)
 {
     int i, r0, r1;
@@ -2152,7 +2176,7 @@ static void push_all(void)
     rv_send();
     for (i = 0; i < DAB_NTRK; i++)           /* (each track's CHORUS) */
         chorus_send(i);
-    dabke_master(1.0f);
+    ((void)dabke_master, master45)(1.0f);    /* (0.45: the MIDImix's master fader's, where it stands) */
     maqam_send();
     for (i = 0; i < DAB_NDRUM; i++)
         drum_send(i);
@@ -2796,9 +2820,10 @@ static void play_press(void)
 
 /* SEQ: the picked track's loop. Tapped (on the press, in time; said when let go): empty, it records what is played on
  * it (the rhythm stopped: the first key starts the rhythm and the take); recording, it closes, whole bars, and plays
- * from the next bar, round after round; playing, it stops (kept); stopped, it plays again (from the next bar; the
- * rhythm stopped: the rhythm starts with it). Held a second: that track's loop cleared. A track with a drum sound: its
- * own steps are its loop (cleared: the rhythm's again) */
+ * from the next bar, round after round (0.42: a note sound's, whole beats, from the beat nearest: dabke.h); playing, it
+ * stops (kept); stopped, it plays again (from the next bar; the rhythm stopped: the rhythm starts with it). Held a
+ * second: that track's loop cleared. A track with a drum sound: its own steps are its loop (cleared: the rhythm's
+ * again). (0.42: EDIT held, a layer: seq_press42) */
 enum { LP_EMPTY, LP_REC, LP_PLAY, LP_STOP };
 static int loop_state(int t)
 {
@@ -2833,13 +2858,13 @@ static void loop_say(int t, int st)      /* what a loop's tap did, said ("TRACK 
     say(a);
     ui.loop_seen[t & 7] = (uint8_t)st;
 }
-static void seq_press(void)
+static void seq_press(uint32_t now)      /* (0.42: now, press's clock, given: up to 0.41 read here, the same) */
 {
     int t = picked(), st = loop_state(t);
     ui.seq_down = 1;
     ui.seq_done = 0;
     ui.seq_say = 0;
-    ui.seq_at = plat_ms();
+    ui.seq_at = now;
     ui.seq_trk = (uint8_t)t;
     ui.seq_was = (uint8_t)st;
     ui.seq_ran = 0;
@@ -2860,7 +2885,8 @@ static void seq_press(void)
     }
 }
 static void track_clear_now(int t, int was, int ran);
-static void seq_hold(uint32_t btn)       /* SEQ let go: its tap said; held a second: the track's loop cleared (said) */
+static void seq_hold(uint32_t btn, uint32_t now)   /* SEQ let go: its tap said; held a second: the track's loop cleared
+                                         * (said). (0.42: now, the clock, given: up to 0.41 read here, the same) */
 {
     if (!ui.seq_down)
         return;
@@ -2868,7 +2894,7 @@ static void seq_hold(uint32_t btn)       /* SEQ let go: its tap said; held a sec
         ui.seq_down = 0;
         ui.seq_say = (uint8_t)!ui.seq_done;
         ui.ver++;
-    } else if (!ui.seq_done && plat_ms() - ui.seq_at >= 1000u) {
+    } else if (!ui.seq_done && now - ui.seq_at >= 1000u) {
         ui.seq_done = 1;
         track_clear_now(ui.seq_trk, ui.seq_was, ui.seq_ran);
         ui.seq_ran = 0;
@@ -2891,6 +2917,98 @@ static void track_clear_now(int t, int was, int ran)   /* track t cleared: SEQ h
     ui.loop_seen[t] = LP_EMPTY;
     ui.rec_was = -1;
     ui.ver++;
+}
+
+/* (0.42) LAYERS, the owner's 12-06, COMBO's gesture: EDIT held and SEQ, on the picked track's loop (a note sound's:
+ * playing, stopped, or a layer of it recording), EDIT's own page and step mode not done (it was used). A loop playing
+ * or stopped: a layer records on top of it while it plays on (stopped: playing at once, the rhythm with it;
+ * dabke_layer); a layer recording: kept, playing at once (dabke_track_rec, as SEQ alone does it: 0.41's seq_press). EDIT
+ * and SEQ held a second: the last layer off (the one the press began first, then the one before it: dabke_layer_off),
+ * the loop playing on, never its first take; again, the next one. Said: "TRACK 2 LOOP: RECORDING ON TOP" (loop_say42),
+ * "TRACK 2 LOOP: LAST LAYER OFF". However long EDIT was held: a hold of a second before SEQ turned step mode on or off
+ * (0.41's), and the layer's press puts it back as it was. Everything else SEQ does is 0.41's (seq_press, seq_hold).
+ * Placed after all of 0.41's: dabke.h DAB42_CODE, app/layout042.py (moved to its own unit, x42.c, after the engine's) */
+static const char S42_ONTOP[] DAB42_RO = " LOOP: RECORDING ON TOP", S42_LOFF[] DAB42_RO = " LOOP: LAST LAYER OFF",
+                  S42_NOLAY[] DAB42_RO = " LOOP: NO LAYER TO TAKE OFF";
+static uint8_t lay42 DAB42_BSS;          /* (0.42) SEQ's press was a layer's (EDIT held) */
+static DAB42_CODE void seq_press42(uint32_t now)   /* (0.42) SEQ pressed (press's): a layer's (EDIT held), else seq_press */
+{
+    int t = picked(), st = loop_state(t);
+    lay42 = (uint8_t)(ui.edit_held && !trk_drum(t) &&
+                      (st == LP_PLAY || st == LP_STOP || (st == LP_REC && dabke_status()->overdub)));
+    if (!lay42) {
+        seq_press(now);
+        return;
+    }
+    ui.edit_used = 1;                    /* (EDIT's page and step mode not: it was used) */
+    if (ui.edit_done) {                  /* (EDIT held a second before SEQ: its hold turned step mode on or off (input's
+                                          * step_mode): back as it was, step_mode's other turn, unsaid (the layer's words
+                                          * follow at once), the picked track and the page as the hold left them) */
+        ui.wused = 0xFFFFu;
+        ui.skey = -1;
+        ui.spage = 0;
+        ui.seq = (uint8_t)!ui.seq;
+        if (ui.seq) {
+            ui.page = PG_HOME;
+            ui.save = 0;
+        }
+        ui.edit_done = 0;                /* (once: SEQ again with EDIT still held leaves it; EDIT used, edit_used, its
+                                          * letting go and its hold do nothing more, input's) */
+    }
+    ui.seq_down = 1;
+    ui.seq_done = 0;
+    ui.seq_say = 0;
+    ui.seq_at = now;
+    ui.seq_trk = (uint8_t)t;
+    ui.seq_was = (uint8_t)st;
+    ui.seq_ran = 0;
+    if (st == LP_REC)
+        dabke_track_rec(-1);             /* (the layer kept, playing at once) */
+    else
+        dabke_layer(t);
+}
+static DAB42_CODE void seq_hold42(uint32_t btn, uint32_t now)   /* (0.42) SEQ let go, or held (input's): a layer's press
+                                         * held a second, the last layer off (said); else seq_hold */
+{
+    char a[48];
+    int t = ui.seq_trk & 7, n;
+    if (!lay42 || !ui.seq_down || !(btn >> B_SEQ & 1u) || ui.seq_done || now - ui.seq_at < 1000u) {
+        seq_hold(btn, now);
+        return;
+    }
+    ui.seq_done = 1;
+    n = dabke_status()->trk_takes[t];    /* (its takes, its first and its layers kept: the one recording not yet) */
+    dabke_layer_off(t);
+    lk_clear(t, -1, n > 1 ? n : n + 1);  /* (the locks recorded with what goes: the last layer's, the one recording's) */
+    trk_name(t, a);
+    text_cat(a, n > 1 ? S42_LOFF : S42_NOLAY);
+    say(a);
+    ui.rec_was = -1;                     /* (the layer the press began, gone: these are the words said) */
+    ui.ver++;
+}
+static const char S42_PLAYING[] DAB42_RO = " LOOP PLAYING, ", S42_BEAT[] DAB42_RO = " BEAT", S42_BEATS[] DAB42_RO = " BEATS";
+static DAB42_CODE void loop_say42(int t, int st)   /* (0.42) what a loop's tap did, said (app_frame's): a layer recording,
+                                         * "TRACK 2 LOOP: RECORDING ON TOP"; a loop of whole beats that are not whole bars
+                                         * (a first take's, dabke_loop_beats), its length in beats ("TRACK 2 LOOP
+                                         * PLAYING, 5 BEATS"); else loop_say's words, 0.41's */
+{
+    char a[64], n[8];
+    int b = dabke_loop_beats(t);
+    if (st == LP_REC && dabke_status()->overdub) {
+        trk_name(t, a);
+        text_cat(a, S42_ONTOP);
+    } else if (st == LP_PLAY && !trk_drum(t) && b) {
+        trk_name(t, a);
+        text_cat(a, S42_PLAYING);
+        int_text(b, n);
+        text_cat(a, n);
+        text_cat(a, b == 1 ? S42_BEAT : S42_BEATS);
+    } else {
+        loop_say(t, st);
+        return;
+    }
+    say(a);
+    ui.loop_seen[t & 7] = (uint8_t)st;
 }
 static void master_set(int m)            /* the scene fader moved (the MIDImix's master fader, or FADE) */
 {
@@ -4267,6 +4385,57 @@ static DAB41_CODE void knob_step41(int id, int n)   /* (0.41) a knob turned: kno
     sens_step41(n);
 }
 
+/* (0.42) LOOP SPEED (K_LSPD: the EDIT page's SCENE row, K3): the picked track's loop at HALF, NORMAL or DOUBLE speed, the
+ * same notes at the same pitch half or twice as fast, the drums as they are (the engine's, from the next beat:
+ * dabke_loop_speed). Turned: left slower, right faster, said "TRACK 2 LOOP SPEED DOUBLE"; on a drum sound, or a note
+ * sound with no loop: nothing changes, said why; a step held: no lock can hold it (said, as knob_step says it of such
+ * a knob). Its glass "SPEED", its value under it ("--": no loop, it does nothing there) */
+static const char S42_LSPD[] DAB42_RO = "LOOP SPEED", S42_SPD[] DAB42_RO = " LOOP SPEED ", S42_HALF[] DAB42_RO = "HALF",
+                  S42_NORMAL[] DAB42_RO = "NORMAL", S42_DOUBLE[] DAB42_RO = "DOUBLE", S42_NA[] DAB42_RO = "--",
+                  S42_NOLOOP[] DAB42_RO = ": NO LOOP HERE", S42_NOTE[] DAB42_RO = "ONLY ON A NOTE SOUND";
+static DAB42_CODE int speed_at42(void)   /* (0.42) LOOP SPEED's place, left to right: 0 HALF, 1 NORMAL, 2 DOUBLE (the
+                                         * engine's 1, 0, 2); -1: no loop of a note sound on the picked track */
+{
+    int t = picked(), s = dabke_loop_speed_of(t);
+    if (!trk_loop(t))
+        return -1;
+    return s == 2 ? 2 : 1 - s;
+}
+static DAB42_CODE void speed_value42(char *b, const char **label)   /* (0.42) LOOP SPEED's name and value, as knob_value
+                                         * gives a knob's */
+{
+    int o = speed_at42();
+    b[0] = 0;
+    *label = S42_LSPD;
+    text_cat(b, o < 0 ? S42_NA : o == 0 ? S42_HALF : o == 1 ? S42_NORMAL : S42_DOUBLE);
+}
+static DAB42_CODE void speed_step42(int n)   /* (0.42) LOOP SPEED turned */
+{
+    int t = picked(), o = speed_at42();
+    char b[48];
+    if (step_held()) {
+        lock_refuse(S42_LSPD);
+        return;
+    }
+    if (o < 0) {
+        if (trk_drum(t))
+            say(S42_NOTE);
+        else {
+            trk_name(t, b);
+            text_cat(b, S42_NOLOOP);
+            say(b);
+        }
+        return;
+    }
+    o = o + n < 0 ? 0 : o + n > 2 ? 2 : o + n;
+    dabke_loop_speed(t, o == 2 ? 2 : 1 - o);
+    trk_name(t, b);
+    text_cat(b, S42_SPD);
+    text_cat(b, o == 0 ? S42_HALF : o == 1 ? S42_NORMAL : S42_DOUBLE);
+    say(b);
+    ui.ver++;
+}
+
 /* ---- KEEP THE JAM (0.25, one-feel-plan-1201.md B1 and B3, as COMBO 0.25's): SAVE opens it; SELECT picks a place,
  * the DAB_NJAM places, L (the jam he left at the last load or NEW, so neither ever loses one) and NEW; SAVE keeps the
  * whole jam in the place he picked (in use: asked first), as it plays: every setting and track's sound, the maqam and
@@ -4490,6 +4659,7 @@ static DAB41_CODE void seq_sane41(void)  /* (0.41) jam_apply's: PRESSURE SENS gi
 }
 static int bring_back(int fresh);
 static void steps_let_go(void);
+DAB45_CODE void push_all45(void);        /* (0.45: the file's end) */
 static void jam_apply(int ok, int was)   /* a jam just read into set, sq and jx (dev_take before; ok 0: none, the first
                                           * start's jam): to the engine and the pages, whatever played stopped first; was:
                                           * the rhythm ran (then, or kept as it played, it all plays at once; else PLAY
@@ -4514,7 +4684,7 @@ static void jam_apply(int ok, int was)   /* a jam just read into set, sq and jx 
     set.rhy[0][23] = set.rhy[1][23] = 0;
     seq_sane41();
     view_load();
-    push_all();
+    push_all45();                            /* (0.45: push_all, then L's jam kept, and room for what follows) */
     if (!ok) {                               /* (the first ready sound on track 1, as a first start) */
         preset_give(0);
         set.sound = 0;
@@ -4761,8 +4931,14 @@ static void turn(int e, int n)
         }
         return;
     }
-    if (e >= EN_K1 && e <= EN_K4)
-        knob_step41(kctl(e - EN_K1), n);
+    if (e >= EN_K1 && e <= EN_K4) {
+        int id = kctl(e - EN_K1);
+        if (id == K_LSPD)
+            step43(n);                       /* (0.42) LOOP SPEED (0.43: or POLY GLIDE, step43); the rest knob_step41's,
+                                              * called as 0.41 calls it */
+        else
+            knob_step41(id, n);
+    }
 }
 
 /* The development readout (fm1_remote.py log): why a lean does or does not bend. The picked track and the two settings
@@ -5223,7 +5399,7 @@ static void press(int b)
         ui.arp_at = now;
         break;
     case B_SEQ:                              /* the picked track's loop, on the press; held a second: cleared */
-        seq_press();
+        seq_press42(now);                    /* (0.42: EDIT held, a layer; else seq_press, 0.41's) */
         break;
     case B_PLAY:                             /* stops everything, brings it back, starts the rhythm; the rhythm running, on
                                               * its letting go, held 0.4 s: a fill-in instead */
@@ -6030,7 +6206,8 @@ static void input(void)
             arp_toggle();
         ui.ver++;
     }
-    seq_hold(btn);                           /* (SEQ let go, or held a second) */
+    seq_hold42(btn, plat_ms());              /* (SEQ let go, or held a second. 0.42: a layer's, seq_hold42; else
+                                              * seq_hold, 0.41's) */
     fx_hold(btn);                            /* (FX let go, or held a second) */
     if (ui.play_down) {                      /* PLAY while the rhythm runs: let go, everything stops (or comes back);
                                               * held 0.4 s, a fill-in */
@@ -6906,6 +7083,52 @@ static DAB41_CODE void glasses41(const uint16_t *ids, int arp)   /* (0.41) page_
     if (sens >= 0)
         sens_glass41(sens);
 }
+static const char S42_SPEED[] DAB42_RO = "SPEED";
+static DAB42_CODE void speed_glass42(int k)   /* (0.42) LOOP SPEED's glass in place k, as glasses() draws a knob's: glass()'s
+                                         * shapes, "SPEED" under it, its value under that ("--" and an empty glass: no
+                                         * loop), never a lock's. Its red K_RED as page_frame draws it (strip's inks(0):
+                                         * RGB(210, 58, 42)), and drawn in every strip (no in_strip), each strip clipped to
+                                         * its own rows (gfx.c): the ink table and the strip's rows are statics 0.42's
+                                         * code here cannot reach (app/layout042.py: x42.c reaches 0.41's statics only
+                                         * through its list) */
+{
+    float cx = (float)(k * 60 + 30), top = 192.0f, bot = 216.0f, lv, wl;
+    char v[40];
+    const char *label;
+    int o;
+    if (k < 0)                           /* (not on the row) */
+        return;
+    o = speed_at42();
+    speed_value42(v, &label);
+    lv = bot - fm_maxf(0.04f, o < 0 ? 0.0f : (float)o * 0.5f) * 22.0f;   /* (glass(cx, 186, fill, 24)) */
+    wl = 11.0f - (lv - top) * 3.0f / 24.0f;
+    a_quad(cx - 11.0f, top, cx + 11.0f, top, cx + 8.0f, bot, cx - 8.0f, bot, K_GLASS);
+    a_quad(cx - wl, lv, cx + wl, lv, cx + 8.0f, bot, cx - 8.0f, bot, RGB(210, 58, 42));
+    box((int32_t)(cx - wl + 2.0f), (int32_t)lv, (int32_t)(2.0f * wl - 4.0f), 2, K_FOAM);
+    a_seg(cx - 11.0f, top, cx + 11.0f, top, 1.0f, K_INK);
+    a_seg(cx + 11.0f, top, cx + 8.0f, bot, 1.0f, K_INK);
+    a_seg(cx + 8.0f, bot, cx - 8.0f, bot, 1.0f, K_INK);
+    a_seg(cx - 8.0f, bot, cx - 11.0f, top, 1.0f, K_INK);
+    TXF(S42_SPEED, (int32_t)cx, 226, 0, K_FAINT, 1, 58);
+    TXF(v, (int32_t)cx, 238, 1, o < 0 ? mixc(K_INK, K_PAPER, 0.55f) : K_INK, 1, 58);
+}
+static DAB42_CODE void glasses42(const uint16_t *ids)   /* (0.42) page_frame's: glasses41's (a page's glasses, arp 0,
+                                         * as 0.41's page_frame called it: app/layout042.py writes the 0 into glasses41 on
+                                         * the FM-1, fm1.toml layout_arg), and LOOP SPEED's glass in its place, which
+                                         * glasses41 leaves empty (it knows no LOOP SPEED) */
+{
+    uint16_t o[4];
+    int k, sp = -1;
+    for (k = 0; k < 4; k++) {
+        o[k] = ids[k];
+        if (ids[k] == K_LSPD) {
+            o[k] = K_NONE;
+            sp = k;
+        }
+    }
+    glasses41(o, 0);
+    speed_glass42(sp);
+}
 
 /* ---- him, small and in ink, where RAGA MEOW draws its cat: his keffiyeh (its red lattice, its red hem), its black
  * agal, his dark glasses and moustache, his mouth open as he sings ---- */
@@ -7016,6 +7239,7 @@ static void fresh_page(void)             /* START FRESH (SAVE held at the start)
 }
 
 #include "panel.c"
+DAB46_CODE void glasses46(const uint16_t *ids, int arp);   /* (0.46: batt46.h, the file's end) */
 
 static void home_page(void)              /* RAGA MEOW's top line; DABKE's singer (scene.c, its own colours and pixels), the
                                           * eight tracks' list under him (0.37; up to 0.36 their lanes), the rhythm, the
@@ -7029,7 +7253,7 @@ static void home_page(void)              /* RAGA MEOW's top line; DABKE's singer
         if (in_strip(30, 42))
             row_dots(3, ui.row[PG_HOME] % 3, dots_x(3), 36.0f);
         seq_view();
-        glasses(STRIP_ROW, 0);
+        ((void)glasses, glasses46)(STRIP_ROW, 0);   /* (0.46: with the battery's number, not in step mode) */
         return;
     }
     if (in_strip(HM_SCENE_Y, HM_SCENE_Y + 112)) {
@@ -7046,7 +7270,7 @@ static void home_page(void)              /* RAGA MEOW's top line; DABKE's singer
         }
     }
     home_panel();
-    glasses(STRIP_ROW, 0);
+    ((void)glasses, glasses46)(STRIP_ROW, 0);   /* (0.46: the battery's number, then the glasses) */
 }
 
 /* the maqam page: the maqam on its root, as the maqam has it or changed by hand; the twelve keys (red: in the maqam;
@@ -8104,6 +8328,138 @@ static DAB41_CODE void knob_value41(int id, char *b, const char **label)   /* (0
     }
     sens_value41(b, label);
 }
+static DAB42_CODE void knob_value42(int id, char *b, const char **label)   /* (0.42) knob_value41's (speak's), LOOP
+                                         * SPEED's here */
+{
+    if (id != K_LSPD) {
+        knob_value41(id, b, label);
+        return;
+    }
+    speed_value42(b, label);
+}
+
+/* (0.43) POLY GLIDE (K_PGL: the SOUND page's seventh row, VOICES, K2, beside PLAY), RAGA MEOW 0.47's GLIDE (its MEEND
+ * page's VOICES row: VOICES, GLIDE; there "ONLY IN POLY"): the picked track's, OFF or ON. ON, on a note sound in POLY: a
+ * new note slides in from the track's nearest note, over its GLIDE as RAGA MEOW's SLIDE TIME (the engine's,
+ * dabke_poly_glide). OFF: 0.42's glide. Turned: right ON, left OFF, said "TRACK 5 POLY GLIDE ON"; where it does
+ * nothing (a drum sound, the drone's track, PLAY not POLY) "--", said why when turned, nothing changes (as PLAY and
+ * GLIDE say it there, and RAGA MEOW's "ONLY IN POLY"); a step held: no lock can hold it. Kept in the settings, a bit a
+ * track (set.x.rsv[1], 0 in every record before: OFF), so with the jam and after a power-off, given to the engine with
+ * each track's sound (tpar43, ts_send's). Its glass drawn as LOOP SPEED's (speed_glass42: the statics glass() reads
+ * are 0.41's, out of 0.43's reach, app/layout043.py) */
+static const char S43_PGL[] DAB43_RO = "POLY GLIDE", S43_PGLS[] DAB43_RO = " POLY GLIDE ", S43_ON[] DAB43_RO = "ON",
+                  S43_OFF[] DAB43_RO = "OFF", S43_NA[] DAB43_RO = "--", S43_POLY[] DAB43_RO = "ONLY IN POLY",
+                  S43_NOTE[] DAB43_RO = "ONLY ON A NOTE SOUND", S43_DRONE[] DAB43_RO = "NOT ON THE DRONE'S TRACK";
+static DAB43_CODE int pgl_row43(void)   /* (0.43) the knobs on the SOUND page's VOICES row: K_LSPD there is POLY GLIDE */
+{
+    return ui.page == PG_ENV && ui.row[PG_ENV] == PGL_ROW43;
+}
+static DAB43_CODE const char *pgl_na43(void)   /* (0.43) POLY GLIDE where it does nothing: why; 0: it does */
+{
+    int t = picked();
+    if (trk_drum(t))
+        return S43_NOTE;
+    if (t == PART_DRONE)
+        return S43_DRONE;
+    return set.ch[C_PLAY] == 2 ? 0 : S43_POLY;   /* (the picked track's PLAY, as the page shows it: view_of) */
+}
+static DAB43_CODE int pgl_on43(void) { return set.x.rsv[1] >> picked() & 1u; }   /* (0.43) the picked track's, as kept */
+static DAB43_CODE void pgl_value43(char *b, const char **label)   /* (0.43) POLY GLIDE's name and value, as knob_value
+                                         * gives a knob's */
+{
+    b[0] = 0;
+    *label = S43_PGL;
+    text_cat(b, pgl_na43() ? S43_NA : pgl_on43() ? S43_ON : S43_OFF);
+}
+static DAB43_CODE void pgl_step43(int n)   /* (0.43) POLY GLIDE turned */
+{
+    int t = picked(), on;
+    const char *na = pgl_na43();
+    char b[48];
+    if (na) {                            /* (knob_step's: said why, nothing changes; a step held, the hold no tap) */
+        if (step_held())
+            ui.wused |= (uint16_t)(1u << ui.skey);
+        say(na);
+        return;
+    }
+    if (step_held()) {
+        lock_refuse(S43_PGL);
+        return;
+    }
+    on = pgl_on43() + n;
+    on = on < 0 ? 0 : on > 1 ? 1 : on;
+    if (on != pgl_on43()) {             /* (turned past its end, ON still or OFF still: said, nothing written, no save,
+                                         * as PLAY's turn past its end, set_choice; the code review's, 12-09) */
+        set.x.rsv[1] = (uint8_t)((set.x.rsv[1] & ~(1u << t)) | (uint32_t)on << t);
+        dabke_poly_glide(t, on);
+        changed();
+    }
+    trk_name(t, b);
+    text_cat(b, S43_PGLS);
+    text_cat(b, on ? S43_ON : S43_OFF);
+    say(b);
+}
+static DAB43_CODE void step43(int n)   /* (0.43) turn's, K_LSPD turned: LOOP SPEED's (speed_step42, as 0.42's turn
+                                         * called it), POLY GLIDE's on the VOICES row */
+{
+    if (!pgl_row43()) {
+        speed_step42(n);
+        return;
+    }
+    pgl_step43(n);
+}
+static DAB43_CODE void knob_value43(int id, char *b, const char **label)   /* (0.43) knob_value42's (speak's), POLY
+                                         * GLIDE's here */
+{
+    if (id != K_PGL || !pgl_row43()) {
+        knob_value42(id, b, label);
+        return;
+    }
+    pgl_value43(b, label);
+}
+static DAB43_CODE void pgl_glass43(int k)   /* (0.43) POLY GLIDE's glass in place k, as speed_glass42 draws LOOP SPEED's:
+                                         * full ON, empty OFF, "--" and empty where it does nothing; never a lock's */
+{
+    float cx = (float)(k * 60 + 30), top = 192.0f, bot = 216.0f, lv, wl;
+    char v[40];
+    const char *label;
+    int na = pgl_na43() != 0;
+    pgl_value43(v, &label);
+    lv = bot - fm_maxf(0.04f, !na && pgl_on43() ? 1.0f : 0.0f) * 22.0f;   /* (glass(cx, 186, fill, 24)) */
+    wl = 11.0f - (lv - top) * 3.0f / 24.0f;
+    a_quad(cx - 11.0f, top, cx + 11.0f, top, cx + 8.0f, bot, cx - 8.0f, bot, K_GLASS);
+    a_quad(cx - wl, lv, cx + wl, lv, cx + 8.0f, bot, cx - 8.0f, bot, RGB(210, 58, 42));
+    box((int32_t)(cx - wl + 2.0f), (int32_t)lv, (int32_t)(2.0f * wl - 4.0f), 2, K_FOAM);
+    a_seg(cx - 11.0f, top, cx + 11.0f, top, 1.0f, K_INK);
+    a_seg(cx + 11.0f, top, cx + 8.0f, bot, 1.0f, K_INK);
+    a_seg(cx + 8.0f, bot, cx - 8.0f, bot, 1.0f, K_INK);
+    a_seg(cx - 8.0f, bot, cx - 11.0f, top, 1.0f, K_INK);
+    TXF(label, (int32_t)cx, 226, 0, K_FAINT, 1, 58);
+    TXF(v, (int32_t)cx, 238, 1, na ? mixc(K_INK, K_PAPER, 0.55f) : K_INK, 1, 58);
+}
+static DAB43_CODE void glasses43(const uint16_t *ids)   /* (0.43) page_frame's: glasses42's, and POLY GLIDE's glass in
+                                         * its place (K2: LOOP SPEED's id there is POLY GLIDE, the VOICES row's; LOOP
+                                         * SPEED's own is K3), empty for glasses42 */
+{
+    uint16_t o[4];
+    if (ids[1] != K_PGL) {
+        glasses42(ids);
+        return;
+    }
+    o[0] = ids[0];
+    o[1] = K_NONE;
+    o[2] = ids[2];
+    o[3] = ids[3];
+    glasses42(o);
+    pgl_glass43(1);
+}
+static DAB43_CODE void tpar43(int t, int id, float v)   /* (0.43) ts_send's last: a track's sound's own value
+                                         * (dabke_tpar, its tone as its instrument's, as 0.42 sent it), then the track's
+                                         * POLY GLIDE, kept with the settings */
+{
+    dabke_tpar(t, id, v);
+    dabke_poly_glide(t, (int)(set.x.rsv[1] >> (t & 7) & 1u));
+}
 
 /* ---- the pages' pictures ---- */
 static const float ICX[4] = {37.0f, 90.0f, 150.0f, 203.0f};   /* the knobs' pictures' middles: over their glasses, the
@@ -8645,7 +9001,7 @@ static void page_frame(int pg)           /* a page: RAGA MEOW's label, its name 
         pic_knobs(pg);
     for (k = 0; k < 4; k++)
         ids[k] = (uint16_t)row_id(pg, ui.row[pg], k);
-    glasses41(ids, 0);                       /* (0.41: PRESSURE SENS's too) */
+    glasses43(ids);                          /* (0.41: PRESSURE SENS's too; 0.42: LOOP SPEED's; 0.43: POLY GLIDE's) */
 }
 
 /* ARP held: the arpeggio's panel over any page, as a page: ARP on its ribbon, its two rows as dots, both rows' pictures
@@ -8758,10 +9114,10 @@ static void engine_watch(void)
     }
     if (ui.seq_say && dabke_idle()) {        /* SEQ's tap, let go: what it did, once the engine has it */
         ui.seq_say = 0;
-        loop_say(ui.seq_trk, loop_state(ui.seq_trk));
+        loop_say42(ui.seq_trk, loop_state(ui.seq_trk));   /* (0.42: loop_say42, a layer's and beats' words) */
     } else if (ui.rec_was >= 0 && s->rec_track < 0 && !ui.seq_down && dabke_idle()) {   /* a take that closed by itself
                                               * (its longest, the rhythm's end): what it kept */
-        loop_say(ui.rec_was, loop_state(ui.rec_was));
+        loop_say42(ui.rec_was, loop_state(ui.rec_was));
     }
     ui.rec_was = s->rec_track;
     if (s->frozen != ui.frz_seen && dabke_idle()) {   /* a frozen track let go another way (its last held note's key, its
@@ -8913,7 +9269,7 @@ static void speak(void)                  /* a screen reader that starts listenin
                 int id = kctl(k);
                 if (id == K_NONE)
                     continue;
-                knob_value41(id, b, &label);
+                knob_value43(id, b, &label);   /* (0.42: LOOP SPEED's too; 0.43: POLY GLIDE's) */
                 text_cat(t, label);
                 text_cat(t, " ");
                 text_cat(t, b);
@@ -9006,6 +9362,7 @@ static void fresh_frame(void)            /* the START FRESH page's frame: its bu
     }
 }
 
+DAB46_CODE void frame46(void);           /* (0.46: batt46.h, the file's end) */
 void app_frame(void)
 {
     const dabke_status_t *s;
@@ -9024,7 +9381,7 @@ void app_frame(void)
             ui.last_trk = set.track;
     }
     usb_watch();
-    engine_watch();
+    ((void)engine_watch, frame46)();         /* (0.46: engine_watch, then the battery's number) */
     if (ui.an_feed && dabke_idle()) {        /* (0.28) ANSWER to the audio side, push_all's taken */
         ui.an_feed = 0;
         an_send();
@@ -9185,6 +9542,8 @@ static int host_pitch_x10(void);
 static int host_tone(int cents);
 /* everything that is kept, as the settings, the sequencer's part and the engine have it now, in one number: the same
  * before and after a power cycle, if all of it was saved and came back */
+static int bt46_host;                    /* (0.46) the battery's reading, "batt N" (0: none, so no number in any other script) */
+static int bt46_now(void);
 static uint32_t host_hash_kept;
 static uint32_t host_hash_of(int part)   /* part 0: all of it; 1 the settings, 2 the sequencer's part, 3 the engine's
                                           * tracks (their loops, sounds and steps) */
@@ -9378,7 +9737,9 @@ int app_expect(const char *what, int *got)
         int id = kctl(atoi(what + 9) & 3);
         char v[40];
         const char *label = "";
-        if (id != K_NONE)
+        if (id == K_PGL && pgl_row43())      /* (0.43: POLY GLIDE's glass, glasses43) */
+            pgl_value43(v, &label);
+        else if (id != K_NONE)
             knob_value41(id, v, &label);
         *got = text_wf(id == K_SENS ? S41_SENS : glass_label(id, label, 0), 0) > 58;   /* (0.41: SENS's glass, glasses41) */
     }
@@ -9541,6 +9902,30 @@ int app_expect(const char *what, int *got)
         *got = (int)(s->loop_last >> 24);
     else if (!strcmp(what, "loop_last_key"))
         *got = (int)(s->loop_last & 255u);
+    else if (!strcmp(what, "loop_last_tick"))   /* (0.42) the last note the loops played: its tick in its loop */
+        *got = (int)(s->loop_last >> 8 & 0xFFFFu);
+    else if (!strcmp(what, "beat_count"))    /* (0.42) the rhythm's beats since it started */
+        *got = (int)s->beat_count;
+    else if (!strncmp(what, "loop_speed", 10))   /* (0.42) loop_speedN: track N's loop's speed (0 NORMAL, 1 HALF, 2
+                                              * DOUBLE); loop_beatsN: its length in beats when not whole bars, else 0 */
+        *got = dabke_loop_speed_of(atoi(what + 10) & 7);
+    else if (!strncmp(what, "loop_beats", 10))
+        *got = dabke_loop_beats(atoi(what + 10) & 7);
+    else if (!strncmp(what, "pgl_set", 7))   /* (0.43) pgl_setN: track N's POLY GLIDE as the settings keep it (1 ON);
+                                              * pgl_onN: as the engine has it; pgl_centsN: track N's newest note of its keys
+                                              * or loop, where it sounds against its key now (cents); pgl_slideN: it slides
+                                              * (1); pgl_msN: its slide's time (ms, 0 none); pgl_nN: track N's notes sliding */
+        *got = set.x.rsv[1] >> (atoi(what + 7) & 7) & 1u;
+    else if (!strncmp(what, "pgl_on", 6))
+        *got = dabke_host_pglide(atoi(what + 6) & 7, 0);
+    else if (!strncmp(what, "pgl_cents", 9))
+        *got = dabke_host_pglide(atoi(what + 9) & 7, 1);
+    else if (!strncmp(what, "pgl_slide", 9))
+        *got = dabke_host_pglide(atoi(what + 9) & 7, 2);
+    else if (!strncmp(what, "pgl_ms", 6))
+        *got = dabke_host_pglide(atoi(what + 6) & 7, 3);
+    else if (!strncmp(what, "pgl_n", 5))
+        *got = dabke_host_pglide(atoi(what + 5) & 7, 4);
     else if (!strcmp(what, "dedit"))         /* the tracks with their own steps; track T's lane L's step S: tpatT_L_S */
         *got = s->dedit;
     else if (!strncmp(what, "tpat", 4)) {
@@ -9897,6 +10282,8 @@ int app_expect(const char *what, int *got)
         for (i = 0, *got = 0; i < P_COUNT; i++)
             *got += SOUND_KNOB(i);
     }
+    else if (!strcmp(what, "batt"))          /* (0.46) the battery's number shown: 0 none, 1 LOW, 2..11 10..100 %, 12 CHG */
+        *got = bt46_now();
     else if (!strcmp(what, "slot"))
         *got = ui.slot;
     else if (!strcmp(what, "maqam"))
@@ -10378,6 +10765,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         host_an[21] = dabke_host_answer(0, 42);
         return 1;
     }
+    if (!strcmp(cmd, "batt")) {          /* (0.46) batt N: the battery's reading (0: none yet, -1: a USB host powers the FM-1) */
+        bt46_host = atoi(a);
+        return 1;
+    }
     if (!strcmp(cmd, "overload")) {      /* (0.33) overload: the FM-1's main loop read a render over 90 % of its time
                                           * (app_overload) */
         dabke_overload();
@@ -10404,3 +10795,68 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     return 0;
 }
 #endif
+
+/* ---- (0.45) FIXES (the panel's; the engine's are at dabke.c's end): each called where 0.44 made the call, at the file's
+ * very end, its work written into it, so 0.44's own functions stay as they were, where they were (dabke.h DAB45_CODE)
+ * ---- */
+#ifdef PLAT_HOST
+#define DAB45_INL inline __attribute__((always_inline))
+#else
+#define DAB45_INL __attribute__((section(".dab45_text"), disable_tail_calls)) inline __attribute__((always_inline))
+#endif
+
+/* The whole level as push_all sends it: the MIDImix's master fader's, where it stands. Up to 0.44 it was full, and
+ * nothing sent the fader's again: a jam loaded (a place, L, NEW) with the fader down played at full level until the fader
+ * was moved, the home page still saying MIDIMIX MASTER and its value. Sent right the first time, never full and then the
+ * fader's: the two would be a moment apart, and heard. At a start, START FRESH and a restore push_all runs before the
+ * fader is set (app_init: ui.mix_lvl 100, then ui.last_dbl 1, never 0 again): full, as ever */
+static DAB45_INL void master45w(float v)
+{
+    dabke_master(ui.last_dbl && ui.mix_lvl < 100 ? (float)ui.mix_lvl * 0.01f : v);
+}
+DAB45_CODE void master45(float v) { master45w(v); }
+
+/* A jam just loaded, all of it, to the engine (jam_apply), then what 0.44 did not see to:
+ * - L: the jam he was in is in L's place in the flash by now (jam_load), and the one that was there nowhere but in the
+ *   RAM: the session is saved here, in the silence of the load (two objects more to write). Up to 0.44 it waited for a
+ *   quiet moment, which a jam that plays on does not give: the power off before it and L's jam was lost. (The tracks REC
+ *   held in it are saved as a power-off keeps them, PLAY brings them back)
+ * - Room in the engine's queue (511 messages; push_all alone sends 477) for what comes after: the loops stopped, the
+ *   latched arpeggios' notes, the notes REC held, the rhythm's start, the first locks. Not enough: the engine's next block
+ *   is waited for (it takes them all, within 6 ms; 30 ms and it goes on without). Up to 0.44 the last of them were lost:
+ *   the rhythm did not start, notes held could not be let go, locks were missing. A jam that fits never waits */
+static DAB45_INL void push_all45w(void)
+{
+    int t, i, n, need = 12;                  /* (ANSWER, the rhythm, and a knob or a key in the same moment) */
+    push_all();
+    if (ui.slot == KEEP_L) {
+        set_dirty = sq_dirty = 1;
+        save_settings();                     /* (it cannot be written: jam_apply leaves it to the next quiet moment) */
+    }
+    for (t = 0; t < DAB_NTRK; t++) {
+        if (jx.loop_off >> t & 1u)
+            need++;
+        if (set.tarp >> t & 1u)
+            need += jx.arpn[t] + 1;
+        if (set.x.frz >> t & 1u)
+            need += 2 * set.x.frz_n[t] + 1;
+    }
+    for (i = n = 0; i < DAB_NLOCK && n < 16; i++)
+        if (sq.lock[i])
+            n++;
+    if (dabke_room45() < need + n) {
+#ifdef PLAT_HOST
+        static int32_t lr[2u * APP_BLOCK];   /* (the simulator renders nothing inside a press: the block is run here) */
+        for (n = 0; n < 4 && !dabke_idle(); n++)
+            app_render(lr, APP_BLOCK, 0);
+#else
+        uint32_t t0 = fm1_ms;                /* (plat_ms's own count: a call of it from here would give it a body of its
+                                              * own among 0.44's functions, and move them) */
+        while (!dabke_idle() && fm1_ms - t0 < 30u)
+            ;                                /* (the audio interrupt takes them) */
+#endif
+    }
+}
+DAB45_CODE void push_all45(void) { push_all45w(); }
+
+#include "batt46.h"                          /* (0.46) the battery's number: last, so everything before it keeps its place */

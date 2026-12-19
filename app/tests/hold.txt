@@ -439,6 +439,8 @@ tap ENV
 tap ENV
 tap ENV
 tap ENV
+# (0.43: one press more, the SOUND page's seventh row, VOICES, before the first)
+tap ENV
 wait 30
 expect row 0
 turn K2 -2

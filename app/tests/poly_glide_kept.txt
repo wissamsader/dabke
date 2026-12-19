@@ -1,0 +1,239 @@
+# POLY GLIDE kept (0.43): a bit a track in the settings (the one logic's block's spare room, 0 in every record before
+# 0.43: OFF), so the track's, whatever sound is on it, with the jam: after a power-off, in a jam kept and loaded; NEW
+# starts it OFF on every track. 0.42's flash (app/tests/dkba-0.42.make: his session, his 12-09 case, track 5 LEFT HAND
+# VIOLIN in POLY with GLIDE 500 MS, kept by 0.42 in place 2) reads as 0.42 reads it, every track OFF: 0.42's glide. From
+# the repository's root:
+#   app/build/host/dabke_host app/tests/poly_glide_kept.txt OUTDIR
+# (pgl_setT: track T+1's POLY GLIDE as kept, 1 ON; pgl_onT: as the engine has it; pgl_slideT: track T+1's newest note
+# slides; hash_part1 to 3: the settings, the sequencer's part, the engine's tracks; key 7 C, key 14 G)
+wait 900
+listen
+reverb0
+# ---- ON on track 1 (its lead in POLY), track 4 (its bass) and track 5 (LEFT HAND VIOLIN, GLIDE 500 MS): the VOICES row
+tap ENV
+wait 30
+expect row 0
+turn K2 2
+wait 30
+expect ch1 2
+tap ENV
+tap ENV
+tap ENV
+tap ENV
+tap ENV
+tap ENV
+wait 30
+expect row 6
+turn K2 1
+wait 30
+said TRACK 1 POLY GLIDE ON
+tap HOME
+wait 30
+press SEL
+tapkey w3
+release SEL
+wait 30
+expect track 4
+tap ENV
+wait 30
+expect row 6
+turn K2 1
+wait 30
+said TRACK 4 POLY GLIDE ON
+tap HOME
+wait 30
+press SEL
+tapkey w4
+release SEL
+wait 30
+expect track 5
+turn SELECT 36
+wait 60
+expect tidx4 3
+tap ENV
+wait 30
+expect row 6
+turn K2 1
+wait 30
+said TRACK 5 POLY GLIDE ON
+tap ENV
+tap ENV
+tap ENV
+wait 30
+expect row 2
+turn K3 100
+wait 30
+expect sndp4_13 100
+tap ENV
+tap ENV
+tap ENV
+tap ENV
+wait 30
+expect row 6
+tap HOME
+wait 30
+# another sound on track 5, then the violin again: the track's POLY GLIDE as it was
+turn SELECT -1
+wait 60
+expect tidx4 2
+expect pgl_set4 1
+turn SELECT 1
+wait 60
+expect tidx4 3
+expect pgl_set4 1
+expect pgl_on4 1
+# ---- a power-off (the settings saved): each track's as set, the engine's too; G after C slides on track 5
+wait 6000
+expect dirty 0
+power
+wait 900
+expect track 5
+expect pgl_set0 1
+expect pgl_set1 0
+expect pgl_set2 0
+expect pgl_set3 1
+expect pgl_set4 1
+expect pgl_set5 0
+expect pgl_set6 0
+expect pgl_set7 0
+expect pgl_on0 1
+expect pgl_on1 0
+expect pgl_on2 0
+expect pgl_on3 1
+expect pgl_on4 1
+expect pgl_on5 0
+expect pgl_on6 0
+expect pgl_on7 0
+key 7 down
+wait 300
+key 7 up
+wait 200
+key 14 down
+wait 20
+expect pgl_slide4 1
+key 14 up
+wait 1000
+# ---- kept in place 1; NEW: OFF on every track; place 1 loaded: as kept; L (the NEW jam): OFF again
+tap SAVE
+wait 60
+expect slot 0
+tap SAVE
+wait 100
+said KEPT IN 1:
+expect save 0
+tap SAVE
+wait 60
+turn SELECT 4
+wait 60
+expect slot 5
+tap SAVE
+wait 60
+tap SAVE
+wait 600
+said NEW JAM
+expect pgl_set0 0
+expect pgl_set3 0
+expect pgl_set4 0
+expect pgl_on0 0
+expect pgl_on3 0
+expect pgl_on4 0
+tap SAVE
+wait 60
+turn SELECT -1
+wait 60
+expect slot 0
+tap PLAY
+wait 900
+said LOADED 1:
+expect pgl_set0 1
+expect pgl_set1 0
+expect pgl_set3 1
+expect pgl_set4 1
+expect pgl_on0 1
+expect pgl_on1 0
+expect pgl_on3 1
+expect pgl_on4 1
+tap HOME
+wait 100
+tap SAVE
+wait 60
+expect slot 1
+turn SELECT 3
+wait 60
+expect slot 4
+tap PLAY
+wait 900
+said LOADED L:
+expect pgl_set0 0
+expect pgl_set3 0
+expect pgl_set4 0
+expect pgl_on0 0
+expect pgl_on3 0
+expect pgl_on4 0
+tap HOME
+wait 100
+
+# ---- 0.42's flash (app/tests/dkba-0.42.make): as 0.42's own simulator reads it (hash_part1 to 3, its tempo, its
+# places), every track OFF; track 5's violin in POLY, GLIDE 500 MS: G after C starts on G, as 0.42; the jam 0.42 kept in
+# place 2 loaded: the same
+flash_load app/tests/dkba-0.42.bin
+reboot
+wait 900
+expect dirty 0
+expect hash_part1 251
+expect hash_part2 7674
+expect hash_part3 8628
+expect tempo 120
+expect jam_used 31
+expect kept 3
+expect track 1
+expect tfam4 2
+expect tidx4 3
+expect sndc4_1 2
+expect sndp4_13 100
+expect sndp0_13 100
+expect pgl_set0 0
+expect pgl_set1 0
+expect pgl_set2 0
+expect pgl_set3 0
+expect pgl_set4 0
+expect pgl_set5 0
+expect pgl_set6 0
+expect pgl_set7 0
+expect pgl_on0 0
+expect pgl_on1 0
+expect pgl_on2 0
+expect pgl_on3 0
+expect pgl_on4 0
+expect pgl_on5 0
+expect pgl_on6 0
+expect pgl_on7 0
+press SEL
+tapkey w4
+release SEL
+wait 30
+expect track 5
+key 7 down
+wait 300
+key 7 up
+wait 200
+key 14 down
+wait 20
+expect voices4 1
+expect pgl_slide4 0
+expect pgl_cents4 0
+key 14 up
+wait 1000
+tap SAVE
+wait 100
+turn SELECT 1
+wait 60
+expect slot 1
+tap PLAY
+wait 900
+said LOADED 2:
+expect hash_part2 7674
+expect hash_part3 8628
+expect pgl_set4 0
+expect pgl_on4 0
+expect pgl_on0 0

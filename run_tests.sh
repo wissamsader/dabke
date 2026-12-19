@@ -33,9 +33,11 @@ else
 fi
 # (0.25) the notes on two cores, the second core never trusted when it should not be (app/tests/cores_check.c), and the
 # shed order (app/tests/shed_check.c); (0.27) MOVE, each track's PAN and CHOP (app/tests/move_check.c); (0.28) ANSWER, the
-# note cloud: OFF as 0.27 to the bit, his notes never cut, no crackle (app/tests/answer_check.c): dabke.c included whole
-# in each
-for c in cores_check shed_check move_check answer_check; do
+# note cloud: OFF as 0.27 to the bit, his notes never cut, no crackle (app/tests/answer_check.c); (0.43) POLY GLIDE, a
+# note's slide never from one its voice no longer has (app/tests/poly_glide_check.c); (0.44) ARP ORDER MAQAM, the
+# maqam's keys up and down from the lowest key held, each its key's pitch (app/tests/maqam_arp_check.c): dabke.c included
+# whole in each
+for c in cores_check shed_check move_check answer_check poly_glide_check maqam_arp_check; do
     if cc -O1 -std=c99 -w -DPLAT_HOST -I app -I "$BASE/include" -o "$OUT/$c" "app/tests/$c.c" -lm &&
        "$OUT/$c" > "$OUT/$c.log" 2>&1; then
         echo "ok    $c  ($(grep -c ' ok$' "$OUT/$c.log") checks)"

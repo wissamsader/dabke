@@ -1,0 +1,441 @@
+# (0.42) Layers on a loop (the owner's 12-06, COMBO's gesture). EDIT held and SEQ tapped, on the picked track's loop
+# (a note sound's): a layer records on top while the loop plays on, every note where it was played against the drums
+# (on the nearest step, as 0.41's takes), round the loop's end, the loop's length never changing; the notes sounding
+# at the press in from it; EDIT's own page and step mode not done. SEQ tapped while it records: kept, playing with the
+# rest at once. EDIT held and SEQ held a second: the last layer off, the loop playing on; again, the one before; never
+# the first take ("NO LAYER TO TAKE OFF"). SEQ alone does what it did (0.41's). A loop stopped: EDIT and SEQ play it
+# at once, where it would be, recording on top. Kept over a power-off with the takes, as 0.41 keeps takes. 0.41 has
+# none of it (EDIT and SEQ there: SEQ's own, then the EDIT page): this file fails on it. Dabke Syria at 140: a beat
+# 428.6 ms, 24 ticks; a step 6 ticks, 107 ms; a bar two beats. Beat k at 1+428.6k ms after PLAY's press (the times
+# below count from it); keys pressed and let go 15 ms before the step they are meant for. From the repository's root:
+#   app/build/host/dabke_host app/tests/seq_layers.txt OUTDIR
+wait 900
+listen
+expect track 1
+tap PLAY
+wait 20
+expect running 1
+# ---- a bar loop on track 1 (the lead): two bars (four beats, 96 ticks), C4 on its beat 0, D4 on its beat 2; from
+# beat 6, a round every four beats (6, 10, 14 ...). Its presses just after a bar line and before one: 0.41's loop too
+wait 768
+press SEQ
+wait 8
+key 7 down
+wait 28
+release SEQ
+wait 147
+key 7 up
+wait 641
+key 9 down
+wait 105
+key 9 up
+wait 663
+press SEQ
+wait 40
+release SEQ
+wait 30
+expect rec_track -1
+expect trk_len0 96
+expect trk_bars0 2
+expect trk_takes0 1
+expect trk_key0_0 60
+expect trk_pos0_0 0
+expect trk_dur0_0 12
+expect trk_key0_1 62
+expect trk_pos0_1 48
+expect trk_dur0_1 6
+said TRACK 1 LOOP PLAYING, 2 BARS
+# ---- a layer: A4 pressed and held, then EDIT held and SEQ tapped at its tick 78 (beat 9 and 100 ms; the round from
+# beat 6): recording on top (said), the loop playing on (C4 at beat 10), A4 in from the press, let go at the next
+# round's tick 6 (24 ticks); EDIT let go: no EDIT page. E4 on its tick 24; F4 pressed at its tick 84, let go at the
+# next round's tick 12: round its end (24 ticks). SEQ tapped: kept, a take, playing at once
+wait 1262
+key 16 down
+wait 48
+press EDIT
+wait 98
+press SEQ
+wait 40
+release SEQ
+wait 30
+release EDIT
+wait 30
+expect rec_track 0
+expect overdub 1
+expect page 0
+expect seq 0
+expect trk_len0 96
+said TRACK 1 LOOP: RECORDING ON TOP
+wait 315
+key 16 up
+wait 67
+expect tstep0 1
+expect loop_last_key 60
+wait 252
+key 11 down
+wait 105
+key 11 up
+wait 962
+key 12 down
+wait 427
+key 12 up
+wait 278
+press SEQ
+wait 40
+release SEQ
+wait 30
+expect rec_track -1
+expect overdub 0
+expect loop0 2
+expect trk_len0 96
+expect trk_n0 5
+expect trk_takes0 2
+expect trk_key0_0 60
+expect trk_pos0_0 0
+expect trk_dur0_0 12
+expect trk_key0_1 62
+expect trk_pos0_1 48
+expect trk_dur0_1 6
+expect trk_key0_2 69
+expect trk_pos0_2 78
+expect trk_dur0_2 24
+expect trk_key0_3 64
+expect trk_pos0_3 24
+expect trk_dur0_3 6
+expect trk_key0_4 65
+expect trk_pos0_4 84
+expect trk_dur0_4 24
+said TRACK 1 LOOP PLAYING, 2 BARS
+# the round from beat 18: C4, E4, D4, A4, F4, in phase
+wait 1322
+expect loop_last_key 60
+wait 429
+expect loop_last_key 64
+wait 428
+expect loop_last_key 62
+wait 429
+expect loop_last_key 69
+wait 139
+expect loop_last_key 65
+# ---- a second layer, from beat 22 and 100 ms: G4 on its tick 72
+wait 129
+press EDIT
+wait 98
+press SEQ
+wait 40
+release SEQ
+wait 30
+release EDIT
+wait 30
+expect rec_track 0
+said TRACK 1 LOOP: RECORDING ON TOP
+wait 1064
+key 14 down
+wait 105
+key 14 up
+wait 385
+press SEQ
+wait 40
+release SEQ
+wait 30
+expect rec_track -1
+expect trk_n0 6
+expect trk_takes0 3
+expect trk_key0_5 67
+expect trk_pos0_5 72
+expect trk_dur0_5 6
+# ---- EDIT held and SEQ held a second: the last layer off (G4), the loop playing on, no EDIT page and no step mode
+# (EDIT held over a second, but used); the layer the press began, nothing of it kept, never said. Again: the first
+# layer off (A4, E4, F4). Again: none left, the first take stays
+wait 733
+press EDIT
+wait 98
+press SEQ
+wait 1100
+release SEQ
+wait 30
+release EDIT
+wait 30
+expect rec_track -1
+expect overdub 0
+expect page 0
+expect seq 0
+expect loop0 2
+expect trk_n0 5
+expect trk_takes0 2
+said TRACK 1 LOOP: LAST LAYER OFF
+unsaid ON TOP
+wait 877
+press EDIT
+wait 98
+press SEQ
+wait 1100
+release SEQ
+wait 30
+release EDIT
+wait 30
+expect rec_track -1
+expect trk_n0 2
+expect trk_takes0 1
+expect loop0 2
+said TRACK 1 LOOP: LAST LAYER OFF
+wait 877
+press EDIT
+wait 98
+press SEQ
+wait 1100
+release SEQ
+wait 30
+release EDIT
+wait 30
+expect rec_track -1
+expect trk_n0 2
+expect trk_takes0 1
+expect trk_len0 96
+expect trk_key0_0 60
+expect trk_pos0_0 0
+expect trk_dur0_0 12
+expect trk_key0_1 62
+expect trk_pos0_1 48
+expect trk_dur0_1 6
+said TRACK 1 LOOP: NO LAYER TO TAKE OFF
+# in phase, as it was (the round from beat 42: C4, D4; E4 gone)
+wait 609
+expect tstep0 1
+expect loop_last_key 60
+wait 429
+expect tstep0 5
+expect loop_last_key 60
+wait 428
+expect tstep0 9
+expect loop_last_key 62
+wait 429
+expect tstep0 13
+expect loop_last_key 62
+# ---- SEQ alone on the loop playing: as 0.41, it stops (kept), and what is played meanwhile is not recorded
+wait 367
+press SEQ
+wait 40
+release SEQ
+wait 30
+expect loop0 3
+expect loop_off 1
+expect rec_track -1
+said TRACK 1 LOOP STOPPED
+tapkey 18
+wait 30
+expect trk_n0 2
+# ---- the loop stopped, EDIT and SEQ at beat 49 and 100 ms: it plays at once where it would be (in phase: its round
+# from beat 50), recording on top; B4 on its tick 48; SEQ: kept
+wait 992
+press EDIT
+wait 98
+press SEQ
+wait 40
+release SEQ
+wait 30
+release EDIT
+wait 30
+expect loop0 1
+expect loop_off 0
+expect rec_track 0
+expect overdub 1
+said TRACK 1 LOOP: RECORDING ON TOP
+wait 384
+expect tstep0 1
+expect loop_last_key 60
+wait 428
+expect tstep0 5
+wait 253
+key 18 down
+wait 105
+key 18 up
+wait 384
+press SEQ
+wait 40
+release SEQ
+wait 30
+expect rec_track -1
+expect trk_n0 3
+expect trk_takes0 2
+expect trk_key0_2 71
+expect trk_pos0_2 48
+expect trk_dur0_2 6
+said TRACK 1 LOOP PLAYING, 2 BARS
+wait 1323
+expect tstep0 9
+expect loop_last_key 71
+# ---- a 5-beat loop on track 3 (the left hand; track 1's stopped, SEQ): C4 on B0 (beat 61, its bar's second beat), E4
+# three beats later; its first tick the bar line before B0 (beat 60: C4 at its tick 24, E4 at 96), playing from beat
+# 66 (B1, its tick 24; a round every five beats: from 65, 70, 75 ...); a layer from beat 72 and 100 ms: G4 pressed at
+# its tick 12, let go at its tick 36 (24 ticks); kept
+wait 368
+press SEQ
+wait 40
+release SEQ
+wait 30
+expect loop0 3
+wait 304
+press SEL
+tapkey w2
+release SEL
+wait 30
+expect track 3
+wait 1032
+press SEQ
+wait 40
+release SEQ
+wait 21
+key 7 down
+wait 105
+key 7 up
+wait 1177
+key 11 down
+wait 105
+key 11 up
+wait 663
+press SEQ
+wait 40
+release SEQ
+wait 30
+expect rec_track -1
+expect trk_len2 120
+expect loop_beats2 5
+expect trk_key2_0 60
+expect trk_pos2_0 24
+expect trk_dur2_0 6
+expect trk_key2_1 64
+expect trk_pos2_1 96
+expect trk_dur2_1 6
+said TRACK 3 LOOP PLAYING, 5 BEATS
+wait 2597
+press EDIT
+wait 98
+press SEQ
+wait 40
+release SEQ
+wait 30
+release EDIT
+wait 30
+expect rec_track 2
+expect overdub 1
+said TRACK 3 LOOP: RECORDING ON TOP
+wait 1279
+key 14 down
+wait 426
+key 14 up
+wait 278
+press SEQ
+wait 40
+release SEQ
+wait 30
+expect rec_track -1
+expect trk_len2 120
+expect trk_n2 3
+expect trk_takes2 2
+expect trk_key2_0 60
+expect trk_pos2_0 24
+expect trk_dur2_0 6
+expect trk_key2_1 64
+expect trk_pos2_1 96
+expect trk_dur2_1 6
+expect trk_key2_2 67
+expect trk_pos2_2 12
+expect trk_dur2_2 24
+said TRACK 3 LOOP PLAYING, 5 BEATS
+# in phase over two rounds from beat 81 (its tick 24, the round from beat 80): C4, E4 three beats later, G4 at the
+# next round's tick 12
+wait 1751
+expect tstep2 5
+expect loop_last_key 60
+wait 429
+expect tstep2 9
+wait 428
+expect tstep2 13
+wait 429
+expect tstep2 17
+expect loop_last_key 64
+wait 429
+expect tstep2 1
+wait 89
+expect loop_last_key 67
+wait 339
+expect tstep2 5
+expect loop_last_key 60
+wait 429
+expect tstep2 9
+wait 428
+expect tstep2 13
+wait 429
+expect tstep2 17
+expect loop_last_key 64
+wait 428
+expect tstep2 1
+wait 89
+expect loop_last_key 67
+# ---- kept: everything stopped, saved when quiet, a power-off and on: both loops with their takes; PLAY (the times
+# count from it again): the 5-beat loop from the rhythm's start, its first tick a bar line (C4 a beat after it, on a
+# bar's second beat, as it was played); its layer off (EDIT and SEQ held), the loop playing on
+tap PLAY
+wait 60
+expect running 0
+wait 6000
+expect dirty 0
+expect kept_n0 3
+expect kept_takes0 2
+expect kept_n2 3
+expect kept_takes2 2
+power
+wait 900
+expect track 3
+expect trk_n0 3
+expect trk_takes0 2
+expect trk_len0 96
+expect trk_n2 3
+expect trk_takes2 2
+expect trk_len2 120
+expect loop_beats2 5
+expect trk_key2_0 60
+expect trk_pos2_0 24
+expect trk_dur2_0 6
+expect trk_key2_1 64
+expect trk_pos2_1 96
+expect trk_dur2_1 6
+expect trk_key2_2 67
+expect trk_pos2_2 12
+expect trk_dur2_2 24
+tap PLAY
+wait 20
+expect running 1
+wait 62
+expect tstep2 1
+wait 429
+expect tstep2 5
+wait 428
+expect tstep2 9
+wait 429
+expect tstep2 13
+wait 428
+expect tstep2 17
+wait 429
+expect tstep2 1
+wait 696
+press EDIT
+wait 98
+press SEQ
+wait 1100
+release SEQ
+wait 30
+release EDIT
+wait 30
+expect rec_track -1
+expect trk_n2 2
+expect trk_takes2 1
+expect loop2 2
+said TRACK 3 LOOP: LAST LAYER OFF
+wait 181
+expect tstep2 1
+wait 428
+expect tstep2 5
+wait 429
+expect tstep2 9

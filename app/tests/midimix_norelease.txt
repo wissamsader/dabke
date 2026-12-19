@@ -109,7 +109,10 @@ wait 134
 key 9 down
 wait 80
 key 9 up
-wait 10
+# (0.42) SEQ again just before the bar line (up to 0.41 10 ms after the last key): a first take ends on the beat
+# nearest the press (0.41: at the bars begun), so the loop is 0.41's (the same bar, the same notes), and so is every
+# check after it
+wait 173
 tap SEQ
 wait 60
 expect trk_n2 2

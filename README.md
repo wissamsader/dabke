@@ -37,6 +37,16 @@ Since 0.41 the keys' pressure is read as RAGA MEOW reads it: a press counts from
 PRESSURE before the hardest press, and comes in and goes out smoothly. PRESSURE SENS (the ORNAMENTS page, row 4, K2)
 sets how much press that takes, and a LEAN bar on the ORNAMENTS page shows how hard you press.
 
+Since 0.42 a new loop is whole beats of the rhythm, from the beat nearest the SEQ press that starts it to the beat
+nearest the one that closes it, and it plays as soon as it is closed. EDIT held with SEQ records a layer on top of a
+loop (held a second: the last layer off), and LOOP SPEED (the EDIT page, SCENE row, K3) plays the picked track's loop at
+HALF, NORMAL or DOUBLE speed against the same drums.
+
+Since 0.43 POLY GLIDE (the SOUND page, row 7, K2) slides each new note of a POLY track in from the nearest one sounding.
+Since 0.44 the arpeggio has a MAQAM order: the picked maqam's notes, up and down from the lowest key held. 0.45 fixes
+faults in the arpeggio, the left hand and jam loading. 0.46 shows the battery on the home page. The manual's What changed
+since 0.41 lists them all.
+
 Made by [STUDIOMORPHIK](https://studiomorphik.com).
 
 ## Install
@@ -50,7 +60,7 @@ The manual is at [studiomorphik.com/dabke/manual](https://studiomorphik.com/dabk
 [docs/MANUAL.md](docs/MANUAL.md).
 
 To go back to another firmware, install it the same way. DABKE keeps its saves where 0.22 and older do not read
-them: saves from 0.22 load whole in 0.41, but 0.22 does not see what 0.41 saves.
+them: saves from 0.22 load whole in 0.46, but 0.22 does not see what 0.46 saves.
 
 ## Beta
 
@@ -70,14 +80,14 @@ at `f66ac4a` with a few additions, on the `dabke` branch of
 [wissamsader/fm1-base](https://github.com/wissamsader/fm1-base/tree/dabke). Among them are `APP_UPDATE_SAVE` (the app
 saves its unsaved work when an update starts), the emulator on a phone, `plat_lights_breath` and its own `bsp/`
 submodule: felucca-bsp on the `dabke` branch of [wissamsader/felucca-bsp](https://github.com/wissamsader/felucca-bsp/tree/dabke),
-with three inline helpers. With them `--release 0.41` builds the released package byte for byte.
+with three inline helpers. With them `--release 0.46` builds the released package byte for byte.
 
     git clone --recursive https://github.com/wissamsader/dabke
     cd dabke
     python3 base/tools/build.py app --host            # the host simulator
     ./run_tests.sh                                    # its tests: every one must say ok
     python3 base/tools/build.py app --web             # the browser version (needs Emscripten): app/build/emu/
-    python3 base/tools/build.py app --release 0.41    # the FM-1 package: app/build/dabke-0.41.fwsc
+    python3 base/tools/build.py app --release 0.46    # the FM-1 package: app/build/dabke-0.46.fwsc
 
 The FM-1 package needs JieLi's toolchain and AC79 SDK in a container; fm1-base's README explains the setup. The
 simulator and its tests need only a C compiler and Python 3.

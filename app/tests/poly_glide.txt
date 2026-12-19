@@ -1,0 +1,634 @@
+# POLY GLIDE (0.43; the owner, 12-09: "I set PLAY to POLY and turned GLIDE up on track 5 with LEFT HAND VIOLIN, and
+# nothing slid": up to 0.42 only a lead sound's notes glide). RAGA MEOW 0.47's GLIDE, "ONLY IN POLY", on every note
+# sound played from keys, its arpeggio or its loop: the SOUND page's seventh row, VOICES (RAGA MEOW's VOICES row: K1
+# PLAY, the INSTRUMENT row's; K2 POLY GLIDE, the picked track's, OFF as it starts). ON, on a track whose PLAY is POLY, a
+# new note slides in from the track's note sounding nearest it, else from its last note if that began or its key went
+# up under 1.5 s before; the notes of a chord (under 40 ms apart) never slide into each other. The slide takes the
+# track's GLIDE for a fourth (GLIDE x (distance / a fourth)^0.9, 35 ms at least), on RAGA MEOW's curve. OFF, or PLAY not
+# POLY: 0.42's glide (a lead sound's notes glide from the last lead note; the others none). Where it does nothing:
+# "--", and turned, said why. From the repository's root:
+#   app/build/host/dabke_host app/tests/poly_glide.txt OUTDIR
+# (pgl_setT: track T+1's POLY GLIDE as kept, 1 ON; pgl_onT: as the engine has it; pgl_centsT: track T+1's newest note of
+# its keys or loop, where it sounds against its key now, cents; pgl_slideT: it slides (-1: no note); pgl_msT: its
+# slide's time, ms; pgl_nT: track T+1's notes sliding; voicesT: its notes sounding with their keys. MAQAM BAYATI ON D:
+# key 7 C, key 11 E half flat, key 14 G, key 18 B, key 19 the C above)
+wait 900
+listen
+reverb0
+# ---- as it starts: OFF on every track, as the settings keep it and as the engine has it
+expect pgl_set0 0
+expect pgl_set1 0
+expect pgl_set2 0
+expect pgl_set3 0
+expect pgl_set4 0
+expect pgl_set5 0
+expect pgl_set6 0
+expect pgl_set7 0
+expect pgl_on0 0
+expect pgl_on1 0
+expect pgl_on2 0
+expect pgl_on3 0
+expect pgl_on4 0
+expect pgl_on5 0
+expect pgl_on6 0
+expect pgl_on7 0
+# the drone off (ORNAMENTS, row 3, K1): only the keys' notes sound
+tap LFO
+tap LFO
+tap LFO
+wait 30
+expect row 2
+turn K1 -5
+wait 30
+expect ch6 0
+tap HOME
+wait 30
+
+# ---- his case: track 5, LEFT HAND VIOLIN (SELECT on the home page), PLAY POLY as it comes, GLIDE 500 MS (the SOUND
+# page's SHAPE row, K3)
+press SEL
+tapkey w4
+release SEL
+wait 30
+expect track 5
+turn SELECT 36
+wait 60
+expect tfam4 2
+expect tidx4 3
+expect sndc4_1 2
+tap ENV
+tap ENV
+tap ENV
+wait 30
+expect row 2
+turn K3 100
+wait 30
+expect sndp4_13 100
+tap HOME
+wait 300
+# OFF: as 0.42, G after C (let go 200 ms before) starts on G, nothing slides
+key 7 down
+wait 300
+key 7 up
+wait 200
+key 14 down
+wait 20
+expect voices4 1
+expect pgl_slide4 0
+expect pgl_cents4 0
+key 14 up
+wait 1600
+
+# ---- the VOICES row (the SOUND page's button again, past ARP RHYTHM): PLAY POLY, POLY GLIDE OFF; K2 right: ON, said,
+# kept (to save), track 5's alone
+tap ENV
+wait 30
+expect row 2
+tap ENV
+tap ENV
+tap ENV
+tap ENV
+wait 30
+expect row 6
+where
+said VOICES: PLAY POLY, POLY GLIDE OFF.
+turn K2 1
+wait 30
+said TRACK 5 POLY GLIDE ON
+expect pgl_set4 1
+expect pgl_on4 1
+expect pgl_set0 0
+expect pgl_on0 0
+expect pgl_set3 0
+expect pgl_on3 0
+expect dirty 1
+where
+said VOICES: PLAY POLY, POLY GLIDE ON.
+# at its top: ON still, said; nothing written, nothing to save (the code review's, 12-09: as PLAY's turn past its end)
+wait 4000
+expect set_dirty 0
+turn K2 1
+wait 30
+said TRACK 5 POLY GLIDE ON
+expect pgl_set4 1
+expect pgl_on4 1
+expect set_dirty 0
+tap HOME
+wait 100
+
+# ---- ON: the same G after C slides up from C: a fifth, 679 ms (500 x (700 / 498)^0.9), on the curve (half way at a
+# third of its time... -385 cents at 320 ms), then G
+key 7 down
+wait 300
+key 7 up
+wait 200
+key 14 down
+wait 20
+expect pgl_slide4 1
+expect pgl_cents4 <-685
+expect pgl_cents4 >-701
+expect pgl_ms4 >674
+expect pgl_ms4 <685
+wait 300
+expect pgl_slide4 1
+expect pgl_cents4 <-370
+expect pgl_cents4 >-400
+wait 500
+expect pgl_slide4 0
+expect pgl_cents4 0
+expect tone6700 >-40
+key 14 up
+wait 2000
+# its last note more than 1.5 s ago: nothing to slide from
+key 14 down
+wait 20
+expect pgl_slide4 0
+expect pgl_cents4 0
+key 14 up
+wait 2000
+# C held, E half flat half a second later: from C (350 cents below), C as it is; then there
+key 7 down
+wait 500
+key 11 down
+wait 20
+expect voices4 2
+expect pgl_n4 1
+expect pgl_slide4 1
+expect pgl_cents4 <-340
+expect pgl_cents4 >-351
+wait 1000
+expect pgl_slide4 0
+expect pgl_cents4 0
+key 11 up
+key 7 up
+wait 2000
+# a chord, C E G pressed together: none slides into another
+key 7 down
+key 11 down
+key 14 down
+wait 20
+expect voices4 3
+expect pgl_n4 0
+key 7 up
+key 11 up
+key 14 up
+wait 2000
+# a chord just after a note: its first note slides from it, the others none
+key 7 down
+wait 300
+key 7 up
+wait 200
+key 14 down
+key 18 down
+key 19 down
+wait 20
+expect voices4 3
+expect pgl_n4 1
+key 14 up
+key 18 up
+key 19 up
+wait 2000
+# C and the C above held, then B: from the nearest, the C above (101 cents up), 119 ms
+key 7 down
+key 19 down
+wait 300
+key 18 down
+wait 20
+expect pgl_slide4 1
+expect pgl_cents4 >85
+expect pgl_cents4 <102
+expect pgl_ms4 >110
+expect pgl_ms4 <125
+key 7 up
+key 18 up
+key 19 up
+wait 2000
+expect voices4 0
+expect pgl_n4 0
+
+# ---- PLAY switched while a note slides (the VOICES row, K1), its key held: the slide goes on to its end, every note
+# ends with its key. LEGATO: POLY GLIDE "--", turned: ONLY IN POLY, ON kept
+tap ENV
+wait 30
+expect row 6
+key 7 down
+wait 300
+key 7 up
+wait 200
+key 14 down
+wait 100
+turn K1 -2
+wait 30
+expect sndc4_1 0
+expect pgl_slide4 1
+expect pgl_cents4 <-400
+where
+said VOICES: PLAY LEGATO, POLY GLIDE --.
+turn K2 1
+wait 30
+said ONLY IN POLY
+expect pgl_set4 1
+expect pgl_on4 1
+wait 600
+expect pgl_slide4 0
+expect pgl_cents4 0
+key 11 down
+wait 30
+expect voices4 1
+key 11 up
+key 14 up
+wait 2000
+expect voices4 0
+expect pgl_n4 0
+# LEGATO, a key while it slides: a note of its own (0.42's LEGATO, the sliding one let go), no slide; all ended
+turn K1 2
+wait 30
+expect sndc4_1 2
+key 7 down
+wait 300
+key 7 up
+wait 200
+key 14 down
+wait 100
+turn K1 -2
+wait 30
+expect pgl_slide4 1
+key 11 down
+wait 20
+expect voices4 1
+expect pgl_slide4 0
+expect pgl_cents4 0
+key 11 up
+key 14 up
+wait 2000
+expect voices4 0
+expect pgl_n4 0
+# MONO, a key while it slides: the new note alone (MONO's), not sliding; the one let go slides on as it ends
+turn K1 2
+wait 30
+key 7 down
+wait 300
+key 7 up
+wait 200
+key 14 down
+wait 100
+turn K1 -1
+wait 30
+expect sndc4_1 1
+expect pgl_slide4 1
+key 11 down
+wait 20
+expect voices4 1
+expect pgl_slide4 0
+expect pgl_cents4 0
+expect pgl_n4 1
+key 11 up
+key 14 up
+wait 2000
+expect voices4 0
+expect pgl_n4 0
+# POLY again: POLY GLIDE ON, as kept
+turn K1 1
+wait 30
+expect sndc4_1 2
+where
+said VOICES: PLAY POLY, POLY GLIDE ON.
+
+# ---- GLIDE 0 (the SHAPE row, K3): no slide; back to 500 MS
+tap ENV
+tap ENV
+tap ENV
+wait 30
+expect row 2
+turn K3 -100
+wait 30
+expect sndp4_13 0
+key 7 down
+wait 300
+key 7 up
+wait 200
+key 14 down
+wait 20
+expect pgl_slide4 0
+expect pgl_cents4 0
+key 14 up
+wait 2000
+turn K3 100
+wait 30
+expect sndp4_13 100
+tap ENV
+tap ENV
+tap ENV
+tap ENV
+wait 30
+expect row 6
+tap HOME
+wait 30
+
+# ---- the arpeggio (ARP on track 5), C and G held: its notes slide; all ended once it stops
+tap ARP
+wait 30
+said ARPEGGIO ON
+expect tarp4 1
+key 7 down
+key 14 down
+wait 300
+expect pgl_n4 >0
+expect tarp_count4 >2
+wait 400
+expect pgl_n4 >0
+expect tarp_count4 >5
+key 7 up
+key 14 up
+wait 100
+tap ARP
+wait 30
+said ARPEGGIO OFF
+expect tarp4 0
+wait 2000
+expect voices4 0
+expect pgl_n4 0
+
+# ---- the loop (SEQ): C, then G, recorded; as it plays, C slides down from G (its last), G up from C; all ended once
+# it stops
+tap PLAY
+wait 20
+tap SEQ
+wait 130
+key 7 down
+wait 300
+key 7 up
+wait 200
+key 14 down
+wait 500
+key 14 up
+wait 100
+tap SEQ
+wait 30
+said TRACK 5 LOOP PLAYING
+expect trk_n4 2
+wait 100
+expect pgl_slide4 1
+expect pgl_cents4 >650
+wait 550
+expect pgl_slide4 1
+expect pgl_cents4 <-650
+tap PLAY
+wait 2000
+expect voices4 0
+expect pgl_n4 0
+
+# ---- every note sound: track 1's lead (MIJWIZ), LEGATO as it starts: POLY GLIDE "--", ONLY IN POLY
+press SEL
+tapkey w0
+release SEL
+wait 30
+expect track 1
+expect tfam0 0
+tap ENV
+wait 30
+expect row 6
+where
+said VOICES: PLAY LEGATO, POLY GLIDE --.
+turn K2 1
+wait 30
+said ONLY IN POLY
+expect pgl_set0 0
+turn K1 2
+wait 30
+expect ch1 2
+where
+said VOICES: PLAY POLY, POLY GLIDE OFF.
+# POLY, OFF: 0.42's lead glide, from the last lead note (a chord's notes too: G from E half flat)
+key 7 down
+key 11 down
+key 14 down
+wait 10
+expect pgl_cents0 <-50
+expect pgl_slide0 0
+key 7 up
+key 11 up
+key 14 up
+wait 2000
+key 7 down
+wait 300
+key 7 up
+wait 200
+key 14 down
+wait 10
+expect pgl_cents0 <-250
+expect pgl_slide0 0
+key 14 up
+wait 2000
+# at its bottom: OFF still, said; nothing written, nothing to save (as at its top)
+expect set_dirty 0
+turn K2 -1
+wait 30
+said TRACK 1 POLY GLIDE OFF
+expect pgl_set0 0
+expect pgl_on0 0
+expect set_dirty 0
+# ON: the chord, none; G after C, a slide of 41 ms (its GLIDE 30 MS)
+turn K2 1
+wait 30
+said TRACK 1 POLY GLIDE ON
+expect pgl_set0 1
+expect pgl_on0 1
+key 7 down
+key 11 down
+key 14 down
+wait 10
+expect pgl_cents0 0
+expect pgl_n0 0
+key 7 up
+key 11 up
+key 14 up
+wait 2000
+key 7 down
+wait 300
+key 7 up
+wait 200
+key 14 down
+wait 10
+expect pgl_slide0 1
+expect pgl_cents0 <-600
+expect pgl_ms0 >38
+expect pgl_ms0 <44
+key 14 up
+wait 2000
+# DOUBLE (the PIPES row, K4): the octave slides with its note
+tap ENV
+tap ENV
+wait 30
+expect row 1
+turn K4 1
+wait 30
+key 7 down
+wait 300
+key 7 up
+wait 200
+key 14 down
+wait 10
+expect pgl_slide0 1
+expect pgl_n0 2
+key 14 up
+wait 2000
+turn K4 -1
+wait 30
+expect voices0 0
+tap HOME
+wait 30
+# a drone's sound on track 1 (DRONE STRINGS: SELECT on the home page)
+turn SELECT 24
+wait 60
+expect tfam0 1
+key 7 down
+wait 300
+key 7 up
+wait 200
+key 14 down
+wait 10
+expect pgl_slide0 1
+expect pgl_cents0 <-600
+key 14 up
+wait 2000
+turn SELECT -24
+wait 60
+expect tfam0 0
+# track 4's bass (ROUND), POLY as it starts
+press SEL
+tapkey w3
+release SEL
+wait 30
+expect track 4
+expect tfam3 3
+tap ENV
+wait 30
+expect row 1
+tap ENV
+tap ENV
+tap ENV
+tap ENV
+tap ENV
+wait 30
+expect row 6
+where
+said VOICES: PLAY POLY, POLY GLIDE OFF.
+turn K2 1
+wait 30
+said TRACK 4 POLY GLIDE ON
+key 7 down
+wait 300
+key 7 up
+wait 200
+key 14 down
+wait 10
+expect pgl_slide3 1
+expect pgl_cents3 <-600
+key 14 up
+wait 2000
+expect voices3 0
+tap HOME
+wait 30
+# track 3's left hand (LEFT HAND STRINGS), POLY as it starts
+press SEL
+tapkey w2
+release SEL
+wait 30
+expect track 3
+expect tfam2 2
+tap ENV
+wait 30
+expect row 6
+where
+said VOICES: PLAY POLY, POLY GLIDE OFF.
+turn K2 1
+wait 30
+said TRACK 3 POLY GLIDE ON
+key 7 down
+wait 300
+key 7 up
+wait 200
+key 14 down
+wait 20
+expect pgl_slide2 1
+expect pgl_cents2 <-400
+key 14 up
+wait 2000
+expect voices2 0
+tap HOME
+wait 30
+
+# ---- where it does nothing: the drone's track (track 2), a drum sound (track 6, CLAY), a step held (step mode): said
+# why, nothing changes
+press SEL
+tapkey w1
+release SEL
+wait 30
+expect track 2
+tap ENV
+wait 30
+expect row 6
+where
+said VOICES: PLAY --, POLY GLIDE --.
+turn K2 1
+wait 30
+said NOT ON THE DRONE'S TRACK
+expect pgl_set1 0
+tap HOME
+wait 30
+press SEL
+tapkey w5
+release SEL
+wait 30
+expect track 6
+tap ENV
+wait 30
+expect row 6
+where
+said VOICES: PLAY --, POLY GLIDE --.
+turn K2 1
+wait 30
+said ONLY ON A NOTE SOUND
+expect pgl_set5 0
+tap HOME
+wait 30
+press SEL
+tapkey w4
+release SEL
+wait 30
+expect track 5
+press EDIT
+wait 1100
+release EDIT
+wait 30
+expect seq 1
+key w0 down
+wait 30
+tap ENV
+wait 30
+expect row 6
+turn K2 -1
+wait 30
+said POLY GLIDE CANNOT BE LOCKED TO A STEP
+key w0 up
+wait 60
+expect locks 0
+expect pgl_set4 1
+# every track as set: 1, 3, 4 and 5 ON, the rest OFF
+expect pgl_set0 1
+expect pgl_set1 0
+expect pgl_set2 1
+expect pgl_set3 1
+expect pgl_set4 1
+expect pgl_set5 0
+expect pgl_set6 0
+expect pgl_set7 0
+expect pgl_on0 1
+expect pgl_on1 0
+expect pgl_on2 1
+expect pgl_on3 1
+expect pgl_on4 1
+expect pgl_on5 0
+expect pgl_on6 0
+expect pgl_on7 0

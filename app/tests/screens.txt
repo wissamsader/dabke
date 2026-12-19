@@ -51,11 +51,16 @@ wait 1500
 expect running 0
 shot home-still.png
 tap PLAY
-wait 300
+# (0.42) SEQ, below, just after the rhythm's start (up to 0.41 257 ms later, then its keys at once; now its keys 257 ms
+# after it, so at 0.41's times): a first take is from the beat nearest its press (0.41: from the bar's start), so the
+# loop, its notes' places, the sound and the screens are 0.41's (but for the scene's singer in home-recording.png,
+# drawn at another moment of its 40 ms round: the redraw SEQ's press makes came 257 ms sooner)
+wait 43
 expect running 1
 # the lead's loop recording (SEQ: RECORDING in red on its line in the list), then its loop playing (SEQ again): LOOP on
 # its line
 tap SEQ
+wait 257
 tapkey 14
 tapkey 16
 wait 100

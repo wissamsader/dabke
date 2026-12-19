@@ -1,0 +1,58 @@
+# (0.42, the review of 12-06) A first take's end pressed before its first beat itself: what is played in its tail
+# before that beat goes in at the loop's end, as a key played there before the end did. Dabke Syria at 140 (two beats
+# to its bar): a beat 428.6 ms, 24 ticks; beat k at 1+428.6k ms after PLAY's press (the times below count from it).
+# C4 held; SEQ 165 ms before beat 4: B0 is beat 4, C4 in from it; SEQ again 115 ms before beat 4: B1 is a beat after
+# B0 (beat 5, the shortest), closed at once, its tail until beat 5; E4 pressed 75 ms before beat 4 (B0), in the tail:
+# at the loop's end (tick 18 of 24, the step before B0), let go 87 ms after B0 (12 ticks, round the loop's end); C4 let
+# go 187 ms after B0 (12 ticks). 0.42's first build kept E4 with its place below 0 written into its word: its key read
+# 127 (the top MIDI note), and the loop played it every round: this file fails on it. From the repository's root:
+#   app/build/host/dabke_host app/tests/seq_tail.txt OUTDIR
+wait 900
+listen
+expect track 1
+expect rec_track -1
+tap PLAY
+wait 20
+expect running 1
+wait 1400
+key 7 down
+wait 48
+press SEQ
+release SEQ
+wait 30
+expect rec_track 0
+said TRACK 1 LOOP RECORDING
+wait 16
+press SEQ
+release SEQ
+wait 30
+expect rec_track -1
+wait 6
+key 11 down
+wait 158
+key 11 up
+wait 98
+key 7 up
+wait 300
+said TRACK 1 LOOP PLAYING, 1 BEAT
+expect trk_len0 24
+expect trk_n0 2
+expect trk_takes0 1
+expect loop_beats0 1
+expect trk_key0_0 60
+expect trk_pos0_0 0
+expect trk_dur0_0 12
+expect trk_key0_1 64
+expect trk_pos0_1 18
+expect trk_dur0_1 12
+# from beat 5, a round each beat: C4 on it, E4 three quarters of a beat after it
+wait 300
+expect loop_last_key 64
+wait 429
+expect loop_last_key 64
+wait 170
+expect loop_last_key 60
+wait 259
+expect loop_last_key 64
+tap PLAY
+expect running 0

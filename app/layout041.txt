@@ -1,0 +1,1139 @@
+# (0.42) 0.41's order, for app/layout042.py: each unit's sections as 0.41's object has them (the linker
+# places a file's sections in that order, with the assembler's flags) and dabke.c's statics in the order
+# 0.41's compiler wrote them (a string by its type and text). Written from 0.41's build (release-0.41, its
+# package dabke-0.41.fwsc to the byte) by `python3 app/layout042.py --record DIR`, DIR its app/build
+unity section .text.fm1_lcd_wait "ax",@progbits
+unity section .text.lcd_sync "ax",@progbits
+unity section .text.lcd_cmd "ax",@progbits
+unity section .text.lcd_data "ax",@progbits
+unity section .text.lcd_window "ax",@progbits
+unity section .text.lcd_fill "ax",@progbits
+unity section .text.glyph "ax",@progbits
+unity section .text.text_w "ax",@progbits
+unity section .text.cv_begin "ax",@progbits
+unity section .text.cv_text "ax",@progbits
+unity section .text.cv_blit "ax",@progbits
+unity section .text.sys_box "ax",@progbits
+unity section .text.hexs "ax",@progbits
+unity section .text.fm1_clock_restore "ax",@progbits
+unity section .text.fm1__p33_xfer "ax",@progbits
+unity section .text.fm1__p33_op "ax",@progbits
+unity section .text.fm1_reboot "ax",@progbits
+unity section .text.fm1_fault_c "ax",@progbits
+unity section .ram_text "ax",@progbits
+unity section .text.memset "ax",@progbits
+unity section .text.memcpy "ax",@progbits
+unity section .text.memcmp "ax",@progbits
+unity section .text.plat_console_open "ax",@progbits
+unity section .text.plat_console_read "ax",@progbits
+unity section .text.plat_console_room "ax",@progbits
+unity section .text.plat_console_write "ax",@progbits
+unity section .text.plat_console_present "ax",@progbits
+unity section .text.plat_ble_state "ax",@progbits
+unity section .text.plat_ble_connected "ax",@progbits
+unity section .text.plat_ble_linked "ax",@progbits
+unity section .text.plat_ble_stream "ax",@progbits
+unity section .text.plat_ble_link_info "ax",@progbits
+unity section .text.plat_ble_start "ax",@progbits
+unity section .text.plat_ble_scan "ax",@progbits
+unity section .text.plat_ble_found "ax",@progbits
+unity section .text.plat_ble_connect "ax",@progbits
+unity section .text.plat_ble_disconnect "ax",@progbits
+unity section .text.plat_ble_device "ax",@progbits
+unity section .text.plat_ble_passkey "ax",@progbits
+unity section .text.plat_ble_enable "ax",@progbits
+unity section .text.plat_log "ax",@progbits
+unity section .text.plat_ble_log_line "ax",@progbits
+unity section .text.plat_ble_log_total "ax",@progbits
+unity section .text.plat_ms "ax",@progbits
+unity section .text.plat_buttons "ax",@progbits
+unity section .text.plat_keys "ax",@progbits
+unity section .text.plat_enc "ax",@progbits
+unity section .text.plat_master "ax",@progbits
+unity section .text.plat_battery "ax",@progbits
+unity section .text.plat_headphones "ax",@progbits
+unity section .text.plat_lights "ax",@progbits
+unity section .text.plat_lights_mid "ax",@progbits
+unity section .text.plat_lights_breath "ax",@progbits
+unity section .text.plat_glow "ax",@progbits
+unity section .text.plat_play_red "ax",@progbits
+unity section .text.plat_leds "ax",@progbits
+unity section .text.plat_lock "ax",@progbits
+unity section .text.plat_unlock "ax",@progbits
+unity section .text.ota_wire_send "ax",@progbits
+unity section .text.plat_sysex_send "ax",@progbits
+unity section .text.plat_sysex_room "ax",@progbits
+unity section .text.plat_sysex_queued "ax",@progbits
+unity section .text.plat_usb_session "ax",@progbits
+unity section .text.plat_sysex_begin "ax",@progbits
+unity section .text.sxs_pkt "ax",@progbits
+unity section .text.plat_sysex_put "ax",@progbits
+unity section .text.plat_sysex_end "ax",@progbits
+unity section .text.plat_data "ax",@progbits
+unity section .text.plat_data_erase "ax",@progbits
+unity section .text.fl_write "ax",@progbits
+unity section .text.plat_data_write "ax",@progbits
+unity section .text.ota_pack7 "ax",@progbits
+unity section .text.ota_send_msg "ax",@progbits
+unity section .text.ota_frame_get "ax",@progbits
+unity section .text.ota_frame_done "ax",@progbits
+unity section .text.ota_take "ax",@progbits
+unity section .text.ota_hs "ax",@progbits
+unity section .text.ota_reply_identity "ax",@progbits
+unity section .text.ota_read "ax",@progbits
+unity section .text.plat_host_read "ax",@progbits
+unity section .text.plat_host_patience "ax",@progbits
+unity section .text.plat_usb_audio_full "ax",@progbits
+unity section .text.plat_usb_play_gain "ax",@progbits
+unity section .text.plat_usb_ch "ax",@progbits
+unity section .text.plat_yield "ax",@progbits
+unity section .text.plat_midi_count "ax",@progbits
+unity section .text.plat_midi_ago "ax",@progbits
+unity section .text.usb_midi_out_ready "ax",@progbits
+unity section .text.plat_midi_out_room "ax",@progbits
+unity section .text.plat_midi_out_link "ax",@progbits
+unity section .text.plat_midi_in_from "ax",@progbits
+unity section .text.plat_midi_in_t24 "ax",@progbits
+unity section .text.plat_midi_in "ax",@progbits
+unity section .text.plat_midi_send "ax",@progbits
+unity section .text.plat_midi_out "ax",@progbits
+unity section .text.plat_usb_host "ax",@progbits
+unity section .text.plat_usb_host_state "ax",@progbits
+unity section .text.plat_usb_host_msg "ax",@progbits
+unity section .text.plat_usb_lost "ax",@progbits
+unity section .text.fm1_adc_start "ax",@progbits
+unity section .text.fm1_adc_read "ax",@progbits
+unity section .text.plat_sense "ax",@progbits
+unity section .text.plat_analog_mask "ax",@progbits
+unity section .text.plat_chip_uid "ax",@progbits
+unity section .text.st_read "ax",@progbits
+unity section .text.st_crc32 "ax",@progbits
+unity section .text.st_head "ax",@progbits
+unity section .text.st_body "ax",@progbits
+unity section .text.st_pool_find "ax",@progbits
+unity section .text.st_current "ax",@progbits
+unity section .text.plat_store_load "ax",@progbits
+unity section .text.plat_store_head "ax",@progbits
+unity section .text.plat_store_size "ax",@progbits
+unity section .text.st_erase "ax",@progbits
+unity section .text.st_pool_drop "ax",@progbits
+unity section .text.st_pool_read "ax",@progbits
+unity section .text.st_pool_rank "ax",@progbits
+unity section .text.st_prog "ax",@progbits
+unity section .text.st_save "ax",@progbits
+unity section .text.plat_store_save "ax",@progbits
+unity section .text.plat_store_room "ax",@progbits
+unity section .text.plat_cpu_pct "ax",@progbits
+unity section .text.plat_xruns "ax",@progbits
+unity section .text.plat_ticks24 "ax",@progbits
+unity section .text.plat_code_window "ax",@progbits
+unity section .text.plat_core "ax",@progbits
+unity section .text.plat_cache_ram "ax",@progbits
+unity section .c1_text "ax",@progbits
+unity section .text.plat_cpu2_set "ax",@progbits
+unity section .text.plat_cpu2_on "ax",@progbits
+unity section .text.fm1_cpu1_retire "ax",@progbits
+unity section .text.plat_cpu2_run "ax",@progbits
+unity section .text.plat_cpu2_wait "ax",@progbits
+unity section .text.plat_cpu2_sync "ax",@progbits
+unity section .text.plat_cpu2_busy "ax",@progbits
+unity section .text.plat_cpu2_gave_up "ax",@progbits
+unity section .text.plat_cpu2_bad "ax",@progbits
+unity section .text.plat_cpu2_barred "ax",@progbits
+unity section .text.plat_cpu2_stack "ax",@progbits
+unity section .text.touch_config "ax",@progbits
+unity section .text.sn_cal_put "ax",@progbits
+unity section .text.sense_cal_reset "ax",@progbits
+unity section .text.touch_on "ax",@progbits
+unity section .text.touch_is_on "ax",@progbits
+unity section .text.touch_curve "ax",@progbits
+unity section .text.touch_sens "ax",@progbits
+unity section .text.touch_sensed "ax",@progbits
+unity section .text.touch_take "ax",@progbits
+unity section .text.touch_update "ax",@progbits
+unity section .text.touch_pressure "ax",@progbits
+unity section .text.touch_down "ax",@progbits
+unity section .text.touch_poll "ax",@progbits
+unity section .text.touch_keys "ax",@progbits
+unity section .text.sense_probe_velocity "ax",@progbits
+unity section .text.touch_vel "ax",@progbits
+unity section .text.touch_vel_contact "ax",@progbits
+unity section .text.sn_cap_add "ax",@progbits
+unity section .text.sn_push "ax",@progbits
+unity section .text.app_key_sample "ax",@progbits
+unity section .text.app_key_drive "ax",@progbits
+unity section .text.app_key_probe "ax",@progbits
+unity section .text.app_key_led_ok "ax",@progbits
+unity section .text.an_put "ax",@progbits
+unity section .text.an_defaults "ax",@progbits
+unity section .text.mv_defaults "ax",@progbits
+unity section .text.an_get "ax",@progbits
+unity section .text.mv_sane "ax",@progbits
+unity section .text.seq_sane "ax",@progbits
+unity section .text.sk_slot "ax",@progbits
+unity section .text.ts_from "ax",@progbits
+unity section .text.ts_from16 "ax",@progbits
+unity section .text.play_own "ax",@progbits
+unity section .text.rv_own "ax",@progbits
+unity section .text.x_start "ax",@progbits
+unity section .text.ta_from_globals "ax",@progbits
+unity section .text.ctl_id "ax",@progbits
+unity section .text.ch_count "ax",@progbits
+unity section .text.ts_sane "ax",@progbits
+unity section .text.ta_start "ax",@progbits
+unity section .text.settings_sane "ax",@progbits
+unity section .text.rhythm_name_copy "ax",@progbits
+unity section .text.preset_make "ax",@progbits
+unity section .text.settings_defaults "ax",@progbits
+unity section .text.view_load "ax",@progbits
+unity section .text.ctl_of "ax",@progbits
+unity section .text.par_eff "ax",@progbits
+unity section .text.par_send "ax",@progbits
+unity section .text.ta_of "ax",@progbits
+unity section .text.ch_engine "ax",@progbits
+unity section .text.arp_send_one "ax",@progbits
+unity section .dab41_code_const "ax",@progbits
+unity section .text.choice_send "ax",@progbits
+unity section .text.mute_eff "ax",@progbits
+unity section .text.solo_send "ax",@progbits
+unity section .text.eq_send "ax",@progbits
+unity section .text.rv_send "ax",@progbits
+unity section .text.maqam_send "ax",@progbits
+unity section .text.drum_send "ax",@progbits
+unity section .text.rhythm_valid "ax",@progbits
+unity section .text.rhythm_find "ax",@progbits
+unity section .text.set_par "ax",@progbits
+unity section .text.set_rhythms "ax",@progbits
+unity section .text.ts_send "ax",@progbits
+unity section .text.push_all "ax",@progbits
+unity section .text.lk_unit "ax",@progbits
+unity section .text.lk_put "ax",@progbits
+unity section .text.tsnd_put "ax",@progbits
+unity section .text.sound_put "ax",@progbits
+unity section .text.preset_give "ax",@progbits
+unity section .text.jam_info "ax",@progbits
+unity section .text.kept_take "ax",@progbits
+unity section .text.app_init "ax",@progbits
+unity section .text.midi_key "ax",@progbits
+unity section .text.app_render "ax",@progbits
+unity section .text.app_panic "ax",@progbits
+unity section .text.cap_at "ax",@progbits
+unity section .text.ann_send "ax",@progbits
+unity section .text.ann_say "ax",@progbits
+unity section .text.app_say "ax",@progbits
+unity section .text.int_text "ax",@progbits
+unity section .text.log_pair "ax",@progbits
+unity section .text.app_log "ax",@progbits
+unity section .text.app_overload "ax",@progbits
+unity section .text.app_sysex "ax",@progbits
+unity section .text.ram_forget "ax",@progbits
+unity section .text.app_ui_init "ax",@progbits
+unity section .text.jam_extras "ax",@progbits
+unity section .text.jam_at "ax",@progbits
+unity section .text.jam_pack "ax",@progbits
+unity section .text.live_to_l "ax",@progbits
+unity section .text.frozen_back "ax",@progbits
+unity section .text.bring_back "ax",@progbits
+unity section .text.jam_apply "ax",@progbits
+unity section .text.jam_new "ax",@progbits
+unity section .text.jam_label "ax",@progbits
+unity section .text.jam_unpack "ax",@progbits
+unity section .text.jam_load "ax",@progbits
+unity section .text.trk_name "ax",@progbits
+unity section .text.row_title "ax",@progbits
+unity section .text.row_say "ax",@progbits
+unity section .text.page_open "ax",@progbits
+unity section .text.step_name "ax",@progbits
+unity section .text.lk_clear "ax",@progbits
+unity section .text.step_unlock "ax",@progbits
+unity section .text.trk_his "ax",@progbits
+unity section .text.loop_state "ax",@progbits
+unity section .text.maqam_apply "ax",@progbits
+unity section .text.set_choice "ax",@progbits
+unity section .text.anything_sounds "ax",@progbits
+unity section .text.play_press "ax",@progbits
+unity section .text.track_keys_down "ax",@progbits
+unity section .text.trk_words "ax",@progbits
+unity section .text.chord_for "ax",@progbits
+unity section .text.freeze_press "ax",@progbits
+unity section .text.grid_view "ax",@progbits
+unity section .text.step_q "ax",@progbits
+unity section .text.trk_loop "ax",@progbits
+unity section .text.trk_nsteps "ax",@progbits
+unity section .text.trk_pages "ax",@progbits
+unity section .text.lk_find "ax",@progbits
+unity section .text.lk_set "ax",@progbits
+unity section .text.lock_full_say "ax",@progbits
+unity section .text.length_set "ax",@progbits
+unity section .text.an_sound_ok "ax",@progbits
+unity section .text.an_sound "ax",@progbits
+unity section .text.an_send "ax",@progbits
+unity section .text.sound_label "ax",@progbits
+unity section .text.track_sound "ax",@progbits
+unity section .text.pick_say "ax",@progbits
+unity section .text.track_pick "ax",@progbits
+unity section .text.track_clear_now "ax",@progbits
+unity section .text.row_id "ax",@progbits
+unity section .text.strip_id "ax",@progbits
+unity section .text.mv_set "ax",@progbits
+unity section .text.chorus_set "ax",@progbits
+unity section .text.note_cents "ax",@progbits
+unity section .text.say_note_tuning "ax",@progbits
+unity section .text.key_track "ax",@progbits
+unity section .text.drone_up "ax",@progbits
+unity section .text.step_trig "ax",@progbits
+unity section .text.lk_count "ax",@progbits
+unity section .text.step_lane "ax",@progbits
+unity section .text.lock_refuse "ax",@progbits
+unity section .text.chorus_words "ax",@progbits
+unity section .text.snd_na "ax",@progbits
+unity section .text.knob_na "ax",@progbits
+unity section .text.hand_take "ax",@progbits
+unity section .text.step_lock "ax",@progbits
+unity section .text.knob_next "ax",@progbits
+unity section .text.an_decay_words "ax",@progbits
+unity section .text.knob_shown "ax",@progbits
+unity section .text.an_k "ax",@progbits
+unity section .text.an_sound_name "ax",@progbits
+unity section .text.an_value_words "ax",@progbits
+unity section .text.maqam_name "ax",@progbits
+unity section .text.instr_other "ax",@progbits
+unity section .text.space_of "ax",@progbits
+unity section .text.mv_bg_value "ax",@progbits
+unity section .text.mv_value_words "ax",@progbits
+unity section .text.trk_fx_set "ax",@progbits
+unity section .text.eq_words "ax",@progbits
+unity section .text.rv_words "ax",@progbits
+unity section .text.bg_send "ax",@progbits
+unity section .text.par_text_at "ax",@progbits
+unity section .text.value_words "ax",@progbits
+unity section .text.strip_word "ax",@progbits
+unity section .text.knob_value "ax",@progbits
+unity section .text.fam_put "ax",@progbits
+unity section .text.part_mute "ax",@progbits
+unity section .text.rec_strip "ax",@progbits
+unity section .text.lk_now "ax",@progbits
+unity section .text.ctl_from "ax",@progbits
+unity section .text.ctl_move "ax",@progbits
+unity section .text.space_say "ax",@progbits
+unity section .text.mv_words "ax",@progbits
+unity section .text.bg_send_say "ax",@progbits
+unity section .text.sel_size "ax",@progbits
+unity section .text.sel_total "ax",@progbits
+unity section .text.lead_pos "ax",@progbits
+unity section .text.sel_pos "ax",@progbits
+unity section .text.trk_sound_step "ax",@progbits
+unity section .text.track_sound_step "ax",@progbits
+unity section .text.strip_say_at "ax",@progbits
+unity section .text.an_sound_pos "ax",@progbits
+unity section .text.knob_step "ax",@progbits
+unity section .text.rhythm_step "ax",@progbits
+unity section .text.mix_master "ax",@progbits
+unity section .text.cc_moved "ax",@progbits
+unity section .text.input "ax",@progbits
+unity section .text.app_input_only "ax",@progbits
+unity section .text.ann_tick "ax",@progbits
+unity section .text.mixc "ax",@progbits
+unity section .text.inks "ax",@progbits
+unity section .text.a_span "ax",@progbits
+unity section .text.a_poly "ax",@progbits
+unity section .text.a_rim "ax",@progbits
+unity section .text.label_frame "ax",@progbits
+unity section .text.caps "ax",@progbits
+unity section .text.text_wf "ax",@progbits
+unity section .text.text_out "ax",@progbits
+unity section .text.TX "ax",@progbits
+unity section .text.TXF "ax",@progbits
+unity section .text.banner "ax",@progbits
+unity section .text.box "ax",@progbits
+unity section .text.a_seg "ax",@progbits
+unity section .text.a_ell "ax",@progbits
+unity section .text.fgc "ax",@progbits
+unity section .text.fig "ax",@progbits
+unity section .text.small_fig "ax",@progbits
+unity section .text.arp_panel_up "ax",@progbits
+unity section .text.step_words "ax",@progbits
+unity section .text.px "ax",@progbits
+unity section .text.seg "ax",@progbits
+unity section .text.pl_to "ax",@progbits
+unity section .text.arc "ax",@progbits
+unity section .text.halfflat "ax",@progbits
+unity section .text.top_line "ax",@progbits
+unity section .text.row_dots "ax",@progbits
+unity section .text.par_norm "ax",@progbits
+unity section .text.boxf "ax",@progbits
+unity section .text.ibar "ax",@progbits
+unity section .text.disc "ax",@progbits
+unity section .text.ilowpass "ax",@progbits
+unity section .text.iwave "ax",@progbits
+unity section .text.idecay "ax",@progbits
+unity section .text.iorn "ax",@progbits
+unity section .text.ilevel "ax",@progbits
+unity section .text.ellipse "ax",@progbits
+unity section .text.kef_row "ax",@progbits
+unity section .text.trap "ax",@progbits
+unity section .text.track_icon "ax",@progbits
+unity section .text.icon "ax",@progbits
+unity section .text.knob_pics "ax",@progbits
+unity section .text.plock "ax",@progbits
+unity section .text.glasses "ax",@progbits
+unity section .text.pbox "ax",@progbits
+unity section .text.pframe "ax",@progbits
+unity section .text.note_word "ax",@progbits
+unity section .text.seq_row "ax",@progbits
+unity section .text.seq_whose "ax",@progbits
+unity section .text.seq_locks "ax",@progbits
+unity section .text.seq_page "ax",@progbits
+unity section .text.clap_of "ax",@progbits
+unity section .text.dance "ax",@progbits
+unity section .text.kef_dome "ax",@progbits
+unity section .text.rrect "ax",@progbits
+unity section .text.singer "ax",@progbits
+unity section .text.strand "ax",@progbits
+unity section .text.key_mid "ax",@progbits
+unity section .text.confetti "ax",@progbits
+unity section .text.T "ax",@progbits
+unity section .text.list_state "ax",@progbits
+unity section .text.list_bar "ax",@progbits
+unity section .text.list_room "ax",@progbits
+unity section .text.home_page "ax",@progbits
+unity section .text.pic_knobs "ax",@progbits
+unity section .text.a_arc "ax",@progbits
+unity section .text.horn "ax",@progbits
+unity section .text.page_frame "ax",@progbits
+unity section .text.strip "ax",@progbits
+unity section .text.loop_say "ax",@progbits
+unity section .text.engine_watch "ax",@progbits
+unity section .text.save_settings "ax",@progbits
+unity section .text.panel_head_sig "ax",@progbits
+unity section .text.list_sig "ax",@progbits
+unity section .text.seq_sig "ax",@progbits
+unity section .text.app_frame "ax",@progbits
+unity section .text.app_update_save "ax",@progbits
+unity section .text.app_backup_playing "ax",@progbits
+unity section .text.app_backup_flush "ax",@progbits
+unity section .text.app_backup_hold "ax",@progbits
+unity section .text.app_backup_restored "ax",@progbits
+unity section .text.plat_bta_streams "ax",@progbits
+unity section .text.uac_render_start "ax",@progbits
+unity section .text.uac_tap "ax",@progbits
+unity section .text.uac_play "ax",@progbits
+unity section .text.fm1_alnk0_irq "ax",@progbits
+unity section .text.fm1__sr_bits "ax",@progbits
+unity section .text.sie_wr "ax",@progbits
+unity section .text.sie_rd "ax",@progbits
+unity section .text.uac_service "ax",@progbits
+unity section .text.midi_enqueue "ax",@progbits
+unity section .text.uac_rate_set "ax",@progbits
+unity section .text.e0_chunk "ax",@progbits
+unity section .text.usb_str_desc "ax",@progbits
+unity section .text.e0_send "ax",@progbits
+unity section .text.uac_ep4_reset "ax",@progbits
+unity section .text.uo_ep4_reset "ax",@progbits
+unity section .text.uac_stream "ax",@progbits
+unity section .text.sx_over "ax",@progbits
+unity section .text.sysex_byte "ax",@progbits
+unity section .text.um_put "ax",@progbits
+unity section .text.fm1_timer5_irq "ax",@progbits
+unity section .text.plat_stack_left "ax",@progbits
+unity section .text.plat_stats_enable "ax",@progbits
+unity section .text.plat_stats_on "ax",@progbits
+unity section .text.plat_stack_least_ever "ax",@progbits
+unity section .text.fm1_p33_read "ax",@progbits
+unity section .text.fm1_enter_uboot "ax",@progbits
+unity section .text.boot_rc_tree "ax",@progbits
+unity section .text.boot_rc_len "ax",@progbits
+unity section .text.boot_rc_rtree "ax",@progbits
+unity section .text.boot_lzma "ax",@progbits
+unity section .text.boot_image "ax",@progbits
+unity section .text.bu_crc "ax",@progbits
+unity section .text.ota_erase "ax",@progbits
+unity section .text.ota_unstage "ax",@progbits
+unity section .text.lcd_spin "ax",@progbits
+unity section .text.fm1_input_init "ax",@progbits
+unity section .text.panel_valid "ax",@progbits
+unity section .text.panel_init "ax",@progbits
+unity section .text.usb_start "ax",@progbits
+unity section .text.fm1_guard_lock_top "ax",@progbits
+unity section .text.usb_retry "ax",@progbits
+unity section .text.usb_detach "ax",@progbits
+unity section .text.fm1_delay_ms "ax",@progbits
+unity section .text.log_line_send "ax",@progbits
+unity section .text.log_frame "ax",@progbits
+unity section .text.ota_service "ax",@progbits
+unity section .text.ota_show "ax",@progbits
+unity section .text.ota_jl_enc_k "ax",@progbits
+unity section .text.ota_crc16 "ax",@progbits
+unity section .text.ota_session "ax",@progbits
+unity section .text.enter_uboot "ax",@progbits
+unity section .text.uh_wait "ax",@progbits
+unity section .text.uh_host_up "ax",@progbits
+unity section .text.uh_csr0 "ax",@progbits
+unity section .text.uh_ctl "ax",@progbits
+unity section .text.uh_hub_status "ax",@progbits
+unity section .text.uh_probe "ax",@progbits
+unity section .text.uh_hub_port_probe "ax",@progbits
+unity section .text.uh_start_ep "ax",@progbits
+unity section .text.rs_show "ax",@progbits
+unity section .text.bu_frame "ax",@progbits
+unity section .text.fm1_main "ax",@progbits
+unity section .text.fm1_cstart "ax",@progbits
+unity section .noinit "aw",@progbits
+unity section .rodata.str1.1 "aMS",@progbits,1
+unity section .rodata "a",@progbits
+unity section .data "aw",@progbits
+unity section .bss "aw",@nobits
+unity section .bss.plat_cache_ram "aw",@nobits
+unity section .pool "aw",@progbits
+unity section .rodata.cst4 "aM",@progbits,4
+unity section .rodata.cst8 "aM",@progbits,8
+unity section .rodata.cst16 "aM",@progbits,16
+unity section .dab41_ro_const "a",@progbits
+unity section .dab41_bss "aw",@progbits
+unity section .rodata.cst32 "aM",@progbits,32
+dabke.c section .text.dabke_maqam_count "ax",@progbits
+dabke.c section .text.dabke_maqam_name "ax",@progbits
+dabke.c section .text.mq_ready "ax",@progbits
+dabke.c section .text.dabke_maqam_root "ax",@progbits
+dabke.c section .text.dabke_maqam_detune "ax",@progbits
+dabke.c section .text.dabke_maqam_scale "ax",@progbits
+dabke.c section .text.dabke_maqam_tonic_flat "ax",@progbits
+dabke.c section .text.base_units "ax",@progbits
+dabke.c section .text.an_shed1 "ax",@progbits
+dabke.c section .text.shed_one "ax",@progbits
+dabke.c section .text.plan_units "ax",@progbits
+dabke.c section .text.guard "ax",@progbits
+dabke.c section .text.make_tone "ax",@progbits
+dabke.c section .text.buzz_heard "ax",@progbits
+dabke.c section .text.drum_shape "ax",@progbits
+dabke.c section .text.derive "ax",@progbits
+dabke.c section .text.takes_tell "ax",@progbits
+dabke.c section .text.trk_key "ax",@progbits
+dabke.c section .text.free_slot "ax",@progbits
+dabke.c section .text.orn_start "ax",@progbits
+dabke.c section .text.voice_init "ax",@progbits
+dabke.c section .text.start "ax",@progbits
+dabke.c section .text.chord_on "ax",@progbits
+dabke.c section .text.move_voice "ax",@progbits
+dabke.c section .text.one_off "ax",@progbits
+dabke.c section .text.arp_tell "ax",@progbits
+dabke.c section .text.arp_remove "ax",@progbits
+dabke.c section .text.held_end "ax",@progbits
+dabke.c section .text.held_count "ax",@progbits
+dabke.c section .text.an_hold_trk "ax",@progbits
+dabke.c section .text.hold_off "ax",@progbits
+dabke.c section .text.loop_start "ax",@progbits
+dabke.c section .text.trk_note "ax",@progbits
+dabke.c section .text.par_now "ax",@progbits
+dabke.c section .text.par_to "ax",@progbits
+dabke.c section .text.trk_tell "ax",@progbits
+dabke.c section .text.trk_stop "ax",@progbits
+dabke.c section .text.trk_runs "ax",@progbits
+dabke.c section .text.set_run "ax",@progbits
+dabke.c section .text.an_key "ax",@progbits
+dabke.c section .text.one_on "ax",@progbits
+dabke.c section .text.key_on "ax",@progbits
+dabke.c section .text.other_keys "ax",@progbits
+dabke.c section .text.one_forget "ax",@progbits
+dabke.c section .text.key_off "ax",@progbits
+dabke.c section .text.compile "ax",@progbits
+dabke.c section .text.trk_steps "ax",@progbits
+dabke.c section .text.bar_steps "ax",@progbits
+dabke.c section .text.dsteps_tell "ax",@progbits
+dabke.c section .text.lock_hold "ax",@progbits
+dabke.c section .text.lock_put "ax",@progbits
+dabke.c section .text.trk_align "ax",@progbits
+dabke.c section .text.snap_push "ax",@progbits
+dabke.c section .text.dsteps_own "ax",@progbits
+dabke.c section .text.trig "ax",@progbits
+dabke.c section .text.dhit "ax",@progbits
+dabke.c section .text.ev_cut "ax",@progbits
+dabke.c section .text.an_unlock "ax",@progbits
+dabke.c section .text.an_tone "ax",@progbits
+dabke.c section .text.take "ax",@progbits
+dabke.c section .dab41_code_const "ax",@progbits
+dabke.c section .text.lk_step "ax",@progbits
+dabke.c section .text.arp_sound "ax",@progbits
+dabke.c section .text.arp_tick "ax",@progbits
+dabke.c section .text.an_target "ax",@progbits
+dabke.c section .text.an_play "ax",@progbits
+dabke.c section .text.bq_eq "ax",@progbits
+dabke.c section .text.post_chain "ax",@progbits
+dabke.c section .text.block "ax",@progbits
+dabke.c section .text.dabke_render "ax",@progbits
+dabke.c section .text.dabke_key_audio "ax",@progbits
+dabke.c section .text.dabke_bend_audio "ax",@progbits
+dabke.c section .text.dabke_mod_audio "ax",@progbits
+dabke.c section .text.dabke_overload "ax",@progbits
+dabke.c section .text.dabke_cores "ax",@progbits
+dabke.c section .text.dabke_cpu2_quit "ax",@progbits
+dabke.c section .text.dabke_cpu2_said "ax",@progbits
+dabke.c section .text.dabke_drums_late "ax",@progbits
+dabke.c section .text.dabke_load "ax",@progbits
+dabke.c section .text.dabke_key "ax",@progbits
+dabke.c section .text.dabke_arp "ax",@progbits
+dabke.c section .text.dabke_move "ax",@progbits
+dabke.c section .text.dabke_answer "ax",@progbits
+dabke.c section .text.dabke_answer_delay "ax",@progbits
+dabke.c section .text.dabke_answer_voice "ax",@progbits
+dabke.c section .text.dabke_moves "ax",@progbits
+dabke.c section .text.dabke_press_debug "ax",@progbits
+dabke.c section .text.dabke_pressure "ax",@progbits
+dabke.c section .text.dabke_tpar "ax",@progbits
+dabke.c section .text.dabke_par "ax",@progbits
+dabke.c section .text.dabke_ntune "ax",@progbits
+dabke.c section .text.dabke_rhythms "ax",@progbits
+dabke.c section .text.dabke_run "ax",@progbits
+dabke.c section .text.dabke_sync "ax",@progbits
+dabke.c section .text.dabke_acc "ax",@progbits
+dabke.c section .text.dabke_style "ax",@progbits
+dabke.c section .text.dabke_fill "ax",@progbits
+dabke.c section .text.dabke_fade "ax",@progbits
+dabke.c section .text.dabke_drum "ax",@progbits
+dabke.c section .text.dabke_own "ax",@progbits
+dabke.c section .text.dabke_track_rec "ax",@progbits
+dabke.c section .text.dabke_take_undo "ax",@progbits
+dabke.c section .text.dabke_clear_all "ax",@progbits
+dabke.c section .text.dabke_loop_set "ax",@progbits
+dabke.c section .text.dabke_step "ax",@progbits
+dabke.c section .text.dabke_note_add "ax",@progbits
+dabke.c section .text.dabke_sound_drum "ax",@progbits
+dabke.c section .text.dabke_note_del "ax",@progbits
+dabke.c section .text.dabke_track_len "ax",@progbits
+dabke.c section .text.dabke_lock "ax",@progbits
+dabke.c section .text.dabke_lock_clear "ax",@progbits
+dabke.c section .text.dabke_mute "ax",@progbits
+dabke.c section .text.dabke_freeze "ax",@progbits
+dabke.c section .text.dabke_freeze_kept "ax",@progbits
+dabke.c section .text.dabke_freeze_drop "ax",@progbits
+dabke.c section .text.dabke_loop_off "ax",@progbits
+dabke.c section .text.dabke_track_clear "ax",@progbits
+dabke.c section .text.dabke_fx_off "ax",@progbits
+dabke.c section .text.dabke_chorus "ax",@progbits
+dabke.c section .text.dabke_master_eq "ax",@progbits
+dabke.c section .text.dabke_reverb "ax",@progbits
+dabke.c section .text.dabke_master "ax",@progbits
+dabke.c section .text.dabke_track_hit "ax",@progbits
+dabke.c section .text.dabke_track_hit_audio "ax",@progbits
+dabke.c section .text.dabke_track_sound "ax",@progbits
+dabke.c section .text.dabke_family_size "ax",@progbits
+dabke.c section .text.dabke_sound_drums "ax",@progbits
+dabke.c section .text.dabke_shed_split "ax",@progbits
+dabke.c section .text.dabke_steps_set "ax",@progbits
+dabke.c section .text.dabke_hold "ax",@progbits
+dabke.c section .text.dabke_hold_off "ax",@progbits
+dabke.c section .text.dabke_hold_move "ax",@progbits
+dabke.c section .text.dabke_held "ax",@progbits
+dabke.c section .text.dabke_panic "ax",@progbits
+dabke.c section .text.dabke_idle "ax",@progbits
+dabke.c section .text.dabke_status "ax",@progbits
+dabke.c section .text.dabke_scope "ax",@progbits
+dabke.c section .text.dabke_rhythm_count "ax",@progbits
+dabke.c section .text.dabke_rhythm_name "ax",@progbits
+dabke.c section .text.dabke_rhythm_group "ax",@progbits
+dabke.c section .text.dabke_rhythm_bpm "ax",@progbits
+dabke.c section .text.dabke_rhythm_grid "ax",@progbits
+dabke.c section .text.dabke_init "ax",@progbits
+dabke.c section .c1_text "ax",@progbits
+dabke.c section .rodata "a",@progbits
+dabke.c section .rodata.str1.1 "aMS",@progbits,1
+dabke.c section .pool "aw",@progbits
+dabke.c section .bss "aw",@nobits
+dabke.c section .dab41_bss "aw",@progbits
+dabke.c section .rodata.cst4 "aM",@progbits,4
+dabke.c section .rodata.cst8 "aM",@progbits,8
+dabke.c section .data "aw",@progbits
+dabke.c section .rodata.cst16 "aM",@progbits,16
+dabke.c static @MAQAMAT
+dabke.c static private unnamed_addr constant [1 x i8] zeroinitializer, align 1
+dabke.c static @MAQAM
+dabke.c static @took
+dabke.c static @dLate
+dabke.c static @twoCores
+dabke.c static @c2Quit
+dabke.c static @drumLive
+dabke.c static @djF
+dabke.c static @djRun
+dabke.c static @dlNew
+dabke.c static @DJ
+dabke.c static @fClapS
+dabke.c static @fClap
+dabke.c static @overloads
+dabke.c static @overloads_seen
+dabke.c static @AN
+dabke.c static @q_r
+dabke.c static @q_w
+dabke.c static @q
+dabke.c static @dirty
+dabke.c static @shed_wait
+dabke.c static @load_pct
+dabke.c static @calm
+dabke.c static @voice_cap
+dabke.c static @lite
+dabke.c static @fadeDir
+dabke.c static @fadeG
+dabke.c static @st
+dabke.c static @cpuR
+dabke.c static @c2BusyT
+dabke.c static @c1WaitT
+dabke.c static @c2Q12
+dabke.c static @c1WQ12
+dabke.c static @par
+dabke.c static @c2Jobs
+dabke.c static @c2Here
+dabke.c static @c2Trips
+dabke.c static @c2DrumJobs
+dabke.c static @sh_an
+dabke.c static @sh_mvp
+dabke.c static @sh_mvs
+dabke.c static @sh_mvd
+dabke.c static @pressLean
+dabke.c static @pbendS
+dabke.c static @pressTr
+dabke.c static @sh_rhy
+dabke.c static @sh_nrhy
+dabke.c static @sh_own
+dabke.c static @sh_ev
+dabke.c static @sh_takes
+dabke.c static @sh_n
+dabke.c static @sh_len
+dabke.c static @sh_bars
+dabke.c static @sh_ntakes
+dabke.c static @sh_flen
+dabke.c static @GDR
+dabke.c static @GN
+dabke.c static @shedK
+dabke.c static @sh_pat
+dabke.c static @sh_dn
+dabke.c static @sh_edit
+dabke.c static @sh_two
+dabke.c static @heldK
+dabke.c static @scopeW
+dabke.c static @scopeRing
+dabke.c static @scopeOut
+dabke.c static @RHYTHMS
+dabke.c static @SINE
+dabke.c static @ntune
+dabke.c static @keyDn
+dabke.c static @eatK
+dabke.c static @nOrd
+dabke.c static @droneIdle
+dabke.c static @vo
+dabke.c static @cn
+dabke.c static @seedA
+dabke.c static @lowerHeld
+dabke.c static @recOpen
+dabke.c static @nLower
+dabke.c static @nAcc
+dabke.c static @bassNote
+dabke.c static @holding
+dabke.c static @chordRoot
+dabke.c static @accId
+dabke.c static @droneNote
+dabke.c static @drnV
+dabke.c static @leadO
+dabke.c static @othO
+dabke.c static @AR
+dabke.c static @running
+dabke.c static @droneG
+dabke.c static @fill
+dabke.c static @inFill
+dabke.c static @recTrk
+dabke.c static @recWait
+dabke.c static @recOver
+dabke.c static @dedit
+dabke.c static @kt
+dabke.c static @partLive
+dabke.c static @lk
+dabke.c static @lkAt
+dabke.c static @lkU
+dabke.c static @lkN
+dabke.c static @lkHeld
+dabke.c static @sndLk
+dabke.c static @dn
+dabke.c static @sndS
+dabke.c static @volS
+dabke.c static @glN
+dabke.c static @tl2
+dabke.c static @muteM
+dabke.c static @busWas
+dabke.c static @nSnap
+dabke.c static @drumTake
+dabke.c static @snapArm
+dabke.c static @frz
+dabke.c static @loopOff
+dabke.c static @dJoin
+dabke.c static @fxOff
+dabke.c static @eqOn
+dabke.c static @eqSet
+dabke.c static @mgS
+dabke.c static @mgT
+dabke.c static @eqT
+dabke.c static @eqDb
+dabke.c static @rsndS
+dabke.c static @tfam
+dabke.c static @tidx
+dabke.c static @pitchS
+dabke.c static @choS
+dabke.c static @choT
+dabke.c static @INS
+dabke.c static @panSt
+dabke.c static @panSs
+dabke.c static @panS
+dabke.c static @mvDep
+dabke.c static @mvPan
+dabke.c static @chopG
+dabke.c static @panMt
+dabke.c static @panMm
+dabke.c static @mvSpd
+dabke.c static @chopBar
+dabke.c static @chopT
+dabke.c static @chopAcc
+dabke.c static @balB0
+dabke.c static @balP0
+dabke.c static @balE0
+dabke.c static @mvOn
+dabke.c static @pgGl
+dabke.c static @choTailB
+dabke.c static @choTailP
+dabke.c static @choStaleB
+dabke.c static @choStaleP
+dabke.c static @rvT
+dabke.c static @RV
+dabke.c static @clapV
+dabke.c static @dlv
+dabke.c static @dtune
+dabke.c static @ddec
+dabke.c static @active
+dabke.c static @nact
+dabke.c static @fTek
+dabke.c static @fKa
+dabke.c static @fSn
+dabke.c static @fRiq
+dabke.c static @paF
+dabke.c static @paHk
+dabke.c static @paLk
+dabke.c static @glen
+dabke.c static @leadIdle
+dabke.c static @tpar
+dabke.c static @tplain
+dabke.c static @vibPh
+dabke.c static @vibPhT
+dabke.c static @vibPT
+dabke.c static @vibST
+dabke.c static @pbendST
+dabke.c static @bendST
+dabke.c static @parN
+dabke.c static private unnamed_addr constant [6 x i8] c"Plain\00", align 1
+dabke.c static private unnamed_addr constant [14 x i8] c"C D E F G A B\00", align 1
+dabke.c static private unnamed_addr constant [5 x i8] c"Rast\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"C D Eh F G A Bh\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"Bayati\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"D Eh F G A Bb C\00", align 1
+dabke.c static private unnamed_addr constant [5 x i8] c"Saba\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"D Eh F Gb A Bb C\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Sikah\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"Eh F G A Bh C D\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Huzam\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"Eh F G Ab B C D\00", align 1
+dabke.c static private unnamed_addr constant [5 x i8] c"Iraq\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"Bh C D Eh F G A\00", align 1
+dabke.c static private unnamed_addr constant [13 x i8] c"Bayati Shuri\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"D Eh F G Ab B C\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Hijaz\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"D Eb F# G A Bb C\00", align 1
+dabke.c static private unnamed_addr constant [10 x i8] c"Hijaz Kar\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"C Db E F G Ab B\00", align 1
+dabke.c static private unnamed_addr constant [5 x i8] c"Kurd\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"D Eb F G A Bb C\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"Nahawand\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"C D Eb F G Ab B\00", align 1
+dabke.c static private unnamed_addr constant [5 x i8] c"Ajam\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"Bb C D Eb F G A\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"Nakriz\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"C D Eb F# G A Bb\00", align 1
+dabke.c static private unnamed_addr constant [12 x i8] c"Saba Zamzam\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"D Eb F Gb A Bb C\00", align 1
+dabke.c static @mqMade
+dabke.c static @mq_make.KEY
+dabke.c static @guard_cap
+dabke.c static @guard_parts
+dabke.c static @midDb
+dabke.c static @AN_U
+dabke.c static @leadTr
+dabke.c static @syncOn
+dabke.c static @accOn
+dabke.c static @backStyle
+dabke.c static @bassStyle
+dabke.c static @fillType
+dabke.c static @ownLen
+dabke.c static @ownDiv
+dabke.c static @ownG
+dabke.c static @takeHand
+dabke.c static @tpat
+dabke.c static @take.LO
+dabke.c static @take.HI
+dabke.c static @MD_DEF
+dabke.c static @gl
+dabke.c static @sp
+dabke.c static @pgFrom
+dabke.c static @pgTo
+dabke.c static @pgT
+dabke.c static @pgDur
+dabke.c static @beatFix
+dabke.c static @gdiv
+dabke.c static @cnt
+dabke.c static @nextt
+dabke.c static @accNotes
+dabke.c static @scale_deg.MAJ
+dabke.c static @lastPitch
+dabke.c static @KT
+dabke.c static @TT
+dabke.c static @vo_age
+dabke.c static @seed
+dabke.c static @K
+dabke.c static @ksbuf
+dabke.c static @ornOff
+dabke.c static @seedOrn
+dabke.c static @recFrom
+dabke.c static @barAt
+dabke.c static @recAnchor
+dabke.c static @recBars
+dabke.c static @recQ
+dabke.c static @recBarT
+dabke.c static @recMax
+dabke.c static @snaps
+dabke.c static @grid
+dabke.c static @derive.DM
+dabke.c static @DR_LOW
+dabke.c static @fBrL
+dabke.c static @fBrR
+dabke.c static @fBass
+dabke.c static @fBassT
+dabke.c static @drum_shape.VT
+dabke.c static @drum_shape.VD
+dabke.c static @drum_shape.KC
+dabke.c static @drum_shape.CF
+dabke.c static @drum_shape.CQ
+dabke.c static @DR_PART
+dabke.c static @dvar
+dabke.c static @dtr
+dabke.c static @DRUM_TIME
+dabke.c static @beatAcc
+dabke.c static @bar
+dabke.c static @arpPos
+dabke.c static @walkPos
+dabke.c static @uaAcc
+dabke.c static @uaClock
+dabke.c static @pressOn
+dabke.c static @vibP
+dabke.c static @bendS
+dabke.c static @pressT
+dabke.c static @pbendGT
+dabke.c static @pressG
+dabke.c static @droneLvl
+dabke.c static @DR_LANE
+dabke.c static @varNow
+dabke.c static @PART_VOL
+dabke.c static @D
+dabke.c static @acc_step.DEG
+dabke.c static @acc_step.WK
+dabke.c static @arp_tick.OLO
+dabke.c static @arp_tick.OHI
+dabke.c static @ARP_PAT
+dabke.c static private unnamed_addr constant [9 x i8] c"xxxxxxxx\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"X..X..X.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"Xx.xX.x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"Xx.XX.x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"X.xxX.xx\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c".x.x.x.x\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"xx.xx.x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"XxxXxxXx\00", align 1
+dabke.c static @anR
+dabke.c static @anL
+dabke.c static @TA
+dabke.c static @AN_DD
+dabke.c static @AN_PAN
+dabke.c static @c2Msh
+dabke.c static @c2Mshn
+dabke.c static @c2Dsh
+dabke.c static @c2Dshn
+dabke.c static @c2VibS
+dabke.c static @c2Bad
+dabke.c static @c2Took
+dabke.c static @bus2
+dabke.c static @bus
+dabke.c static @c2Guard
+dabke.c static @vtmp
+dabke.c static @orn_block.MOR
+dabke.c static @orn_block.TRN
+dabke.c static @orn_block.TWO
+dabke.c static @seed2
+dabke.c static @dl
+dabke.c static @hp1
+dabke.c static @hp2
+dabke.c static @mhp
+dabke.c static @mph
+dabke.c static @drums_blk.MT
+dabke.c static @drums_blk.SG
+dabke.c static @DR
+dabke.c static @drone_block.want
+dabke.c static @ensLive
+dabke.c static @dlpT
+dabke.c static @midF
+dabke.c static @gm
+dabke.c static @choBufP
+dabke.c static @choBufB
+dabke.c static @echoStale
+dabke.c static @echoBuf
+dabke.c static @echoLp
+dabke.c static @revStale
+dabke.c static @slapStale
+dabke.c static @slapBuf
+dabke.c static @paLp
+dabke.c static @paB
+dabke.c static @paL
+dabke.c static @paH
+dabke.c static @ensBuf
+dabke.c static @ensW
+dabke.c static @ensPh
+dabke.c static @ensPh2
+dabke.c static @choPh
+dabke.c static @choW
+dabke.c static @chBuf
+dabke.c static @chW
+dabke.c static @chPh
+dabke.c static @echoD
+dabke.c static @echoW
+dabke.c static @slapW
+dabke.c static @wowPh
+dabke.c static @wowPh2
+dabke.c static @wowL
+dabke.c static @wowW
+dabke.c static @wowR
+dabke.c static @agL
+dabke.c static @agR
+dabke.c static @ahL
+dabke.c static @ahR
+dabke.c static @eqf
+dabke.c static @scopeDiv
+dabke.c static @CHOP_RATE
+dabke.c static @eq_block.EQK
+dabke.c static @eq_block.EQHZ
+dabke.c static @rv_buf
+dabke.c static @ap_buf
+dabke.c static @pd_buf
+dabke.c static @RH
+dabke.c static @RV_BASE
+dabke.c static @AP_LEN
+dabke.c static @ER_ROOM
+dabke.c static @ERG_ROOM
+dabke.c static @ER_TEMPLE
+dabke.c static @ERG_TEMPLE
+dabke.c static @kOrd
+dabke.c static @AN_DLY
+dabke.c static private unnamed_addr constant [12 x i8] c"Dabke Syria\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"Levant\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"x..x.x..\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"..x...x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c".o..o..o\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"x...x...\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"....X...\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"xoxoxoxo\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"r..r.f..\00", align 1
+dabke.c static private unnamed_addr constant [14 x i8] c"Dabke Lebanon\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"x.....x.x.......\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"....x.......x...\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"..x.x.....x.x.x.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"r.....r.r...f...\00", align 1
+dabke.c static private unnamed_addr constant [12 x i8] c"Dabke 3-3-2\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"x..x..x.x..x..x.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"....x.x.....x.x.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c".o.......o......\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"x.x.x.x.x.x.x.x.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"r..r..f.r..r..o.\00", align 1
+dabke.c static private unnamed_addr constant [11 x i8] c"Tabl Zurna\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"x..x..x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c".xx.xx.x\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"r..r..f.\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"Maqsum\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Egypt\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"x.......x.......\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"..x...x.....x...\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"....o.....o...o.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"x.o.x.o.x.o.x.o.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"r.......r.....f.\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"Baladi\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"x.x.....x.......\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"......x.....x...\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"r.r.....r.....f.\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Saidi\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"..x.........x...\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"..x.x.....x.x...\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"r.....r.r.....f.\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Wahda\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"x...............\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"...o......o...o.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"x...x...x...x...\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"r.......f.......\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"Malfuf\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"x.......\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"...x..x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"x.x.x.x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"r..f..f.\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Ayoub\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"x..x....\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"....x...\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"..o...o.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"r..r....\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"Fallahi\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c".x.x..x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"..o..o.o\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"r...f...\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"Karachi\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"......x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"..o....o\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"......r.\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Zaffa\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"..x.x.x...x.x...\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"...o............\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"Shaabi\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"...o.o....o.o..o\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"Mahragan\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"....x.......x.x.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"oxoxoxoxoxoxoxox\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"r..r..r.r..r..f.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"..x...x...x...x.\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"Khaliji\00", align 1
+dabke.c static private unnamed_addr constant [5 x i8] c"Gulf\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c".......o\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"......Xx\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Chobi\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"....x.x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c".o...o.o\00", align 1
+dabke.c static private unnamed_addr constant [11 x i8] c"Chaabi 6/8\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"Maghreb\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"x..x..\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"..x.xx\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c".o....\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"xoxxox\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"...x..\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"r..f..\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"..x.x.\00", align 1
+dabke.c static private unnamed_addr constant [11 x i8] c"Samai 10/8\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"Classic\00", align 1
+dabke.c static private unnamed_addr constant [11 x i8] c"x....xx...\00", align 1
+dabke.c static private unnamed_addr constant [11 x i8] c"...x...x..\00", align 1
+dabke.c static private unnamed_addr constant [11 x i8] c".o..o...o.\00", align 1
+dabke.c static private unnamed_addr constant [11 x i8] c"x.x.x.x.x.\00", align 1
+dabke.c static private unnamed_addr constant [11 x i8] c"r....ff...\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"Laz 7/8\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"x...x..\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"..x..x.\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c".o....o\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"x.x.x.x\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"r...f..\00", align 1
+dabke.c static private unnamed_addr constant [12 x i8] c"Masmudi 8/4\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"......x.....x.x.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"...o.......o....\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"r.r.....f.......\00", align 1

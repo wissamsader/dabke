@@ -1626,6 +1626,7 @@ static void voice_init(voice_t *v, int slot, int m, int tr, int note, int vel, i
     }
     if (v->fam == SF_LEAD && (m == R_KEY || m == R_LOOP) && !ornOff) orn_start(v);
 }
+static DAB43E_CODE void glide43(int slot, int lead, float last);
 static int start(int m, int tr, int note, int vel)   /* a note of that role on that track, with the track's sound (a
                                                       * drum sound on it: none) */
 {
@@ -1646,12 +1647,6 @@ static int start(int m, int tr, int note, int vel)   /* a note of that role on t
     }
     st.starts[tr]++;
     voice_init(&vo[slot], slot, m, tr, note, vel, 0);
-    if (lead) {
-        float from = lastPitch;
-        if (KT[tr].glideK < 1.0f) vo[slot].gl = from - vo[slot].base;
-        if (vo[slot].gl > 24.0f || vo[slot].gl < -24.0f) vo[slot].gl = 0.0f;
-        lastPitch = vo[slot].base;
-    }
     if (dbl) {                      /* the octave layer: a second note with it */
         int s2;
         oct = dbl == 1 ? -12 : 12;
@@ -1660,11 +1655,14 @@ static int start(int m, int tr, int note, int vel)   /* a note of that role on t
         vo[slot].used = 1;
         if (s2 >= 0 && s2 != slot) {
             voice_init(&vo[s2], s2, m, tr, note, vel, oct);
-            vo[s2].gl = vo[slot].gl; vo[s2].vel *= 0.6f;
+            vo[s2].vel *= 0.6f;
             vo[s2].orn = vo[slot].orn; vo[s2].up = vo[slot].up; vo[s2].down = vo[slot].down; vo[s2].oo = vo[slot].oo;
             vo[s2].okk = vo[slot].okk; vo[s2].shake = vo[slot].shake;
         }
     }
+    glide43(slot, lead, lastPitch); /* (0.43) its glide, and its octave's: 0.42's lead glide (up to 0.42 written here,
+                                     * before the octave, which took its glide: from lastPitch, read here as 0.42 read
+                                     * it), or POLY GLIDE's slide */
     an_kept_room(0);                    /* (0.36: his note in, all that sounds past the parts' line: the kept voice lets go
                                          * now, not a block on) */
     return slot;
@@ -2908,7 +2906,8 @@ static void arp_counted(int t, int note)   /* (a note it plays: the screen's cou
     if (st.arp_count < 65535u) st.arp_count++;
     if (st.tarp_count[t] < 65535u) st.tarp_count[t]++;
 }
-static void arp_sound(int t, int note, int vel, uint32_t off, int one)   /* one: its track plays one note at a time
+static __attribute__((noinline)) void arp_sound(int t, int note, int vel, uint32_t off, int one)   /* one: its track
+                                         * plays one note at a time
                                          * (LEGATO, MONO): this note ends the last, and on LEGATO the note sounding moves
                                          * to it, no new attack (0.22, as its loop and its keys play, and as RAGA MEOW's
                                          * arpeggio; up to 0.21 the arpeggio played every sound POLY) */
@@ -2954,6 +2953,8 @@ static void arp_sound(int t, int note, int vel, uint32_t off, int one)   /* one:
     a->snd[a->nSnd].note = (uint8_t)note; a->snd[a->nSnd].off = off; a->nSnd++;
     arp_counted(t, note);
 }
+static DAB44E_CODE void arp_sound44(int t, int note, int vel, uint32_t off, int one);
+static DAB45E_CODE void arp_sound45(int t, int note, int vel, uint32_t off, int one);
 static void arp_tick(int t, uint32_t k, uint32_t tt, int r)   /* track t's tick k, due at tt */
 {
     static const int8_t OLO[ARPO_N] = {0, 0, 0, 0, -1, -2, -1}, OHI[ARPO_N] = {0, 1, 2, 3, 0, 0, 1};
@@ -2978,7 +2979,7 @@ static void arp_tick(int t, uint32_t k, uint32_t tt, int r)   /* track t's tick 
     ornOff = SR * 60.0f / (par[P_TEMPO] < 20.0f ? 20.0f : par[P_TEMPO]) / (float)r < KT[t].ornD * 4.0f;
     if (mode == ARP_CHORD) {            /* all the set together, an octave a time (whatever PLAY says: a chord) */
         int oc = lo + (int)(pos % (uint32_t)noct);
-        for (i = 0; i < n; i++) arp_sound(t, a->notes[i] + 12 * oc, vel, off, 0);
+        for (i = 0; i < n; i++) arp_sound45(t, a->notes[i] + 12 * oc, vel, off, 0);   /* (0.45) */
         ornOff = 0;
         return;
     }
@@ -2999,8 +3000,8 @@ static void arp_tick(int t, uint32_t k, uint32_t tt, int r)   /* track t's tick 
     }
     default: i = (int)(pos % (uint32_t)L); break;   /* UP; AS PLAYED (its own list, below) */
     }
-    arp_sound(t, (mode == ARP_PLAYED ? a->ord[i % n] : a->notes[i % n]) + 12 * (lo + i / n), vel, off,
-              (int)tpar[t][S_PLAY] != 2);
+    arp_sound44(t, (mode == ARP_PLAYED ? a->ord[i % n] : a->notes[i % n]) + 12 * (lo + i / n), vel, off,
+                (int)tpar[t][S_PLAY] != 2);   /* (0.44: MAQAM's note there, any other order's as 0.43's) */
     ornOff = 0;
 }
 static void arp_step(int t, uint32_t clock, int n)   /* track t's, each block of n: notes ending, the ticks due */
@@ -3046,7 +3047,8 @@ static void arp_set(int t, int what, float v)   /* (dabke_arp) one of track t's 
         if (a->latch && v == 0.0f) { a->latch = 0; arp_latch_off(t); }
         a->latch = v != 0.0f;
         break;
-    case DAB_ARPX_MODE: a->mode = (uint8_t)(iv < 0 ? 0 : iv >= ARP_NORDER ? ARP_NORDER - 1 : iv); break;
+    case DAB_ARPX_MODE: a->mode = (uint8_t)(iv < 0 ? 0 : iv >= ARP_NORDER44 ? ARP_NORDER44 - 1 : iv); break;   /* (0.44:
+                                         * MAQAM too) */
     case DAB_ARPX_RATE: a->rate = (uint8_t)(iv < 1 ? 1 : iv > 8 ? 8 : iv); break;
     case DAB_ARPX_OCT: a->oct = (uint8_t)(iv < 0 ? 0 : iv >= ARPO_N ? ARPO_N - 1 : iv); break;
     case DAB_ARPX_GATE: a->gate = clampf(v, 0.0f, 1.0f); break;
@@ -3470,49 +3472,11 @@ static void trk_grid(void)              /* a first take's steps: the rhythm's, o
     m = 2047 / recBarT;
     recMax = (uint8_t)(m < 1 ? 1 : m > DAB_LOOP_BARS ? DAB_LOOP_BARS : m);
 }
-static void trk_stop(void)              /* the recording stops at once; what was played stays (a first take: as many
-                                         * bars as were begun, playing from the next bar) */
+static DAB42_CODE void trk_stop42(void);
+static __attribute__((noinline)) void trk_stop(void)   /* the recording stops at once (0.42: trk_stop42, its
+                                         * 0.41 body with 0.42's first take; this one keeps 0.41's address) */
 {
-    int t = recTrk, i;
-    ktrack_t *k;
-    if (t < 0) return;
-    recTrk = -1; recWait = 0; snapArm = -1;
-    if (SF_DRUM(tfam[t])) { trk_tell(0); return; }
-    k = &kt[t];
-    for (i = 0; i < 128; i++) if (recOpen[i]) {   /* the keys still held end here */
-        uint32_t *e = &k->ev[recOpen[i] - 1];
-        int32_t rel = (int32_t)(beatFix - (recOver ? k->base : recAnchor)) * DAB_TPB / (int32_t)BEAT;
-        int32_t ln = rel - (int32_t)DAB_EV_POS(*e);
-        if (recOver && k->len) ln = ((ln % (int32_t)k->len) + (int32_t)k->len) % (int32_t)k->len;
-        if (ln < recQ) ln = recQ;
-        *e = DAB_EV(DAB_EV_POS(*e), ln > 2047 ? 2047 : ln, DAB_EV_NOTE(*e));
-        recOpen[i] = 0;
-    }
-    if (!recOver) {                     /* the first take: the bars begun, whole */
-        k->bars = (uint8_t)(recBars < 1 ? 1 : recBars);
-        k->len = (uint16_t)(k->bars * recBarT);
-        for (i = 0; i < k->n; i++) {
-            uint32_t e = k->ev[i], pos = DAB_EV_POS(e) % k->len, ln = DAB_EV_LEN(e);
-            if (pos + ln > k->len) ln = k->len - pos;
-            k->ev[i] = DAB_EV(pos, ln, DAB_EV_NOTE(e));
-        }
-        if (!k->n) k->len = 0, k->bars = 0;
-        k->wait = k->len > 0;
-        k->flen = k->len;
-        st.tstep[t] = 0;                /* (it plays from the next bar: its first step until then) */
-        if (k->len) auto_hush(t);
-    }
-    if (k->n > recFrom) {               /* something played: a take */
-        if (k->takes >= DAB_TAKES) {    /* (too many: the oldest two become one) */
-            for (i = 1; i < DAB_TAKES - 1; i++) k->take[i] = k->take[i + 1];
-            takeHand[t] = (uint16_t)((takeHand[t] & 1u) | (takeHand[t] >> 1 & 0x7FFEu));
-            k->takes = DAB_TAKES - 1;
-        }
-        takeHand[t] &= (uint16_t)~(1u << k->takes);
-        k->take[k->takes++] = (uint8_t)recFrom;
-    }
-    recOver = 0;
-    trk_tell(1);
+    trk_stop42();
 }
 static void trk_rec(int t)              /* REC, a REC ARM: track t records; again (or -1): it stops at once */
 {
@@ -3544,33 +3508,12 @@ static void trk_first_key(void)         /* waiting to record, the first key: the
     }
     trk_tell(0);
 }
-static void trk_key(int t, int note, int vel)   /* a key of track t while it records: a note opened (vel) or closed */
+static DAB42_CODE void trk_key42(int t, int note, int vel);
+static __attribute__((noinline)) void trk_key(int t, int note, int vel)   /* a key of track t while it records
+                                         * (0.42: trk_key42, its 0.41 body with 0.42's first take and layers;
+                                         * this one keeps 0.41's address) */
 {
-    int at;
-    ktrack_t *k;
-    int32_t rel;
-    if (recTrk != t || recWait || t < 0 || t >= DAB_NTRK || SF_DRUM(tfam[t])) return;
-    k = &kt[t];
-    rel = (int32_t)(beatFix - (recOver ? k->base : recAnchor)) * DAB_TPB / (int32_t)BEAT;
-    if (rel < 0) rel = 0;
-    at = (int)((rel + recQ / 2) / recQ) * recQ;
-    if (recOver) at %= k->len;
-    if (vel) {
-        if (recOpen[note]) recOpen[note] = 0;
-        if (k->n >= DAB_LOOP_N || loop_total() >= LOOP_POOL || at > 2047 || (!recOver && at >= recMax * recBarT)) {
-            if (k->n >= DAB_LOOP_N || loop_total() >= LOOP_POOL) st.full++;
-            return;
-        }
-        k->ev[k->n] = DAB_EV(at, 0, note);
-        recOpen[note] = (int16_t)(++k->n);
-        trk_tell(0);
-    } else if (recOpen[note]) {
-        uint32_t *e = &k->ev[recOpen[note] - 1];
-        int ln = recOver ? (at - (int)DAB_EV_POS(*e) + k->len) % k->len : at - (int)DAB_EV_POS(*e);
-        if (ln < recQ) ln = recQ;
-        *e = DAB_EV(DAB_EV_POS(*e), ln > 2047 ? 2047 : ln, note);
-        recOpen[note] = 0;
-    }
+    trk_key42(t, note, vel);
 }
 static void dsteps_tell(void);
 static void trk_undo(int t)             /* the last take gone (recording now: that one first); the last: empty. A drum
@@ -6071,6 +6014,11 @@ static float an_meas(void)              /* (0.29) the load as measured, %: the p
     return (float)load_pct;
 #endif
 }
+static DAB42_CODE void take42(const msg_t *m);
+static DAB42_CODE void block42(int32_t *lr, int n, float gain);
+static DAB43E_CODE void block43(int32_t *lr, int n, float gain);
+static DAB45E_CODE void take45(const msg_t *m);
+static DAB45E_CODE void block45(int32_t *lr, int n, float gain);
 void dabke_render(int32_t *lr, uint32_t n, float gain)
 {
     uint32_t off, t0;
@@ -6095,7 +6043,8 @@ void dabke_render(int32_t *lr, uint32_t n, float gain)
                                          * then lets it go as any of the cloud's */
     AN.crit = (uint8_t)(AN.ovr >= 2u || an_meas() >= AN_KEEP_CRIT);
     guard(n);                           /* (before the keys come in, and again before each block) */
-    while (q_r != q_w) { take41(&q[q_r]); q_r = (q_r + 1u) % QN; took++; }
+    while (q_r != q_w) { take45(&q[q_r]); q_r = (q_r + 1u) % QN; took++; }   /* (0.42: take42, 0.41's take41 for all
+                                         * but 0.42's messages; 0.45: take45, take42 and what it left) */
     if (dirty) { dirty = 0; derive(); }
     t0 = plat_ticks24();                /* (the notes' and effects' time, not the messages') */
     shed_wait = shed_wait > n ? shed_wait - n : 0u;
@@ -6158,7 +6107,9 @@ void dabke_render(int32_t *lr, uint32_t n, float gain)
     for (off = 0; off < n; off += BS) {
         int m = (int)(n - off < BS ? n - off : BS);
         if (off) guard(n);
-        block(lr + 2u * off, m, gain);
+        block45(lr + 2u * off, m, gain);   /* (0.42: block42, 0.41's block with the loops' beats and speeds; 0.43:
+                                         * block43, block42 with POLY GLIDE's slides; 0.45: block45, the arpeggios' notes
+                                         * over a start or a stop, then block43) */
     }
     {                                   /* the time it took: what a unit costs on this FM-1 now */
         uint32_t ticks = plat_ticks24() - t0;
@@ -6668,3 +6619,936 @@ void dabke_init(void)
     trk_tell(1);
     derive();
 }
+
+/* ===================================================================================================================
+ * (0.42) THE LOOPS ON THE BEAT, LAYERS ON TOP, HALF AND DOUBLE (the owner's 12-06). All of it placed after all of 0.41's
+ * (dabke.h DAB42_CODE): dabke_render calls take42 and block42 instead of take41 and block, which call those as ever;
+ * trk_stop and trk_key keep 0.41's addresses, each calling its body here (trk_stop42, trk_key42: 0.41's, with 0.42's).
+ *
+ * A FIRST TAKE (a track with a note sound and no loop) is whole beats of the rhythm (its clock's: BEAT, what TEMPO
+ * counts): from B0, the beat nearest the press that starts it (recAnchor), to B1, the beat nearest the press that ends it
+ * (one beat at least, its longest at most: as many whole beats as 0.41's whole bars came to). Each note where it was
+ * played against the drums (recQ, as 0.41); one played before B0 is the loop's end's (its place kept as EV42_PICK and
+ * up until B1 is known); the notes sounding as it starts go in from B0. The end pressed before B1: closed at once, the
+ * loop playing from B1 (its first tick there), and what is played until B1 still goes in, the keys held going on (its
+ * tail: c42Tail, c42At); pressed after: it plays at once from where B1 puts it, what was played after B1 (its second
+ * round, heard as he played it) not kept (c42Beat: its notes at the last beat). The rhythm stopped: the first key starts
+ * the rhythm and the take, B0 the rhythm's start (0.41's trk_first_key). Its notes are turned as they go in, so that its
+ * first tick is the bar line before B0 (c42Rot: B0 that many ticks after it, round the loop): 0.41's restarts put a
+ * loop's first tick on a bar line (SEQ again, PLAY, a load), and so it comes back where it was played against the bar.
+ *
+ * A LAYER (dabke_layer: EDIT + SEQ) records on top of a loop as 0.41's REC on a loop did (recOver: the loop plays on,
+ * each note where it was played), a loop stopped playing at once where it would be; the notes sounding go in from the
+ * press. Ended (dabke_track_rec): kept at once, a take of the loop's. dabke_layer_off: the last take gone, the loop
+ * playing on, never its first.
+ *
+ * SPEED (dabke_loop_speed): a loop at HALF or DOUBLE plays its own ticks half or twice as fast, the drums as they are,
+ * always where (the time since its start on the grid, anc42) x (its speed) puts it, round its length; a change from the
+ * next beat (there: its notes sounding let go, on from its place). 0.41's trk_run plays it, its base and next set each
+ * block so that the ticks it reckons at NORMAL are those due (sched42). Kept with the jam in its first note's spare
+ * bits (29, 30: SPD42_BITS, which every 0.41 load clears: a jam of 0.42's loads into 0.41 as at NORMAL) */
+#define DAB42_INL __attribute__((always_inline))
+#define M_LAYER42 200                   /* (0.42 messages, after all of 0.41's) a layer on track a's loop */
+#define M_UNLAYER42 201                 /* its last layer gone */
+#define M_SPEED42 202                   /* its speed, b (0 NORMAL, 1 HALF, 2 DOUBLE) */
+#define EV42_PICK 2036u                 /* a first take's note played before B0: its place 2048 less the ticks before (a
+                                         * first take's own places: under 2016) */
+#define SPD42_BITS 0x60000000u          /* a loop's speed in its first note's word (DAB_EV: 29 bits) */
+static DAB42_BSS uint32_t anc42[DAB_NTRK];   /* each loop's start on the grid (its place 0 then), for its speed */
+static DAB42_BSS uint8_t spd42[DAB_NTRK];    /* each loop's speed (bits 0-1: 0 NORMAL, 1 HALF, 2 DOUBLE); asked for (bits
+                                              * 2-3, bit 4: from the next beat) */
+static DAB42_BSS uint32_t c42At;        /* a first take's B1, its end pressed before it: its tail's end */
+static DAB42_BSS uint32_t c42Last;      /* the clock as the last block left it (the rhythm's stop zeroes it) */
+static DAB42_BSS uint16_t c42Max;       /* a first take's longest, ticks (whole beats) */
+static DAB42_BSS uint16_t c42Beat;      /* its notes as the last beat began */
+static DAB42_BSS uint8_t c42On;         /* 1 + the track whose first take this is (0.42's: on the beat), recording or in
+                                         * its tail */
+static DAB42_BSS uint8_t c42Tail;       /* its end pressed before B1: closed, what is played until B1 going in */
+static DAB42_BSS uint16_t c42Rot;       /* its B0 against the bar: the ticks from the bar line before it, round its loop.
+                                         * Its notes are turned by that much as they go in (final42), so its first tick
+                                         * is a bar line, where 0.41's restarts put a loop's first tick (trk_join at a
+                                         * bar, trk_runs at the rhythm's start, trk_align after a load): it comes back
+                                         * where it was played against the bar */
+static DAB42_BSS uint8_t busy42;        /* the tracks block42 has work for, a bit each: a speed other than NORMAL or one
+                                         * asked for, a loop waiting for the bar (its start on the grid when it joins);
+                                         * none, and no first take on the beat (c42On): 0.41's block alone */
+
+/* (helpers 0.41 has written into its code: written into 0.42's too, dabke.h DAB41_INL's reason) */
+static DAB42_INL int32_t fdiv42(int32_t a, int32_t b) { return a >= 0 ? a / b : -((b - 1 - a) / b); }   /* (rounded down) */
+static DAB42_INL int loop_total42(void) { int t, c = 0; for (t = 0; t < DAB_NTRK; t++) c += kt[t].n; return c; }
+static DAB42_INL int arp_keys42(int m)
+{
+    return m >= 0 && m < DAB_NTRK && m != PART_DRONE && !SF_DRUM(tfam[m]) && AR[m].on;
+}
+static DAB42_INL int bars_of42(int ticks)
+{
+    int bt = glen[0] * (DAB_TPB / (gdiv[0] ? gdiv[0] : 4)), b;
+    if (bt < 1) bt = 1;
+    b = (ticks + bt - 1) / bt;
+    return b < 1 ? 1 : b > DAB_LOOP_BARS ? DAB_LOOP_BARS : b;
+}
+static DAB42_INL void release42(int m, int tr, int note)
+{
+    int i;
+    for (i = 0; i < NV; i++) if (vo[i].used && vo[i].m == m && vo[i].tr == tr && vo[i].n == note && vo[i].gate) vo[i].gate = 0;
+}
+static DAB42_INL void auto_hush42(int t)
+{
+    if (t == PART_LEFT) { int i; for (i = 0; i < nAcc; i++) release42(R_BACK, PART_LEFT, accNotes[i]); nAcc = 0; }
+    else if (t == PART_BASS && bassNote >= 0) { release42(R_BASS, PART_BASS, bassNote); bassNote = -1; }
+}
+static DAB42_INL void post42(int t, int a, int b)
+{
+    uint32_t w = q_w, nx = (w + 1u) % QN;
+    if (nx == q_r) return;
+    q[w].t = (uint8_t)t; q[w].a = (int16_t)a; q[w].b = (int16_t)b; q[w].f = 0.0f; q[w].g = 0.0f; q[w].h = 0.0f;
+    q_w = nx;
+}
+static DAB42_CODE void notes_off42(int t, int from)   /* track t's notes from from on that sound: let go (0.41's trk_off,
+                                                       * from 0: every one) */
+{
+    ktrack_t *k = &kt[t];
+    int i;
+    for (i = from; i < k->n; i++)
+        if (k->snd[i >> 3] >> (i & 7) & 1u) { k->snd[i >> 3] &= (uint8_t)~(1u << (i & 7)); trk_note(t, (int)DAB_EV_NOTE(k->ev[i]), 0); }
+    if (!from && t == PART_DRONE) droneNote = -1;
+}
+
+/* where things are */
+static DAB42_CODE uint32_t place42(int t, uint32_t T, int s)   /* track t's loop at clock T at speed s: (T less its start
+                                         * on the grid) x its speed, round its length; in thirds of the clock's units (a
+                                         * tick: 512 of them) */
+{
+    uint32_t L = kt[t].len, P = L * 1024u, v;   /* (P: a whole number of its rounds at every speed, in clock units) */
+    int32_t d = (int32_t)(T - anc42[t]) % (int32_t)P;
+    if (d < 0) d += (int32_t)P;
+    v = (uint32_t)d * 3u;
+    v = s == 1 ? v / 2u : s == 2 ? v * 2u : v;
+    return v % (L * 512u);
+}
+static DAB42_CODE int rec_at42(int t, int q)   /* where a key now goes in track t's recording, ticks; q: on the nearest
+                                         * step (recQ), else as it is. As 0.41's trk_key and trk_stop reckon it; a 0.42
+                                         * first take's before B0: below 0; a layer on a loop at HALF or DOUBLE: the
+                                         * drums' time since the loop's start, then the loop's own (so it plays back where
+                                         * it was heard) */
+{
+    ktrack_t *k = &kt[t];
+    int s = spd42[t] & 3;
+    int32_t rel;
+    if (!recOver && c42On == t + 1) {
+        rel = fdiv42((int32_t)(beatFix - recAnchor) * DAB_TPB, (int32_t)BEAT);
+        return (int)(q ? fdiv42(rel + recQ / 2, recQ) * recQ : rel);
+    }
+    if (recOver && s && k->len) {
+        uint32_t L = k->len, P = L * 1024u;
+        int32_t d = (int32_t)(beatFix - anc42[t]) % (int32_t)P;
+        if (d < 0) d += (int32_t)P;
+        rel = d * DAB_TPB / (int32_t)BEAT;
+        if (q) rel = (rel + recQ / 2) / recQ * recQ;
+        return (int)(s == 1 ? (uint32_t)rel / 2u % L : (uint32_t)rel * 2u % L);
+    }
+    rel = (int32_t)(beatFix - (recOver ? k->base : recAnchor)) * DAB_TPB / (int32_t)BEAT;
+    if (!q) return (int)rel;
+    if (rel < 0) rel = 0;
+    rel = (rel + recQ / 2) / recQ * recQ;
+    if (recOver) rel %= k->len;
+    return (int)rel;
+}
+static DAB42_CODE int playing42(int t)  /* track t's loop plays now (trk_run's ticks) */
+{
+    return kt[t].len && !kt[t].wait && !(recTrk == t && !recOver) && !(loopOff >> t & 1u);
+}
+static DAB42_CODE void pos42(int t, uint32_t T)   /* track t's loop on from T where its place puts it, at its speed: its
+                                         * first tick from there (one just there plays) */
+{
+    ktrack_t *k = &kt[t];
+    uint32_t p = place42(t, T, spd42[t] & 3), tk = (p + 511u) / 512u;
+    if (spd42[t] & 3) { k->tk = (uint16_t)(tk >= k->len ? 0u : tk); return; }   /* (its base and next: sched42) */
+    k->base = T - p / 3u;
+    if (tk >= k->len) { tk = 0; k->base += (uint32_t)k->len * BEAT / DAB_TPB; }
+    k->tk = (uint16_t)tk;
+    k->next = k->base + tk * BEAT / DAB_TPB;
+}
+static DAB42_CODE void sched42(int t, uint32_t T)   /* a loop at HALF or DOUBLE, before each block: its base and next, so
+                                         * that 0.41's trk_run, reckoning its ticks as at NORMAL, plays by T those its
+                                         * place has reached, from the one it is at (its last round's end first) */
+{
+    ktrack_t *k = &kt[t];
+    uint32_t L = k->len, due = place42(t, T, spd42[t] & 3) / 512u, tk = k->tk, b = T - due * BEAT / DAB_TPB;
+    if (tk <= due + 1u) {
+        if (due + 1u - tk > L / 2u + 1u) b += L * BEAT / DAB_TPB;   /* (this round played: the next one's waits) */
+    } else if (due + 1u + L - tk <= L / 2u + 1u)
+        b = T - (L + due) * BEAT / DAB_TPB;   /* (the end of its last round, then this one's) */
+    k->base = b;
+    k->next = b + tk * BEAT / DAB_TPB;
+}
+
+/* a first take on the beat */
+static DAB42_CODE void held_in42(int t, int at)   /* the notes sounding on track t as its take starts, in from at, each
+                                         * open until its key (or HOLD) lets it go: its keys down (not an arpeggio's:
+                                         * what it plays goes in as it plays), HOLD's (not REC's, frozen, nor an
+                                         * arpeggio's set) */
+{
+    ktrack_t *k = &kt[t];
+    int m, n;
+    for (m = 0; m < NMAN; m++) {
+        if (KTRK(m) != t) continue;
+        for (n = 0; n < 128; n++) {
+            int down = BGET(keyDn[m], n) && (!arp_keys42(m) || (m < DAB_NTRK && BGET(AR[m].plain, n)));
+            int held = BGET(heldK[m], n) && !(frz >> FZTRK(m) & 1u) && !(arp_keys42(m) && BGET(AR[m].held, n));
+            if ((!down && !held) || recOpen[n]) continue;
+            if (k->n >= DAB_LOOP_N || loop_total42() >= LOOP_POOL) { st.full++; return; }
+            k->ev[k->n] = DAB_EV(at < 0 ? 2048 + at : at, 0, n);
+            k->snd[k->n >> 3] &= (uint8_t)~(1u << (k->n & 7));
+            recOpen[n] = (int16_t)(++k->n);
+        }
+    }
+}
+static DAB42_CODE uint32_t beat42(uint32_t now)   /* a first take's B1 for a press at now: the beat nearest it, one beat
+                                         * after B0 at least, its longest at most */
+{
+    uint32_t b = now + BEAT / 2u - (now + BEAT / 2u) % BEAT, lo = recAnchor + BEAT;
+    uint32_t hi = recAnchor + (uint32_t)c42Max / DAB_TPB * BEAT;
+    if ((int32_t)(b - lo) < 0) b = lo;
+    if ((int32_t)(b - hi) > 0) b = hi;
+    return b;
+}
+static DAB42_CODE void rec_start42(int t)   /* a first take began on track t (0.41's trk_rec set it up, from the bar):
+                                         * from B0 now, the notes sounding in from it */
+{
+    int32_t m = (int32_t)recMax * (int32_t)recBarT;   /* (0.41's longest: its whole bars) */
+    c42On = (uint8_t)(t + 1); c42Tail = 0;
+    spd42[t] = 0;                       /* (a new loop: NORMAL) */
+    c42Max = (uint16_t)(m / DAB_TPB * DAB_TPB);
+    if (c42Max > 2016u) c42Max = 2016u;
+    if (c42Max < DAB_TPB) c42Max = DAB_TPB;
+    recMax = 255;                       /* (0.41's trk_bar ends a first take at its bars' longest: never now; block42 at
+                                         * its beat) */
+    c42Beat = kt[t].n;
+    if (!running) return;               /* (the first key starts the rhythm and the take, B0 the rhythm's start) */
+    recAnchor = beatFix + BEAT / 2u - (beatFix + BEAT / 2u) % BEAT;
+    held_in42(t, 0);
+    c42Beat = kt[t].n;
+    trk_tell(0);
+}
+static DAB42_CODE uint32_t held42(uint32_t e, int32_t upto)   /* a first take's note open until now: ending at upto
+                                         * (ticks from B0), as 0.41's trk_stop ends one (recQ at least) */
+{
+    int32_t p = (int32_t)DAB_EV_POS(e), ln;
+    if (p >= (int32_t)EV42_PICK) p -= 2048;
+    ln = upto - p;
+    if (ln < recQ) ln = recQ;
+    return DAB_EV(DAB_EV_POS(e), ln > 2047 ? 2047 : ln, DAB_EV_NOTE(e));
+}
+static DAB42_CODE uint32_t final42(uint32_t e, int len)   /* a first take's note where its loop of len ticks has it:
+                                         * as 0.41's trk_stop puts it (round the loop, cut at its end); one played before
+                                         * B0 at the loop's end, going on round into its start. Then turned by c42Rot, so
+                                         * that B0 is c42Rot ticks after the loop's first tick, a bar line */
+{
+    uint32_t pos = DAB_EV_POS(e), ln = DAB_EV_LEN(e), L = (uint32_t)len;
+    if (pos >= EV42_PICK) { pos = L + pos - 2048u; if (ln > L) ln = L; }
+    else { pos %= L; if (pos + ln > L) ln = L - pos; }
+    return DAB_EV((pos + c42Rot) % L, ln, DAB_EV_NOTE(e));
+}
+static DAB42_CODE void rec_end42(uint32_t b1, int late, int32_t upto, int tail)   /* the first take ends: B0 to b1. late
+                                         * (b1 behind now): what began after b1 not kept, and it plays from now; else from
+                                         * b1. The keys held end at upto (ticks from B0); tail: they go on, and what is
+                                         * played until b1 goes in (tail_key42) */
+{
+    int t = recTrk, i, d = gdiv[0] ? gdiv[0] : 4, g = glen[0] < 1 ? 1 : glen[0];
+    ktrack_t *k = &kt[t];
+    int len = (int)((b1 - recAnchor) / BEAT) * DAB_TPB;
+    if (late && c42Beat < k->n) {       /* (his second round: heard, not kept) */
+        k->n = c42Beat;
+        for (i = 0; i < 128; i++) if (recOpen[i] > (int)k->n) recOpen[i] = 0;
+    }
+    if (!k->n) tail = 0;                /* (nothing played: no loop, as 0.41) */
+    if (!tail)
+        for (i = 0; i < 128; i++) if (recOpen[i]) {   /* the keys still held end here */
+            k->ev[recOpen[i] - 1] = held42(k->ev[recOpen[i] - 1], upto);
+            recOpen[i] = 0;
+        }
+    recTrk = -1; recWait = 0; snapArm = -1;
+    c42On = (uint8_t)(tail ? t + 1 : 0); c42Tail = (uint8_t)tail; c42At = b1;
+    k->len = (uint16_t)len;
+    c42Rot = (uint16_t)(k->n ? (int)(recAnchor / BEAT * (uint32_t)d % (uint32_t)g) * (DAB_TPB / d) % len : 0);   /* (B0
+                                         * against the bar: the leading rhythm's steps from its start to B0, as fire
+                                         * counts them, step s at s / div beats, less its whole bars; round the loop) */
+    for (i = 0; i < k->n; i++)          /* B0 to b1 (0.41's trk_stop: the bars begun); a key still held in the tail:
+                                         * when it ends */
+        if (!(tail && recOpen[DAB_EV_NOTE(k->ev[i])] == i + 1)) k->ev[i] = final42(k->ev[i], len);
+    if (!k->n) k->len = 0;
+    k->bars = (uint8_t)(k->len ? bars_of42(k->len) : 0);
+    k->flen = k->len;
+    st.tstep[t] = 0;
+    if (k->len) auto_hush42(t);
+    if (k->n > recFrom) {               /* something played: a take (0.41's) */
+        if (k->takes >= DAB_TAKES) {
+            for (i = 1; i < DAB_TAKES - 1; i++) k->take[i] = k->take[i + 1];
+            takeHand[t] = (uint16_t)((takeHand[t] & 1u) | (takeHand[t] >> 1 & 0x7FFEu));
+            k->takes = DAB_TAKES - 1;
+        }
+        takeHand[t] &= (uint16_t)~(1u << k->takes);
+        k->take[k->takes++] = (uint8_t)recFrom;
+    }
+    recOver = 0;
+    k->wait = 0; k->tk = c42Rot;         /* (at b1 its place is B0's, c42Rot) */
+    k->base = b1 - (uint32_t)c42Rot * BEAT / DAB_TPB;
+    anc42[t] = k->base;                 /* (its start on the grid: its place 0, a bar line, c42Rot ticks before b1) */
+    for (i = k->len; i > 0 && (int32_t)(beatFix - (k->base + (uint32_t)k->tk * BEAT / DAB_TPB)) > 0; i--)   /* (late:
+                                         * from now, as trk_join, round its end) */
+        if (++k->tk >= k->len) { k->tk = 0; k->base += (uint32_t)k->len * BEAT / DAB_TPB; }
+    k->next = k->base + (uint32_t)k->tk * BEAT / DAB_TPB;
+    trk_tell(1);
+}
+static DAB42_CODE void tail_end42(uint32_t now)   /* a first take's tail over (at B1, or something else came): its keys
+                                         * still held end at now */
+{
+    int t = c42On - 1, i;
+    ktrack_t *k;
+    int32_t upto = fdiv42((int32_t)(now - recAnchor) * DAB_TPB, (int32_t)BEAT);
+    c42Tail = 0;
+    if (t < 0) return;                  /* (never: c42On is set with c42Tail and kept through it) */
+    k = &kt[t];
+    if (upto > (int32_t)k->len) upto = k->len;
+    for (i = 0; i < 128; i++) if (recOpen[i]) {
+        k->ev[recOpen[i] - 1] = final42(held42(k->ev[recOpen[i] - 1], upto), k->len);
+        recOpen[i] = 0;
+    }
+    c42On = 0;
+    trk_tell(1);
+}
+static DAB42_CODE void tail_key42(int t, int note, int vel)   /* a key of track t in its first take's tail (closed, B1 to
+                                         * come): it goes in as one before the press did, where it was played (on B1:
+                                         * B0's place, where the loop plays from; before B0, an early end pressed before
+                                         * B0 itself: at the loop's end, as trk_key42 keeps it) */
+{
+    ktrack_t *k = &kt[t];
+    int at = rec_at42(t, 1);
+    if (vel) {
+        if (recOpen[note]) { k->ev[recOpen[note] - 1] = final42(k->ev[recOpen[note] - 1], k->len); recOpen[note] = 0; }   /* (as
+                                         * 0.41: the same key again before its letting go, the one before kept unheard) */
+        if (at < (int)EV42_PICK - 2048) return;   /* (more than half a beat before B0: never, as trk_key42) */
+        if (k->n >= DAB_LOOP_N || loop_total42() >= LOOP_POOL) { st.full++; return; }
+        k->ev[k->n] = DAB_EV(at < 0 ? 2048 + at : at, 0, note);   /* (before B0: EV42_PICK and up, final42's) */
+        recOpen[note] = (int16_t)(++k->n);
+        trk_tell(0);
+    } else if (recOpen[note]) {
+        k->ev[recOpen[note] - 1] = final42(held42(k->ev[recOpen[note] - 1], at), k->len);
+        recOpen[note] = 0;
+    }
+}
+static DAB42_CODE void rec_force42(void)   /* a first take ended by something else than its own press (the rhythm's
+                                         * stop, another take, its sound a drum's now, a layer): at the beat nearest now,
+                                         * the keys held ending now */
+{
+    uint32_t now = running ? beatFix : c42Last, b1 = beat42(now);
+    if ((int32_t)(b1 - now) > 0) rec_end42(b1, 0, fdiv42((int32_t)(now - recAnchor) * DAB_TPB, (int32_t)BEAT), 0);
+    else rec_end42(b1, 1, (int32_t)((b1 - recAnchor) / BEAT) * DAB_TPB, 0);
+}
+static DAB42_CODE void rec_press42(void)   /* the press that ends a first take: at B1, the beat nearest it */
+{
+    uint32_t b1 = beat42(beatFix);
+    if ((int32_t)(b1 - beatFix) > 0) rec_end42(b1, 0, 0, 1);   /* (before B1: closed now, its tail until B1) */
+    else rec_end42(b1, 1, (int32_t)((b1 - recAnchor) / BEAT) * DAB_TPB, 0);
+}
+
+/* trk_stop's and trk_key's bodies (0.41's, as they were, with 0.42's) */
+static DAB42_CODE void trk_stop42(void)   /* the recording stops at once; what was played stays */
+{
+    int t = recTrk, i;
+    ktrack_t *k;
+    if (t < 0) return;
+    if (c42On == t + 1 && !recOver && !recWait && !SF_DRUM(tfam[t])) { rec_force42(); return; }   /* (0.42) */
+    recTrk = -1; recWait = 0; snapArm = -1;
+    if (SF_DRUM(tfam[t])) { trk_tell(0); return; }
+    k = &kt[t];
+    for (i = 0; i < 128; i++) if (recOpen[i]) {   /* the keys still held end here */
+        uint32_t *e = &k->ev[recOpen[i] - 1];
+        int32_t rel = (int32_t)rec_at42(t, 0);   /* (0.42: a layer at HALF or DOUBLE in its own time; else 0.41's) */
+        int32_t ln = rel - (int32_t)DAB_EV_POS(*e);
+        if (recOver && k->len) ln = ((ln % (int32_t)k->len) + (int32_t)k->len) % (int32_t)k->len;
+        if (ln < recQ) ln = recQ;
+        *e = DAB_EV(DAB_EV_POS(*e), ln > 2047 ? 2047 : ln, DAB_EV_NOTE(*e));
+        recOpen[i] = 0;
+    }
+    if (!recOver) {                     /* the first take: the bars begun, whole (0.42: one with nothing played, its
+                                         * first key not come) */
+        k->bars = (uint8_t)(recBars < 1 ? 1 : recBars);
+        k->len = (uint16_t)(k->bars * recBarT);
+        for (i = 0; i < k->n; i++) {
+            uint32_t e = k->ev[i], pos = DAB_EV_POS(e) % k->len, ln = DAB_EV_LEN(e);
+            if (pos + ln > k->len) ln = k->len - pos;
+            k->ev[i] = DAB_EV(pos, ln, DAB_EV_NOTE(e));
+        }
+        if (!k->n) k->len = 0, k->bars = 0;
+        k->wait = k->len > 0;
+        k->flen = k->len;
+        st.tstep[t] = 0;
+        if (k->len) auto_hush42(t);
+    }
+    if (k->n > recFrom) {               /* something played: a take */
+        if (k->takes >= DAB_TAKES) {    /* (too many: the oldest two become one) */
+            for (i = 1; i < DAB_TAKES - 1; i++) k->take[i] = k->take[i + 1];
+            takeHand[t] = (uint16_t)((takeHand[t] & 1u) | (takeHand[t] >> 1 & 0x7FFEu));
+            k->takes = DAB_TAKES - 1;
+        }
+        takeHand[t] &= (uint16_t)~(1u << k->takes);
+        k->take[k->takes++] = (uint8_t)recFrom;
+    }
+    recOver = 0;
+    trk_tell(1);
+}
+static DAB42_CODE void trk_key42(int t, int note, int vel)   /* a key of track t while it records: a note opened (vel)
+                                         * or closed (0.42: rec_at42's place; a first take's before B0 kept apart) */
+{
+    int at, c42;
+    ktrack_t *k;
+    if (recTrk < 0 && c42Tail && c42On == t + 1) { tail_key42(t, note, vel); return; }   /* (0.42: a first take's tail) */
+    if (recTrk != t || recWait || t < 0 || t >= DAB_NTRK || SF_DRUM(tfam[t])) return;
+    k = &kt[t];
+    c42 = !recOver && c42On == t + 1;
+    at = rec_at42(t, 1);
+    if (vel) {
+        if (recOpen[note]) recOpen[note] = 0;
+        if (k->n >= DAB_LOOP_N || loop_total42() >= LOOP_POOL || at > 2047 ||
+            (!recOver && (c42 ? at >= (int)c42Max || at < (int)EV42_PICK - 2048 : at >= recMax * recBarT))) {
+            if (k->n >= DAB_LOOP_N || loop_total42() >= LOOP_POOL) st.full++;
+            return;
+        }
+        k->ev[k->n] = DAB_EV(at < 0 ? 2048 + at : at, 0, note);
+        recOpen[note] = (int16_t)(++k->n);
+        trk_tell(0);
+    } else if (recOpen[note]) {
+        uint32_t *e = &k->ev[recOpen[note] - 1];
+        int p = (int)DAB_EV_POS(*e), ln;
+        if (c42 && p >= (int)EV42_PICK) p -= 2048;
+        ln = recOver ? (at - p + k->len) % k->len : at - p;
+        if (ln < recQ) ln = recQ;
+        *e = DAB_EV(DAB_EV_POS(*e), ln > 2047 ? 2047 : ln, note);
+        recOpen[note] = 0;
+    }
+}
+
+/* layers */
+static DAB42_CODE void layer42(int t)   /* EDIT + SEQ: a layer recording on top of track t's loop, now */
+{
+    ktrack_t *k;
+    uint8_t b;
+    int i, d0, d, r;
+    if (t < 0 || t >= DAB_NTRK || SF_DRUM(tfam[t]) || !kt[t].len || recTrk == t) return;
+    trk_stop();                         /* (a take on another track ends, as REC ends it) */
+    if (!running) {                     /* (the rhythm starts with it: every loop from its start) */
+        set_run(1);
+        for (i = 0; i < DAB_NTRK; i++) anc42[i] = kt[i].base;
+    }
+    k = &kt[t]; b = (uint8_t)(1u << t);
+    if ((loopOff & b) || k->wait) pos42(t, beatFix);   /* (stopped: on at once, where it would be) */
+    k->wait = 0;
+    loopOff &= (uint8_t)~b; dJoin &= (uint8_t)~b; st.loop_off = loopOff;
+    d0 = gdiv[0] ? gdiv[0] : 4; d = d0; r = AR[t].rate < 1 ? 4 : AR[t].rate > 8 ? 8 : AR[t].rate;
+    if (arp_keys42(t) && r > d0 && r % d0 == 0) d = r;   /* (its steps: as a first take's, 0.41's trk_grid) */
+    recQ = (uint8_t)(DAB_TPB / d);
+    recTrk = (int8_t)t; recWait = 0; recOver = 1; recFrom = k->n;
+    for (i = 0; i < 128; i++) recOpen[i] = 0;
+    held_in42(t, rec_at42(t, 1));       /* (the notes sounding: in from now) */
+    trk_tell(0);
+}
+static DAB42_CODE void unlayer42(int t)   /* its last layer gone (one recording: that one first), the loop playing on */
+{
+    ktrack_t *k;
+    int i;
+    if (t < 0 || t >= DAB_NTRK || SF_DRUM(tfam[t])) return;
+    k = &kt[t];
+    if (recTrk == t && recOver) {       /* (the layer the press began: nothing of it kept) */
+        for (i = 0; i < 128; i++) recOpen[i] = 0;
+        recTrk = -1; recWait = 0; recOver = 0;
+        notes_off42(t, recFrom);
+        k->n = recFrom;
+    }
+    if (recTrk != t && k->takes > 1) {
+        notes_off42(t, k->take[k->takes - 1]);
+        k->n = k->take[--k->takes];
+    }
+    trk_tell(1);
+}
+
+/* speed */
+static DAB42_CODE void speed_now42(int t, uint32_t Tb)   /* track t's loop at the speed asked for, from Tb (a beat):
+                                         * its notes sounding let go, on from where its place there puts it */
+{
+    spd42[t] = (uint8_t)(spd42[t] >> 2 & 3);
+    notes_off42(t, 0);
+    pos42(t, Tb);
+}
+
+/* each message, each block */
+static DAB42_INL uint8_t busy_of42(void)   /* the tracks block42 has work for (busy42) */
+{
+    uint8_t b = 0;
+    int t;
+    for (t = 0; t < DAB_NTRK; t++) if (spd42[t] || kt[t].wait) b |= (uint8_t)(1u << t);
+    return b;
+}
+static DAB42_CODE void take42(const msg_t *m)   /* a message: 0.42's here, the rest as 0.41's take41 takes it */
+{
+    uint32_t b[DAB_NTRK], T = beatFix;
+    int t, was = recTrk, run = running;
+    if (c42Tail && m->t != M_KEY && m->t != M_PAR && m->t != M_TPAR)   /* (a first take's tail: over with anything else
+                                         * than a key or a knob) */
+        tail_end42(running ? beatFix : c42Last);
+    if (m->t == M_LAYER42) { layer42(m->a); return; }
+    if (m->t == M_UNLAYER42) { unlayer42(m->a); return; }
+    if (m->t == M_SPEED42) {
+        if (m->a >= 0 && m->a < DAB_NTRK && m->b >= 0 && m->b <= 2 && kt[m->a].len && !SF_DRUM(tfam[m->a])) {
+            spd42[m->a] = (uint8_t)((spd42[m->a] & 3) | m->b << 2 | 16);
+            busy42 |= (uint8_t)(1u << m->a);
+        }
+        return;
+    }
+    if (m->t == M_TRKREC && c42On && recTrk + 1 == c42On && !recOver && !recWait && (m->a < 0 || m->a == recTrk)) {
+        rec_press42();                  /* (a first take's end: on its beat) */
+        return;
+    }
+    for (t = 0; t < DAB_NTRK; t++) b[t] = kt[t].base;
+    take41(m);
+    if (c42On && !c42Tail && (recTrk + 1 != c42On || recOver)) c42On = 0;   /* (it ended another way: undone, cleared;
+                                         * not its tail's: a key, a knob) */
+    if (m->t == M_TRKREC && recTrk >= 0 && recTrk != was && !recOver && !SF_DRUM(tfam[recTrk])) rec_start42(recTrk);
+    if (m->t == M_LOOPSET && m->a >= 0 && m->a < DAB_NTRK) {   /* (a kept loop: its speed, from its first note's word) */
+        ktrack_t *kk = &kt[m->a];
+        uint32_t s = sh_ev[m->a][0] >> 29 & 3u;
+        if (s > 2u || !kk->n) s = 0;
+        spd42[m->a] = (uint8_t)s;
+        if (kk->n) kk->ev[0] = (kk->ev[0] & ~SPD42_BITS) | s << 29;
+    }
+    if (running && (!run || (int32_t)(beatFix - T) < 0)) {   /* (the rhythm started: every loop from its start) */
+        for (t = 0; t < DAB_NTRK; t++) anc42[t] = kt[t].base;
+    } else
+        for (t = 0; t < DAB_NTRK; t++)
+            if (kt[t].base != b[t]) {   /* (0.41's code put it on again: its start there) */
+                anc42[t] = kt[t].base;
+                if ((spd42[t] & 3) && running && playing42(t)) pos42(t, beatFix);
+            }
+    busy42 = busy_of42();               /* (a loop waiting for the bar now, a kept loop's speed; the messages above
+                                         * only end such things, M_SPEED42 begins one) */
+}
+static DAB42_CODE void block42(int32_t *lr, int n, float gain)   /* a block: 0.41's, the loops' beats and speeds round
+                                         * it. Nothing of 0.42's at work (no first take on the beat, busy42 none): 0.41's
+                                         * block alone, the clock kept (c42Last) */
+{
+    uint32_t T = beatFix, Ta = T, Tb;
+    int t, cross = 0;
+    uint8_t waiting = 0;
+    if (!c42On && !busy42) {            /* (every speed NORMAL, none asked for: the first note's bits clear already) */
+        block(lr, n, gain);
+        c42Last = beatFix;
+        return;
+    }
+    if (running) {                      /* (the clock as block will leave it: its own sum) */
+        float a = beatAcc + par[P_TEMPO] / 60.0f / SR * (float)n * (float)BEAT;
+        Ta = T + (uint32_t)a;
+        cross = Ta / BEAT != T / BEAT;
+    }
+    Tb = Ta - Ta % BEAT;                /* (the beat it crosses) */
+    if (c42Tail && (!running || (int32_t)(Ta - c42At) >= 0))   /* a first take's tail: over at B1 (the loop's first tick,
+                                         * in this block) */
+        tail_end42(running ? c42At : c42Last);
+    if (running && c42On && recTrk + 1 == c42On && !recOver && !recWait) {   /* a first take on the beat: at its longest,
+                                         * it ends there */
+        uint32_t end = recAnchor + (uint32_t)c42Max / DAB_TPB * BEAT;
+        if (cross) c42Beat = kt[recTrk].n;
+        if ((int32_t)(Ta - end) >= 0) rec_end42(end, 0, (int32_t)((end - recAnchor) / BEAT) * DAB_TPB, 0);
+    }
+    for (t = 0; t < DAB_NTRK; t++) {
+        ktrack_t *k = &kt[t];
+        uint32_t want;
+        if (!k->len) spd42[t] = 0;      /* (no loop: a new one starts NORMAL) */
+        if (spd42[t] & 16) {            /* (asked for: from the next beat while it plays) */
+            if (!running || !playing42(t)) spd42[t] = (uint8_t)(spd42[t] >> 2 & 3);
+            else if (cross) speed_now42(t, Tb);
+        }
+        want = (uint32_t)(spd42[t] & 16 ? spd42[t] >> 2 & 3 : spd42[t] & 3) << 29;
+        if (k->n && (recTrk != t || recOver) && (k->ev[0] & SPD42_BITS) != want) {   /* (kept with the jam) */
+            k->ev[0] = (k->ev[0] & ~SPD42_BITS) | want;
+            st.loop_ver++;
+        }
+        if (running && (spd42[t] & 3) && playing42(t)) sched42(t, Ta);
+        if (k->wait) waiting |= (uint8_t)(1u << t);
+    }
+    block(lr, n, gain);
+    c42Last = beatFix;
+    for (t = 0; t < DAB_NTRK; t++)      /* (a loop that waited for the bar and plays from it: its start there) */
+        if ((waiting >> t & 1u) && !kt[t].wait && kt[t].len) anc42[t] = kt[t].base;
+    busy42 = busy_of42();
+}
+
+/* the main loop's */
+DAB42_CODE void dabke_layer(int track) { post42(M_LAYER42, track, 0); }
+DAB42_CODE void dabke_layer_off(int track) { post42(M_UNLAYER42, track, 0); }
+DAB42_CODE void dabke_loop_speed(int track, int speed) { post42(M_SPEED42, track, speed); }
+DAB42_CODE int dabke_loop_speed_of(int track)
+{
+    uint8_t s = spd42[track & 7];
+    return s & 16 ? s >> 2 & 3 : s & 3;
+}
+DAB42_CODE int dabke_loop_beats(int track)   /* track's loop: whole beats, not whole bars (0.42's takes): its beats (said
+                                              * so); else 0 (said in bars, as 0.41) */
+{
+    int L = kt[track & 7].len, bt = glen[0] * (DAB_TPB / (gdiv[0] ? gdiv[0] : 4));
+    return L && L % DAB_TPB == 0 && (bt < 1 || L % bt) ? L / DAB_TPB : 0;
+}
+
+/* ---- (0.43) POLY GLIDE (the owner's 12-09: "I set PLAY to POLY and turned GLIDE up on track 5 with LEFT HAND VIOLIN,
+ * and nothing slid": up to 0.42 only a lead sound's notes glide, from the last lead note, the voice's own glide easing
+ * it out). RAGA MEOW 0.47's GLIDE (ONLY IN POLY), copied (fm1-meend app/meend.c pv_start, pv_from, pv_note, sound,
+ * meend_slide_time, meend_curve): on, on a track whose PLAY is POLY, a new note of its keys, its arpeggio or its loop
+ * slides in from the note of its track sounding nearest it (where that note is now, a slide's where the slide is), else
+ * from the track's last note, when that began or its key went up under 1.5 s before; never one started under 40 ms after
+ * the track's last (the notes of a chord, pressed together), nor one within half a cent of where it would come from.
+ * Over RAGA MEOW's time, the track's GLIDE as its SLIDE TIME: a fourth in GLIDE's time, a distance d in GLIDE x
+ * (d / a fourth)^0.9, 35 ms at least; on RAGA MEOW's curve at its SHAPE as it starts, 75 (PG_SHAPE). DABKE's own: GLIDE
+ * at 0 slides nothing (RAGA MEOW's SLIDE TIME has no 0); a slide over two octaves is none (0.42's glide's bound); a
+ * DOUBLE's octave slides with its note; the track's last note and its moments are kept while POLY GLIDE is on (RAGA
+ * MEOW keeps them always: a note just after turning it on slides from none). Off, or PLAY not POLY: 0.42's glide, to the
+ * bit (glide43: start()'s lead glide as 0.42 wrote it), and block43 0.42's block, its frames counted. The slide is carried
+ * by the voice's own glide (render_voice eases gl by its GLIDE each block, then sounds it): before each block block43
+ * sets gl so that, eased, it is where the curve is at the block's end, on the slide's own time (RAGA MEOW's t, counted
+ * after each block: the voice's age starts again on a LEGATO move). The panel's switch, a bit a track, kept with the
+ * jam: dabke_poly_glide, given with each track's sound ---- */
+#define PV43_CURVE(u) ((1.0f - PG_SHAPE) * (u) + PG_SHAPE * (u) * (u) * (u) * ((u) * ((u) * 6.0f - 15.0f) + 10.0f))
+                                        /* (RAGA MEOW's meend_curve at SHAPE 75) */
+static DAB43E_BSS volatile uint8_t pvOn43;   /* the tracks with POLY GLIDE on, a bit each (the panel's, dabke_poly_glide) */
+static DAB43E_BSS uint8_t pvHas43;       /* the tracks with a last note (pvLast43) */
+static DAB43E_BSS uint16_t pvSl43;       /* the voices sliding, a bit each */
+static DAB43E_BSS uint16_t pvWt43;       /* the voices of a POLY GLIDE track's keys (or loop) whose key is down, a bit each:
+                                         * its going up is the track's last moment (RAGA MEOW's last_at at a key's up) */
+static DAB43E_BSS uint32_t pvClk43;      /* the frames made, a block at a time (RAGA MEOW's clk) */
+static DAB43E_BSS float pvSec43;         /* the block's length, s */
+static DAB43E_BSS float pvOff43[NV];     /* each voice's slide: where it starts against its note (semitones), */
+static DAB43E_BSS float pvDur43[NV];     /* its time (s), */
+static DAB43E_BSS float pvT43[NV];       /* the time it has sounded (s: RAGA MEOW's t), */
+static DAB43E_BSS float pvNow43[NV];     /* where it is now (semitones against the note) */
+static DAB43E_BSS uint32_t pvAge43[NV];  /* the note on the voice (its vage) as its slide or its key's watch began */
+static DAB43E_BSS uint8_t pvN43[NV];     /* its key */
+static DAB43E_BSS uint8_t pvTr43[NV];    /* its track */
+static DAB43E_BSS float pvLast43[DAB_NTRK];   /* each track's last note's pitch (RAGA MEOW's lastc) */
+static DAB43E_BSS uint32_t pvLastAt43[DAB_NTRK];   /* when it began or its key went up (last_at) */
+static DAB43E_BSS uint32_t pvLastOn43[DAB_NTRK];   /* when the track's last note began (last_on) */
+static DAB43E_CODE void glide43(int slot, int lead, float last)   /* start()'s: the note just started on voice slot (and
+                                         * its octave's layer, the voice started after it, vo_age): its glide. lead:
+                                         * start()'s (a lead sound's note of the keys or the loop), last: lastPitch */
+{
+    voice_t *v = &vo[slot], *d = 0;
+    int t = v->tr & 7, i, keyed = v->m == R_KEY || v->m == R_LOOP;
+    if (vo_age != v->vage)              /* (its DOUBLE's octave: the voice started next) */
+        for (i = 0; i < NV; i++)
+            if (vo[i].used && vo[i].vage == vo_age) d = &vo[i];
+    if (keyed && (pvOn43 >> t & 1u) && (int)tpar[t][S_PLAY] == 2) {   /* POLY GLIDE on a POLY track's note: RAGA MEOW's
+                                         * pv_start */
+        float c = v->base, from = 0.0f, k1 = 1.0f - KT[t].glideK;
+        int has = 0;
+        if (pvClk43 - pvLastOn43[t] >= (uint32_t)(0.04f * SR)) {   /* (not within a chord) pv_from: the track's note
+                                         * sounding nearest it, else its last within 1.5 s */
+            float bd = 1e9f;
+            for (i = 0; i < NV; i++) {
+                voice_t *x = &vo[i];
+                float p;
+                if (x == v || x == d || !x->used || x->die || (x->tr & 7) != t || x->oct || (x->m != R_KEY && x->m != R_LOOP))
+                    continue;
+                /* (where its slide is only while the note on it is the one that slid, as block43 asks: in the messages
+                 * of one render, before block43 has looked, its voice may be freed and taken again by a note 0.42's
+                 * way, or moved to another key by a loop's LEGATO, its mark still on: the code review's, 12-09) */
+                p = x->base + ((pvSl43 >> i & 1u) && x->vage == pvAge43[i] && x->n == pvN43[i] ? pvNow43[i] : x->gl);
+                if (fm_fabsf(p - c) < bd) {
+                    bd = fm_fabsf(p - c);
+                    from = p;
+                    has = 1;
+                }
+            }
+            if (!has && (pvHas43 >> t & 1u) && pvClk43 - pvLastAt43[t] < (uint32_t)(1.5f * SR)) {
+                from = pvLast43[t];
+                has = 1;
+            }
+        }
+        pvLastOn43[t] = pvClk43;
+        for (i = 0; i < 2; i++) {       /* (its voice and its octave's: a note watched there, gone now: its track's last
+                                         * moment; no slide of another note) */
+            voice_t *x = i ? d : v;
+            int s;
+            if (!x) continue;
+            s = (int)(x - vo);
+            if ((pvWt43 >> s & 1u) && pvAge43[s] != x->vage) pvLastAt43[pvTr43[s] & 7] = pvClk43;
+            pvWt43 &= (uint16_t)~(1u << s);
+            pvSl43 &= (uint16_t)~(1u << s);
+        }
+        pvWt43 |= (uint16_t)(1u << slot);   /* (its key's going up: the track's last moment) */
+        pvAge43[slot] = v->vage; pvN43[slot] = v->n; pvTr43[slot] = (uint8_t)t;
+        if (has && fm_fabsf(from - c) > 0.005f && fm_fabsf(from - c) <= 24.0f && k1 > 0.0f) {   /* pv_note: fresh at
+                                         * from, sliding to it (meend_slide_time) */
+            float off = from - c, dur = tpar[t][S_GLIDE] * fm_powf(fm_fabsf(off) * (100.0f / 498.045f), 0.9f), u, g;
+            if (dur < 0.035f) dur = 0.035f;
+            u = (pvSec43 > 0.0f ? pvSec43 : (float)BS / SR) / dur;   /* (its first block's place on the curve) */
+            g = off * (1.0f - PV43_CURVE(u < 1.0f ? u : 1.0f));
+            for (i = 0; i < 2; i++) {
+                voice_t *x = i ? d : v;
+                int s;
+                if (!x) continue;
+                s = (int)(x - vo);
+                pvOff43[s] = off; pvDur43[s] = dur; pvT43[s] = 0.0f; pvNow43[s] = g;
+                pvAge43[s] = x->vage; pvN43[s] = x->n; pvTr43[s] = (uint8_t)t;
+                pvSl43 |= (uint16_t)(1u << s);
+                x->gl = g / k1;         /* (eased by render_voice: there) */
+            }
+        }
+        pvLast43[t] = c;
+        pvLastAt43[t] = pvClk43;
+        pvHas43 |= (uint8_t)(1u << t);
+        if (lead) lastPitch = v->base;  /* (where 0.42's lead glide goes from next, as 0.42 keeps it) */
+        return;
+    }
+    if (lead) {                         /* 0.42's (start()'s up to 0.42, to the bit): from the last lead note */
+        float from = last;
+        if (KT[t].glideK < 1.0f) v->gl = from - v->base;
+        if (v->gl > 24.0f || v->gl < -24.0f) v->gl = 0.0f;
+        lastPitch = v->base;
+        if (d) d->gl = v->gl;
+    }
+}
+static DAB43E_CODE void block43(int32_t *lr, int n, float gain)   /* a block: 0.42's, each slide where its curve is
+                                         * first (the keys gone up: their tracks' last moment). POLY GLIDE off on every
+                                         * track: 0.42's block, its frames counted */
+{
+    float sec = (float)n / SR;
+    int i;
+    pvSec43 = sec;
+    if (pvSl43 | pvWt43)
+        for (i = 0; i < NV; i++) {
+            voice_t *x = &vo[i];
+            uint16_t b = (uint16_t)(1u << i);
+            int same = x->used && x->vage == pvAge43[i] && x->n == pvN43[i];   /* (the note as it began: not another on
+                                         * its voice, nor moved to another key: 0.42's LEGATO, a held note's octave) */
+            if ((pvWt43 & b) && !(same && x->gate)) {
+                pvLastAt43[pvTr43[i] & 7] = pvClk43;
+                pvWt43 &= (uint16_t)~b;
+            }
+            if (pvSl43 & b) {
+                float k1 = 1.0f - KT[x->tr & 7].glideK, u, g;
+                if (!same) {
+                    pvSl43 &= (uint16_t)~b;
+                    continue;
+                }
+                u = (pvT43[i] + sec) / pvDur43[i];   /* (at the end of the block it sounds now) */
+                if (u >= 1.0f || k1 <= 0.0f) {   /* (there; or GLIDE turned to 0 on the way: there at once) */
+                    x->gl = 0.0f;
+                    pvNow43[i] = 0.0f;
+                    pvSl43 &= (uint16_t)~b;
+                    continue;
+                }
+                pvNow43[i] = pvOff43[i] * (1.0f - PV43_CURVE(u));
+                g = pvNow43[i] / k1;
+                if (!(g < 47.0f && g > -47.0f)) {   /* (a note's state stays in range: v_sane) */
+                    x->gl = 0.0f;
+                    pvSl43 &= (uint16_t)~b;
+                    continue;
+                }
+                x->gl = g;
+            }
+        }
+    block42(lr, n, gain);
+    pvClk43 += (uint32_t)n;
+    if (pvSl43)                         /* (each slide's time: the block it sounded, a note started in it too) */
+        for (i = 0; i < NV; i++)
+            if (pvSl43 >> i & 1u) pvT43[i] += sec;
+}
+DAB43E_CODE void dabke_poly_glide(int track, int on)
+{
+    uint8_t b;
+    if (track < 0 || track >= DAB_NTRK) return;
+    b = (uint8_t)(1u << track);
+    pvOn43 = (uint8_t)(on ? pvOn43 | b : pvOn43 & ~b);
+}
+#ifdef PLAT_HOST
+int dabke_host_pglide(int track, int what)
+{
+    int t = track & 7, i, best = -1, n = 0;
+    if (what == 0) return pvOn43 >> t & 1u;
+    for (i = 0; i < NV; i++) {
+        const voice_t *x = &vo[i];
+        if (!x->used || (x->tr & 7) != t || (x->m != R_KEY && x->m != R_LOOP)) continue;
+        if (pvSl43 >> i & 1u) n++;      /* (its notes sliding: a DOUBLE's octave too) */
+        if (!x->oct && (best < 0 || (int32_t)(x->vage - vo[best].vage) > 0)) best = i;
+    }
+    if (what == 4) return n;
+    if (best < 0) return what == 1 ? 0 : -1;
+    if (what == 1) {
+        float o = (pvSl43 >> best & 1u) ? pvNow43[best] : vo[best].gl;
+        return (int)(o * 100.0f + (o < 0.0f ? -0.5f : 0.5f));
+    }
+    if (what == 2) return pvSl43 >> best & 1u;
+    return (pvSl43 >> best & 1u) ? (int)(pvDur43[best] * 1000.0f + 0.5f) : 0;
+}
+#endif
+
+/* ---- (0.44) ARP ORDER MAQAM (the owner's 12-16: the arpeggio's order as the maqam's scale; one key held, the maqam up
+ * and down). The maqam the MAQAM page has chosen, on its root, as the engine has it (P_SCALE: its keys, a bit each
+ * from C; none: the major scale, as scale_mask reads it). From the lowest key of the arpeggio's set (that key itself, or
+ * when it is none of the maqam's, the maqam's nearest key under it) the maqam's keys up over OVER's octaves to the same
+ * key at the top, then down, the top and the bottom once each (UP DOWN's shape): on one octave D Eh F G A Bb C D' C Bb A
+ * G F Eh, then D again. OVER as every order has it: 2 UP two octaves up from the key; 2 DOWN from the octave under it
+ * to the one over it; 2 BOTH WAYS from the octave under it to two over it. Each note is its key, so its quarter tone is
+ * the key's (key_pitch, ntune), as his hand plays it. Read at each note: another maqam or root while it plays, and the
+ * notes after are the new maqam's. arp_tick works out the tick as for UP (its pattern, rest, accent, REPEAT, LENGTH,
+ * SWING, PLAY's one note at a time; MAQAM is none of its cases) and calls this where 0.43 called arp_sound; any other
+ * order's note goes on to arp_sound as it came. The place in the run: the set's notes played (a->played, counted in
+ * arp_tick before it calls this, REPEAT times each, as UP counts them). Integers only, no table, no static: its code
+ * alone, in .dab44_text (dabke.h DAB44E_CODE) ---- */
+static DAB44E_CODE void arp_sound44(int t, int note, int vel, uint32_t off, int one)
+{
+    const arp_t *a = &AR[t & 7];
+    if (a->mode == ARP_MAQAM && a->n > 0) {
+        uint32_t m = (uint32_t)par[P_SCALE] & 0xFFFu, o = a->oct, rep = a->rep < 1 ? 1u : a->rep, down, noct, cnt = 0,
+                 per, q, i, d, k;
+        int key = a->notes[0], pc;
+        if (!m) m = 0xAB5u;
+        if (o >= (uint32_t)ARPO_N) o = 0;
+        down = 0x1900u >> (2u * o) & 3u;                /* (OVER's octaves under the key: arp_tick's OLO, negated) */
+        noct = (0x10E4u >> (2u * o) & 3u) + down + 1u;  /* (its octaves in all: OHI - OLO + 1) */
+        for (k = 0; k < 12u; k++) cnt += m >> k & 1u;
+        pc = key % 12;
+        while (!(m >> pc & 1u)) {                      /* (a key not the maqam's: its nearest key under it) */
+            key--;
+            pc = pc ? pc - 1 : 11;
+        }
+        per = 2u * cnt * noct;                          /* (cnt x noct steps up to the top, as many down) */
+        q = (a->played - 1u) / rep % per;
+        i = q <= per / 2u ? q : per - q;                /* (the maqam's i-th key from the bottom) */
+        for (d = 0, k = 0;; d++)                        /* (its place in its octave: d keys over the bottom's) */
+            if (m >> ((uint32_t)pc + d) % 12u & 1u) {
+                if (k == i % cnt) break;
+                k++;
+            }
+        note = key + 12 * ((int)(i / cnt) - (int)down) + (int)d;
+    }
+    arp_sound45(t, note, vel, off, one);   /* (0.45; up to 0.44 arp_sound) */
+}
+
+/* ---- (0.45) FIXES (two readings of 0.44's code, 12-18 and 12-19, each fault first shown in the simulator:
+ * checks/t45). Each is here, called where 0.44 called the function it goes on to, so 0.44's own code stays as it was,
+ * where it was (dabke.h DAB45E_CODE). The small helpers are written into it, so none of 0.44's gets a copy ---- */
+
+/* A block, with the arpeggios' notes over the rhythm's start or stop. Each of them ends when a clock passes the time
+ * written with it: the rhythm's while it runs, another (uaClock) while it is stopped. Up to 0.44 the times stayed the old
+ * clock's: after PLAY's stop one note of an arpeggio sounded on, about as long as the rhythm had played (a frozen
+ * arpeggio without LATCH, keys lifted as the song ends, a fade's end). a->wasRun is the clock its notes are on (arp_step
+ * sets it before any note of a set): another now, and each note's time left is counted on the new one, so it ends when it
+ * would have (the rhythm stopped and the set gone: now, PLAY stops everything). c42Last: the rhythm's clock as the last
+ * block left it (a start or a stop puts it to 0). No note is ever longer than a beat and an eighth (arp_tick, the
+ * slowest SPEED). kr 0: arp_step finds its grid again, as the other clock alone makes it do */
+static DAB45E_CODE void block45(int32_t *lr, int n, float gain)
+{
+    int t, i;
+    for (t = 0; t < DAB_NTRK; t++) {
+        arp_t *a = &AR[t];
+        uint32_t was, now;
+        if (a->nSnd <= 0 || a->wasRun == running) continue;
+        was = running ? uaClock : c42Last;
+        now = running ? beatFix : uaClock;
+        for (i = 0; i < a->nSnd; i++) {
+            int32_t left = (int32_t)(a->snd[i].off - was);
+            if (left < 0 || (!running && !a->n)) left = 0;
+            if (left > (int32_t)(BEAT + BEAT / 8u)) left = (int32_t)(BEAT + BEAT / 8u);
+            a->snd[i].off = now + (uint32_t)left;
+        }
+        a->wasRun = running;
+        a->kr = 0;
+    }
+    block43(lr, n, gain);
+}
+
+/* An arpeggio's note about to sound (arp_tick's CHORD, arp_sound44).
+ * - On a track that plays many notes at once (POLY, or ORDER CHORD) the same key may come again before its last note's
+ *   end: LENGTH on TIED, or a long LENGTH after a step ARP SWING pushed late. Up to 0.44 that end, still written, then let
+ *   the new note go: an eighth of a step after it began. Struck again, the old end is void (start() has let the old note
+ *   go; a loop being recorded: it ends here)
+ * - His own key played on top of a frozen arpeggio (plain), that key sounding by his hand: the run passes it, his note
+ *   sounds on until he lets it go. Up to 0.44 the arpeggio's note took his and ended it (ORDER MAQAM walks every key of
+ *   the maqam; OVER its octaves). A key of his that is down but not sounding (MONO, LEGATO: under a newer one) is played as
+ *   ever, and a plucked string is struck again, as ever. (Of two notes on one key, the arpeggio's is the one with its
+ *   end written) */
+static DAB45E_CODE void arp_sound45(int t, int note, int vel, uint32_t off, int one)
+{
+    arp_t *a = &AR[t & 7];
+    int i, its = 0;
+    for (i = 0; i < a->nSnd; i++)
+        if (a->snd[i].note == note) {
+            its = 1;
+            if (!one) {
+                trk_key(t & 7, note, 0);
+                a->snd[i] = a->snd[--a->nSnd];
+                i--;
+            }
+        }
+    if (!its && note >= 0 && note <= 127 && BGET(a->plain, note))
+        for (i = 0; i < NV; i++)
+            if (vo[i].used && vo[i].m == R_KEY && vo[i].tr == (t & 7) && vo[i].n == note && vo[i].gate &&
+                (vo[i].fam == SF_BASS || !MD_PLUCKED(vo[i].model)))
+                return;
+    arp_sound(t, note, vel, off, one);
+}
+
+/* A message, as take42 takes it, then what 0.44 left behind:
+ * - A key of the left hand's (LEFT KEYS on SPLIT) down, or held by REC, as LEFT KEYS goes to BASS: its note sounds on
+ *   until that key, or the hold, is let go, as on SPLIT. Up to 0.44 it never ended: key_off and held_end only see the
+ *   chord's key then. Not a note of track 3's own keys, or of its arpeggio, on the same key
+ * - A note REC holds is in no one-note list (one_forget's rule, 0.25), also after its track's sound changed
+ *   (held_again put it back) and for the left keys frozen with track 1 (freeze left them in). Up to 0.44 a key played on
+ *   top of a LEGATO or MONO hold then went back to the held note when it was let go, one more voice on it each time
+ * - A key on top of a frozen arpeggio, as it starts to sound (pressed; or come back to, LEGATO and MONO): a note of the
+ *   arpeggio's on that same key is his from here, its end void. Up to 0.44 that end let his note go, his key still down */
+static DAB45E_CODE void take45(const msg_t *m)
+{
+    uint32_t gone[4], any = 0;
+    int i, k, n, t = m->t == M_KEY ? m->a >> 8 & 15 : DAB_NTRK, was = -1;
+    const one_t *ol = t >= DAB_NTRK ? 0 : tfam[t] != SF_LEAD ? &othO[t] : &leadO;
+    if (ol) was = ol->mono;
+    for (i = 0; i < 4; i++) gone[i] = keyDn[DAB_NTRK][i] | heldK[DAB_NTRK][i];
+    take42(m);
+    if (ol && AR[t].nSnd > 0) {
+        arp_t *a = &AR[t];
+        int now = m->b ? m->a & 255 : ol->mono != was ? ol->mono : -1;
+        if (m->b && (int)tpar[t][S_PLAY] != 2 && ol->mono != now) now = -1;
+        for (i = 0; now >= 0 && now < 128 && i < a->nSnd; i++)
+            if (a->snd[i].note == now && BGET(a->plain, now)) { a->snd[i] = a->snd[--a->nSnd]; i--; }
+    }
+    if (accOn)
+        for (i = 0; i < 4; i++) {
+            gone[i] &= ~(keyDn[DAB_NTRK][i] | heldK[DAB_NTRK][i] | keyDn[PART_LEFT][i] | heldK[PART_LEFT][i]);
+            any |= gone[i];
+        }
+    if (any) {
+        const arp_t *a = &AR[PART_LEFT];
+        one_t *o = &othO[PART_LEFT];
+        for (i = 0; i < a->nSnd; i++) BCLR(gone, a->snd[i].note);
+        for (i = 0; i < NV; i++)
+            if (vo[i].used && vo[i].m == R_KEY && vo[i].tr == PART_LEFT && vo[i].gate && BGET(gone, vo[i].n)) vo[i].gate = 0;
+        for (i = 0; i < o->n; i++)
+            if (BGET(gone, o->st[i])) {
+                if (o->mono == o->st[i]) o->mono = -1;
+                for (n = i--, o->n--; n < o->n; n++) o->st[n] = o->st[n + 1];
+            }
+    }
+    if (m->t == M_TSND || m->t == M_FREEZE)
+        for (k = 0; k < NMAN; k++) {
+            int tk = KTRK(k);
+            one_t *o = tfam[tk] != SF_LEAD ? &othO[tk] : k < DAB_NTRK && tk == leadTr ? &leadO : 0;
+            for (i = 0; o && i < o->n; i++)
+                if (BGET(heldK[k], o->st[i])) {
+                    if (o->mono == o->st[i]) o->mono = -1;
+                    for (n = i--, o->n--; n < o->n; n++) o->st[n] = o->st[n + 1];
+                }
+        }
+}
+
+/* The room in the queue of messages, for a jam's load (app.c push_all45) */
+DAB45E_CODE int dabke_room45(void) { return (int)((q_r - q_w - 1u) % QN); }

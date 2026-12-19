@@ -2,7 +2,9 @@
 
 DABKE is a free firmware for the M-VAVE FM-1 that makes it an Arabic wedding keyboard. It has lead voices with quarter tones on any note, a drone, bass and backing from the left hand, and a rhythm box of darbuka, tabl, riq, daf, sagat, kick and claps. Eight tracks loop or freeze what you play, ANSWER adds up to three voices that answer you, SAVE keeps whole jams, and an Akai MIDImix can work as its mixer.
 
-**Status.** This is version 0.41, a free public beta from STUDIOMORPHIK. It has been tested on one FM-1.
+**Status.** This is version 0.46, a free public beta from STUDIOMORPHIK. It has been tested on one FM-1.
+
+**New since 0.41.** Loops are whole beats and play as soon as you close them, with layers on top and a LOOP SPEED. POLY GLIDE slides the notes of a POLY track. The arpeggio can walk the maqam you picked. The home page shows the battery. Several faults are fixed, most of them in the arpeggio and in loading jams. See What changed since 0.41, below.
 
 **New in 0.41.** A key's pressure counts from a lighter touch, gives all of PRESSURE before the hardest press, and comes in and goes out smoothly. PRESSURE SENS (the ORNAMENTS page, row 4, K2) sets how much press that takes, and the LEAN bar on the ORNAMENTS page shows how hard you press. See What changed in 0.41, below.
 
@@ -11,6 +13,24 @@ DABKE is a free firmware for the M-VAVE FM-1 that makes it an Arabic wedding key
 **New in 0.38.** The home page is the singer at a keyboard over a list of the eight tracks. ANSWER answers what you play with up to three voices. SAVE keeps whole jams in four places, and your jams can go to a file over USB. Each track has its own arpeggio, and the EFFECTS page starts with the picked track's SENDS, TONE and MOVE. If you played 0.22, read What changed in 0.38, below: SAVE, REC and the MIDImix's knobs work differently now.
 
 ![The home page with the rhythm running: the singer at his keyboard, the eight tracks listed under him, the rhythm's name at the bottom](img/screen-home.png "The home page, the rhythm running")
+
+---
+
+## What changed since 0.41
+
+0.42 to 0.45 were never released here, so this is all of it. 0.46 loads what 0.41 saved as it is. Your old loops play as they did, POLY GLIDE is OFF and every loop's speed is NORMAL until you change them.
+
+| Part | In 0.41 | In 0.46 |
+| --- | --- | --- |
+| A new loop's length | Whole bars, and it waited for the next bar to play | Whole beats, from the beat nearest your first SEQ press to the beat nearest the second: 3, 5 or 7 beats work as well as whole bars. It plays as soon as you close it |
+| Layers | A loop could not be recorded over with SEQ | EDIT held with SEQ records a layer on top. EDIT held and SEQ held a second takes the last layer off |
+| LOOP SPEED | No such knob | The EDIT page, SCENE row, K3: HALF, NORMAL or DOUBLE for the picked track's loop. The drums keep their tempo |
+| POLY GLIDE | Only a lead sound's notes slid on POLY | The SOUND page, row 7, K2: each new note of a POLY track slides in from the nearest one sounding, on any note sound |
+| ARP ORDER | Nine orders | A tenth, MAQAM: the notes of the maqam you picked, up and down from the lowest key held |
+| Battery | Not shown | On the home page, small and grey, beside the dots |
+| The arpeggio | A note could hang when the rhythm stopped or started under it. A key you held over a frozen arpeggio was cut. ARP LENGTH on TIED cut a repeated note short | Fixed |
+| Sounds and the left hand | After a sound change on a frozen track, keys could stay on. A left key held while LEFT KEYS turned to BASS never ended | Fixed |
+| Loading a jam | A heavy jam loaded with the rhythm running could lose its rhythm's start. With the MIDImix's master fader down, a load jumped to full level. The jam in L could be lost if the FM-1 was switched off right after loading L | Fixed |
 
 ---
 
@@ -125,11 +145,11 @@ Each track's delay is its own, a lead sound's loop and arpeggio follow its PLAY,
 
 DABKE installs from the browser, with Chrome or Edge on a computer. Connect the FM-1 by USB, open the [DABKE installer](https://studiomorphik.com/dabke/install/) and follow its steps. The browser asks once to allow MIDI: allow it. Keep the cable in while it writes.
 
-You can also install `dabke-0.41.fwsc` with any FM-1 installer that takes a `.fwsc` package. To try DABKE first, the site's Emulator page runs it in your browser.
+You can also install `dabke-0.46.fwsc` with any FM-1 installer that takes a `.fwsc` package. To try DABKE first, the site's Emulator page runs it in your browser.
 
 To go back to another firmware, install that one the same way. When an installer starts writing over USB while DABKE runs, DABKE first saves anything it had not saved yet. When you install DABKE again, it goes on where you left it: its saves stay in the flash, unless the other firmware wrote over them (see below). To begin again from DABKE's first start instead, hold SAVE while you switch the FM-1 on (see Start fresh, in Saving). To keep your jams safe on a computer, back them up over USB first (see Back up over USB, in Saving).
 
-DABKE 0.41 loads what 0.22 saved, whole, and what the versions before it saved, as 0.22 did (see From 0.22, in Saving). At its first start after one of them it moves its saves into a new form, and 0.22 and the versions before it do not read what 0.41 saves: put one of them back and it may start as on its first start.
+DABKE 0.46 loads what 0.22 saved, whole, and what the versions before it saved, as 0.22 did (see From 0.22, in Saving). At its first start after one of them it moves its saves into a new form, and 0.22 and the versions before it do not read what 0.46 saves: put one of them back and it may start as on its first start.
 
 > Some other FM-1 firmwares keep their saves in the same part of the flash as DABKE. After you install one of them, DABKE can start fresh when you come back to it, as on its first start.
 
@@ -154,6 +174,7 @@ DABKE 0.41 loads what 0.22 saved, whole, and what the versions before it saved, 
 | REC | Freezes the picked track: its notes sound on without the keys. On a frozen track with keys of it down: they join the hold. Again, with no key down: everything is let go (see Freezing). |
 | SEQ, tapped | The picked track's loop: it records, closes and plays, stops, plays again (see Loops). |
 | SEQ, held a second | The picked track's loop cleared. |
+| EDIT held, SEQ tapped | A layer recorded on top of the picked track's loop. SEQ held a second instead: the last layer off. |
 | PLAY | Stops everything that sounds. Again: it all comes back. With nothing to bring back: the rhythm starts. While the rhythm runs, held 0.4 s: a fill-in (see PLAY). On KEEP THE JAM: loads the place picked. |
 | ARP | Tap it: the picked track's arpeggio on or off. Hold it 0.4 s: the arpeggio's panel, and letting go changes nothing. |
 | SAVE | KEEP THE JAM: keeps the whole jam in one of four places, or loads one (see Saving). |
@@ -205,7 +226,7 @@ In step mode HOME shows the step view instead, with the row shown on K1 to K4 (s
 | Top line | The picked track's number and sound, as in 3 LEFT HAND STRINGS, and ARP while its arpeggio is on. At the right, the maqam on its root, as in BAYATI ON D. A message takes its place for a moment, in red. |
 | The picture | HOME SCENE on the ORNAMENTS page picks it. On the STAGE, as DABKE starts, the singer plays a keyboard: its 27 keys are the FM-1's, lit as you play them, with his hands on the lowest and the highest you play. With no key down, his hands keep the beat. The keyboard's eight buttons light as each track plays, and its screen shows the tracks' levels. The string lights flash on the kick and the dum. While the MIDImix's master fader is down, MIDIMIX MASTER and its value show in red on the picture's corner. |
 | The list | The eight tracks, 1 to 4 on the left and 5 to 8 on the right, a line each: a bar for how loud the track plays now, its number, its sound, and a word at the right. The picked track's line is on red. A track that is muted, or left out by another track's SOLO, is faint. |
-| Bottom line | The rhythm, and the one added to it, grey while the rhythm is stopped. Three dots for the home page's rows, the one shown in red. At the right, the tempo, with a metronome that swings on the beats while the rhythm runs. |
+| Bottom line | The rhythm, and the one added to it, grey while the rhythm is stopped. Three dots for the home page's rows, the one shown in red. Beside them, small and grey, the battery (0.46): about how full it is, in tens, as in 80%, LOW in red when it is nearly empty, CHG while a computer or a phone powers the FM-1. At the right, the tempo, with a metronome that swings on the beats while the rhythm runs. |
 | Glasses | K1 to K4: the row shown. Each knob is a glass, filled as far as it is turned, with its name and value under it. |
 
 The word at the right of a line says what the track does now, the first of these that is true:
@@ -508,7 +529,7 @@ SEQ is the picked track's loop. A track with a note sound records a loop of what
 1. Pick the track: hold SEL and press its white key.
 2. Tap SEQ. If the rhythm runs, the track records at once (TRACK 1 LOOP RECORDING). If not, it waits for your first key, which starts the rhythm and the recording (TRACK 1 LOOP RECORDING: A KEY STARTS IT).
 3. Play. SEQ is lit while the loop records, and the track's line on the home page says RECORDING.
-4. Tap SEQ again. The recording closes. It keeps every bar you began, and the loop plays from the next bar, round after round. The screen says how long it is, for example TRACK 1 LOOP PLAYING, 2 BARS. With nothing played, there is no loop (TRACK 1: NOTHING PLAYED, NO LOOP).
+4. Tap SEQ again. The recording closes on the nearest beat and the loop plays at once, round after round. The screen says how long it is, for example TRACK 1 LOOP PLAYING, 2 BARS, or 5 BEATS when it is not whole bars. With nothing played, there is no loop (TRACK 1: NOTHING PLAYED, NO LOOP).
 
 ![Waiting for the first key: TRACK 1 LOOP RECORDING: A KEY STARTS IT in the top line, in red, RECORDING on track 1's line](img/home-rec-wait.png "SEQ with the rhythm stopped: the loop waits for your first key")
 ![Recording: TRACK 1 LOOP RECORDING in the top line, in red, the rhythm running](img/home-recording.png "Recording track 1")
@@ -517,11 +538,15 @@ Tap SEQ while the loop plays: it stops, and is kept (TRACK 1 LOOP STOPPED). Tap 
 
 Hold SEQ a second: the track's loop is cleared, every take of it and its locks with it (TRACK 1 LOOP CLEARED). On a track with nothing of yours, the screen says TRACK 1: NO LOOP HERE. A drum track cleared follows the rhythm again. If the press had started the rhythm to play a stopped loop again, the clear stops the rhythm again.
 
-SEQ acts on the press, so a recording starts and ends where you tap. The screen speaks when you let go, so holding SEQ to clear never says RECORDING. A press shorter than a second is a tap, and a hold on a playing loop first stops it, then clears it.
+SEQ acts on the press, so a recording starts and ends on the beat nearest your tap. The screen speaks when you let go, so holding SEQ to clear never says RECORDING. A press shorter than a second is a tap, and a hold on a playing loop first stops it, then clears it.
 
-A track with a loop is not recorded over: SEQ stops it or plays it again. To record that track anew, clear it first. Your keys play over a loop that plays, and are not recorded.
+SEQ alone never records over a loop: it stops it or plays it again. To add to it, record a layer (below). To record the track anew, clear it first. Your keys play over a loop that plays, and are not recorded.
 
 Notes land on the nearest step of the rhythm, or of the arpeggio when it is on and faster. A recording keeps up to eight bars. At eight it closes by itself and plays, and the screen says so. One track records at a time: SEQ on another track's empty loop closes the recording that was going, which plays, and starts the new one. PLAY stopping the rhythm also closes a recording, and keeps it. A recording still waiting for its first key starts with the rhythm when PLAY starts it.
+
+**Layers.** Hold EDIT and tap SEQ: what you play goes on top of the picked track's loop while it plays (TRACK 2 LOOP: RECORDING ON TOP). Its length stays as it is. Tap SEQ to keep the layer. Hold EDIT and hold SEQ a second: the last layer comes off (TRACK 2 LOOP: LAST LAYER OFF), and again for the one before. The first recording always stays. A loop that was stopped starts with the layer, and so does the rhythm.
+
+**LOOP SPEED.** On the EDIT page, SCENE row, K3 plays the picked track's loop at HALF, NORMAL or DOUBLE speed against the same drums. It changes on the next beat. The jam keeps it. A new loop starts at NORMAL.
 
 A drum track records the drums you play on the keys, each hit on the step it falls on. It is yours from the first hit. With the rhythm stopped, your first hit starts it. A drum track's loop is its own steps: SEQ stops them and plays them again as it does a loop, and SEQ held a second gives the track back to the rhythm.
 
@@ -634,7 +659,7 @@ Hold ARP 0.4 s for the picked track's arpeggio panel: eight controls in two rows
 
 | Control | Choices |
 | --- | --- |
-| ARP ORDER | UP, DOWN, UP DOWN, DOWN UP, AS PLAYED, ANY, CHORD (all the notes together), IN OUT, THUMB (the lowest note between each of the others). |
+| ARP ORDER | UP, DOWN, UP DOWN, DOWN UP, AS PLAYED, ANY, CHORD (all the notes together), IN OUT, THUMB (the lowest note between each of the others), MAQAM (the notes of the maqam on the MAQAM page, quarter tones and all, up from the lowest key you hold and back down). |
 | ARP SPEED | QUARTERS, 8THS, TRIPLETS, 16THS (as DABKE starts), SEXTUPLETS, 32NDS. Changed while it plays, the next note falls on the new speed's next point, so it keeps time. |
 | ARP OVER | 1 OCT, 2 UP, 3 UP, 4 UP, 2 DOWN, 3 DOWN, 2 BOTH WAYS: the octaves it walks over. |
 | ARP LENGTH | How long each note sounds, from 10 % of its step up to TIED, each note running into the next. |
@@ -719,9 +744,9 @@ Up to 0.22, SAVE kept a track's sound as a MY SOUND, on the KEEP THE SOUND page.
 
 ### From 0.22
 
-DABKE 0.41 loads what 0.22 saved, whole: every track's sound, the settings, the loops, the steps, the locks and the MY SOUNDs. It writes nothing until you change something. A song from 0.22 sounds as it did. Each track's DRIVE, MID and HIGH start at 0, its MOVE at the centre with no chop, and ANSWER is OFF. Its reverb is the HALL at SIZE 35, DAMP 50 and PRE 20, a little more present than 0.22's. The arpeggio's settings go to every track's own arpeggio, and if it was on, it is on for the track that was picked. The four places and L start empty.
+DABKE 0.46 loads what 0.22 saved, whole: every track's sound, the settings, the loops, the steps, the locks and the MY SOUNDs. It writes nothing until you change something. A song from 0.22 sounds as it did. Each track's DRIVE, MID and HIGH start at 0, its MOVE at the centre with no chop, and ANSWER is OFF. Its reverb is the HALL at SIZE 35, DAMP 50 and PRE 20, a little more present than 0.22's. The arpeggio's settings go to every track's own arpeggio, and if it was on, it is on for the track that was picked. The four places and L start empty.
 
-0.41 also loads what 0.21, 0.20, 0.19 and the versions before them saved, as 0.22 did. 0.22 and the versions before it do not read what 0.41 saves. What 0.38 and 0.40 saved loads in 0.41 as it is, with PRESSURE SENS at +2.
+0.46 also loads what 0.21, 0.20, 0.19 and the versions before them saved, as 0.22 did. 0.22 and the versions before it do not read what 0.46 saves. What 0.38, 0.40 and 0.41 saved loads in 0.46 as it is: PRESSURE SENS at +2 after 0.38 and 0.40, POLY GLIDE OFF and every loop at NORMAL speed.
 
 ### Back up over USB
 
@@ -763,6 +788,7 @@ VEL AMOUNT is shared by all the tracks. The dots by the title show the row, the 
 | 4 | TUNE | VEL AMOUNT | BEND RANGE | PICKING |
 | 5 | ARP ORDER | ARP SPEED | ARP OVER | ARP LENGTH |
 | 6 | ARP PATTERN | ARP REPEAT | ARP SWING | ARP LATCH |
+| 7 | PLAY | POLY GLIDE | (none) | (none) |
 
 | Knob | What it does |
 | --- | --- |
@@ -783,6 +809,7 @@ VEL AMOUNT is shared by all the tracks. The dots by the title show the row, the 
 | BEND RANGE | 1/4 TONE, 1/2 TONE, 1 TONE, 1 1/2 TONE: how far key pressure and a MIDI pitch wheel bend this sound. Track 1's is also how far key pressure bends the left hand and the bass line. |
 | PICKING | SINGLE or TREMOLO. With TREMOLO, a BUZUQ, OUD or QANUN sound is struck again and again while the key is held, at its ORN SPEED. |
 | Rows 5 and 6 | The picked track's arpeggio (see The arpeggio). |
+| POLY GLIDE | OFF or ON for the picked track, with PLAY on POLY. ON: each new note slides in from the track's nearest note still sounding, in about GLIDE's time, longer for a wide jump. Notes pressed together do not slide into each other. GLIDE at 0, or a jump of more than two octaves: no slide. With PLAY on LEGATO or MONO it shows "--". Each jam keeps its own. |
 
 ---
 
@@ -935,7 +962,7 @@ Tap EDIT: the EDIT page. EDIT again shows its next row, and SELECT turns the row
 | Row | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
 | 1 STEPS | TRACK | LENGTH | DRUM | PITCH STEPS |
-| 2 SCENE | FADE | TOP SOUND | (none) | (none) |
+| 2 SCENE | FADE | TOP SOUND | LOOP SPEED | (none) |
 | 3 MIXER | LEVEL | FX | MUTE | SOLO |
 | 4 ANSWER | ANSWER | ARP RATE | CHANCE | ATTACK |
 | 5 ANSWER MIX | REVERB DECAY | REVERB AMT | CLOUD | MAIN |
@@ -949,6 +976,7 @@ Tap EDIT: the EDIT page. EDIT again shows its next row, and SELECT turns the row
 | PITCH STEPS | FULL: the PITCH knobs and the MIDImix's top knobs move by semitones. MICRO: by quarter tones. The same knob as on the MAQAM page. |
 | FADE | The scene fader, 0 to 100, TOP from 97 up (see The scene). |
 | TOP SOUND | NONE, or TURN: CLEAR. Turn it to clear the top sound. |
+| LOOP SPEED | HALF, NORMAL or DOUBLE: the picked track's loop against the same drums (see Loops). "--" on a track with no loop of a note sound. |
 | LEVEL, FX, MUTE, SOLO | The MIXER (below). |
 | Rows 4 to 6 | ANSWER (see ANSWER). |
 
@@ -1048,7 +1076,7 @@ Over the USB cable the FM-1 is also a sound card. Your computer can record DABKE
 
 **A key on a frozen track does not move its note.** Since 0.38 a key plays on top of what the track holds. To add it to the hold, hold it and press REC.
 
-**SEQ does not record.** The track has a loop already, and SEQ stops it or plays it again. Hold SEQ a second to clear it, then tap SEQ to record.
+**SEQ does not record.** The track has a loop already, and SEQ stops it or plays it again. Hold EDIT and tap SEQ to record on top of it, or hold SEQ a second to clear it, then tap SEQ to record.
 
 **ANSWER plays nothing.** Check ANSWER is ON or ARP, that a VOICE is not OFF, and CHANCE and CLOUD (the EDIT page's ANSWER rows). On ARP it plays only while you hold keys, REC holds notes, or the track's arpeggio runs. A drum sound has no notes to answer. When the FM-1 is busy, an answer that finds no room is not played.
 
@@ -1066,7 +1094,7 @@ Over the USB cable the FM-1 is also a sound card. Your computer can record DABKE
 
 **My changes were not kept.** DABKE saves the jam you are in only when nothing sounds: the rhythm stopped, no note sounding or frozen, and the sound faded out. Press PLAY to stop everything and wait a few seconds before you switch the FM-1 off. To keep a jam for good, SAVE it in a place.
 
-**DABKE started fresh.** Another firmware installed since may have written over DABKE's saves (see Install). So does putting 0.22 or an older DABKE back after 0.38, 0.40 or 0.41.
+**DABKE started fresh.** Another firmware installed since may have written over DABKE's saves (see Install). So does putting 0.22 or an older DABKE back after 0.38 or later.
 
 **TOO MANY NOTES TO KEEP.** The jam has too many notes and locks for one place. Clear a loop or some locks, then SAVE again.
 

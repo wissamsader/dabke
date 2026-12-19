@@ -1,9 +1,11 @@
 # The tracks' loops, from the FM-1 alone (fm1-organ/LOGIC.md version 2). SEL held and a white key picks a track (1 ..
 # 8); SELECT on the home page changes its sound. SEQ is the picked track's loop: on an empty track it records (the
 # rhythm stopped: the first key starts it), SEQ again closes it at once (the bars played kept whole, a loop of them,
-# playing from the next bar); on a loop playing SEQ stops it (kept), again it plays; SEQ held a second clears that
-# track's loop, its locks with it, every other track's kept (a drum sound's own steps: the rhythm's again). The loops
-# play whenever the rhythm runs: PLAY alone stops and starts everything. EDIT held a second is step mode
+# playing from the next bar; 0.42: whole beats, from the beat nearest each press, app/tests/seq_beats.txt, the takes
+# here the same bars, but the left hand's, one beat); on a loop playing SEQ stops it (kept), again it plays; SEQ held
+# a second clears that track's loop, its locks with it, every other track's kept (a drum sound's own steps: the
+# rhythm's again). The loops play whenever the rhythm runs: PLAY alone stops and starts everything. EDIT held a
+# second is step mode
 # (tests/seq.txt); REC freezes (tests/hold.txt). The EDIT page's first row is the picked track (K1), its LENGTH (K2),
 # the drum a tapped step gets (K3) and PITCH STEPS (K4); its second row FADE (the scene fader) and TOP SOUND; the
 # effects page's SENDS and TONE rows are the picked track's sends, CHORUS, DRIVE, LOW, HIGH, CUTOFF and level (0.23; up
@@ -106,7 +108,8 @@ expect rec_track -1
 expect trk_n2 1
 expect trk_takes2 1
 expect trk_key2_0 67
-said TRACK 3 LOOP PLAYING, 1 BAR
+# (0.42) one beat (its end pressed a moment after its start: the beat after its first; 0.41's one bar), said so
+said TRACK 3 LOOP PLAYING, 1 BEAT
 # SEQ on the loop playing: it stops, kept; what is played meanwhile is not recorded. Again: it plays again
 tap SEQ
 wait 30
@@ -156,7 +159,10 @@ expect rec_track 1
 tapkey 9
 wait 300
 tapkey 14
-wait 30
+# (0.42) SEQ again nearer the bar line (up to 0.41 30 ms after the last key): a first take ends on the beat nearest
+# the press (0.41: at the bars begun), so the loop is the bar its two notes are in, each at 0.41's place in it (0.41's
+# loop: that bar and an empty one before it, the bar SEQ was pressed in; now from the beat nearest, that bar's start)
+wait 200
 tap SEQ
 wait 30
 expect trk_n1 2

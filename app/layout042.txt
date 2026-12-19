@@ -1,0 +1,2375 @@
+# (0.43) 0.42's order, for app/layout043.py: each unit's sections as 0.42's object has them (the linker
+# places a file's sections in that order, with the assembler's flags) and each unit's statics in the order
+# 0.42's pass gave them to the compiler (a string by its type and text). Written from 0.42's build (its
+# package dabke-0.42.fwsc to the byte) by `python3 app/layout043.py --record DIR`, DIR its app/build
+unity section .text.fm1_lcd_wait "ax",@progbits
+unity section .text.lcd_sync "ax",@progbits
+unity section .text.lcd_cmd "ax",@progbits
+unity section .text.lcd_data "ax",@progbits
+unity section .text.lcd_window "ax",@progbits
+unity section .text.lcd_fill "ax",@progbits
+unity section .text.glyph "ax",@progbits
+unity section .text.text_w "ax",@progbits
+unity section .text.cv_begin "ax",@progbits
+unity section .text.cv_text "ax",@progbits
+unity section .text.cv_blit "ax",@progbits
+unity section .text.sys_box "ax",@progbits
+unity section .text.hexs "ax",@progbits
+unity section .text.fm1_clock_restore "ax",@progbits
+unity section .text.fm1__p33_xfer "ax",@progbits
+unity section .text.fm1__p33_op "ax",@progbits
+unity section .text.fm1_reboot "ax",@progbits
+unity section .text.fm1_fault_c "ax",@progbits
+unity section .ram_text "ax",@progbits
+unity section .text.memset "ax",@progbits
+unity section .text.memcpy "ax",@progbits
+unity section .text.memcmp "ax",@progbits
+unity section .text.plat_console_open "ax",@progbits
+unity section .text.plat_console_read "ax",@progbits
+unity section .text.plat_console_room "ax",@progbits
+unity section .text.plat_console_write "ax",@progbits
+unity section .text.plat_console_present "ax",@progbits
+unity section .text.plat_ble_state "ax",@progbits
+unity section .text.plat_ble_connected "ax",@progbits
+unity section .text.plat_ble_linked "ax",@progbits
+unity section .text.plat_ble_stream "ax",@progbits
+unity section .text.plat_ble_link_info "ax",@progbits
+unity section .text.plat_ble_start "ax",@progbits
+unity section .text.plat_ble_scan "ax",@progbits
+unity section .text.plat_ble_found "ax",@progbits
+unity section .text.plat_ble_connect "ax",@progbits
+unity section .text.plat_ble_disconnect "ax",@progbits
+unity section .text.plat_ble_device "ax",@progbits
+unity section .text.plat_ble_passkey "ax",@progbits
+unity section .text.plat_ble_enable "ax",@progbits
+unity section .text.plat_log "ax",@progbits
+unity section .text.plat_ble_log_line "ax",@progbits
+unity section .text.plat_ble_log_total "ax",@progbits
+unity section .text.plat_ms "ax",@progbits
+unity section .text.plat_buttons "ax",@progbits
+unity section .text.plat_keys "ax",@progbits
+unity section .text.plat_enc "ax",@progbits
+unity section .text.plat_master "ax",@progbits
+unity section .text.plat_battery "ax",@progbits
+unity section .text.plat_headphones "ax",@progbits
+unity section .text.plat_lights "ax",@progbits
+unity section .text.plat_lights_mid "ax",@progbits
+unity section .text.plat_lights_breath "ax",@progbits
+unity section .text.plat_glow "ax",@progbits
+unity section .text.plat_play_red "ax",@progbits
+unity section .text.plat_leds "ax",@progbits
+unity section .text.plat_lock "ax",@progbits
+unity section .text.plat_unlock "ax",@progbits
+unity section .text.ota_wire_send "ax",@progbits
+unity section .text.plat_sysex_send "ax",@progbits
+unity section .text.plat_sysex_room "ax",@progbits
+unity section .text.plat_sysex_queued "ax",@progbits
+unity section .text.plat_usb_session "ax",@progbits
+unity section .text.plat_sysex_begin "ax",@progbits
+unity section .text.sxs_pkt "ax",@progbits
+unity section .text.plat_sysex_put "ax",@progbits
+unity section .text.plat_sysex_end "ax",@progbits
+unity section .text.plat_data "ax",@progbits
+unity section .text.plat_data_erase "ax",@progbits
+unity section .text.fl_write "ax",@progbits
+unity section .text.plat_data_write "ax",@progbits
+unity section .text.ota_pack7 "ax",@progbits
+unity section .text.ota_send_msg "ax",@progbits
+unity section .text.ota_frame_get "ax",@progbits
+unity section .text.ota_frame_done "ax",@progbits
+unity section .text.ota_take "ax",@progbits
+unity section .text.ota_hs "ax",@progbits
+unity section .text.ota_reply_identity "ax",@progbits
+unity section .text.ota_read "ax",@progbits
+unity section .text.plat_host_read "ax",@progbits
+unity section .text.plat_host_patience "ax",@progbits
+unity section .text.plat_usb_audio_full "ax",@progbits
+unity section .text.plat_usb_play_gain "ax",@progbits
+unity section .text.plat_usb_ch "ax",@progbits
+unity section .text.plat_yield "ax",@progbits
+unity section .text.plat_midi_count "ax",@progbits
+unity section .text.plat_midi_ago "ax",@progbits
+unity section .text.usb_midi_out_ready "ax",@progbits
+unity section .text.plat_midi_out_room "ax",@progbits
+unity section .text.plat_midi_out_link "ax",@progbits
+unity section .text.plat_midi_in_from "ax",@progbits
+unity section .text.plat_midi_in_t24 "ax",@progbits
+unity section .text.plat_midi_in "ax",@progbits
+unity section .text.plat_midi_send "ax",@progbits
+unity section .text.plat_midi_out "ax",@progbits
+unity section .text.plat_usb_host "ax",@progbits
+unity section .text.plat_usb_host_state "ax",@progbits
+unity section .text.plat_usb_host_msg "ax",@progbits
+unity section .text.plat_usb_lost "ax",@progbits
+unity section .text.fm1_adc_start "ax",@progbits
+unity section .text.fm1_adc_read "ax",@progbits
+unity section .text.plat_sense "ax",@progbits
+unity section .text.plat_analog_mask "ax",@progbits
+unity section .text.plat_chip_uid "ax",@progbits
+unity section .text.st_read "ax",@progbits
+unity section .text.st_crc32 "ax",@progbits
+unity section .text.st_head "ax",@progbits
+unity section .text.st_body "ax",@progbits
+unity section .text.st_pool_find "ax",@progbits
+unity section .text.st_current "ax",@progbits
+unity section .text.plat_store_load "ax",@progbits
+unity section .text.plat_store_head "ax",@progbits
+unity section .text.plat_store_size "ax",@progbits
+unity section .text.st_erase "ax",@progbits
+unity section .text.st_pool_drop "ax",@progbits
+unity section .text.st_pool_read "ax",@progbits
+unity section .text.st_pool_rank "ax",@progbits
+unity section .text.st_prog "ax",@progbits
+unity section .text.st_save "ax",@progbits
+unity section .text.plat_store_save "ax",@progbits
+unity section .text.plat_store_room "ax",@progbits
+unity section .text.plat_cpu_pct "ax",@progbits
+unity section .text.plat_xruns "ax",@progbits
+unity section .text.plat_ticks24 "ax",@progbits
+unity section .text.plat_code_window "ax",@progbits
+unity section .text.plat_core "ax",@progbits
+unity section .text.plat_cache_ram "ax",@progbits
+unity section .c1_text "ax",@progbits
+unity section .text.plat_cpu2_set "ax",@progbits
+unity section .text.plat_cpu2_on "ax",@progbits
+unity section .text.fm1_cpu1_retire "ax",@progbits
+unity section .text.plat_cpu2_run "ax",@progbits
+unity section .text.plat_cpu2_wait "ax",@progbits
+unity section .text.plat_cpu2_sync "ax",@progbits
+unity section .text.plat_cpu2_busy "ax",@progbits
+unity section .text.plat_cpu2_gave_up "ax",@progbits
+unity section .text.plat_cpu2_bad "ax",@progbits
+unity section .text.plat_cpu2_barred "ax",@progbits
+unity section .text.plat_cpu2_stack "ax",@progbits
+unity section .text.touch_config "ax",@progbits
+unity section .text.sn_cal_put "ax",@progbits
+unity section .text.sense_cal_reset "ax",@progbits
+unity section .text.touch_on "ax",@progbits
+unity section .text.touch_is_on "ax",@progbits
+unity section .text.touch_curve "ax",@progbits
+unity section .text.touch_sens "ax",@progbits
+unity section .text.touch_sensed "ax",@progbits
+unity section .text.touch_take "ax",@progbits
+unity section .text.touch_update "ax",@progbits
+unity section .text.touch_pressure "ax",@progbits
+unity section .text.touch_down "ax",@progbits
+unity section .text.touch_poll "ax",@progbits
+unity section .text.touch_keys "ax",@progbits
+unity section .text.sense_probe_velocity "ax",@progbits
+unity section .text.touch_vel "ax",@progbits
+unity section .text.touch_vel_contact "ax",@progbits
+unity section .text.sn_cap_add "ax",@progbits
+unity section .text.sn_push "ax",@progbits
+unity section .text.app_key_sample "ax",@progbits
+unity section .text.app_key_drive "ax",@progbits
+unity section .text.app_key_probe "ax",@progbits
+unity section .text.app_key_led_ok "ax",@progbits
+unity section .text.an_put "ax",@progbits
+unity section .text.an_defaults "ax",@progbits
+unity section .text.mv_defaults "ax",@progbits
+unity section .text.an_get "ax",@progbits
+unity section .text.mv_sane "ax",@progbits
+unity section .text.seq_sane "ax",@progbits
+unity section .text.sk_slot "ax",@progbits
+unity section .text.ts_from "ax",@progbits
+unity section .text.ts_from16 "ax",@progbits
+unity section .text.play_own "ax",@progbits
+unity section .text.rv_own "ax",@progbits
+unity section .text.x_start "ax",@progbits
+unity section .text.ta_from_globals "ax",@progbits
+unity section .text.ctl_id "ax",@progbits
+unity section .text.ch_count "ax",@progbits
+unity section .text.ts_sane "ax",@progbits
+unity section .text.ta_start "ax",@progbits
+unity section .text.settings_sane "ax",@progbits
+unity section .text.rhythm_name_copy "ax",@progbits
+unity section .text.preset_make "ax",@progbits
+unity section .text.settings_defaults "ax",@progbits
+unity section .text.view_load "ax",@progbits
+unity section .text.ctl_of "ax",@progbits
+unity section .text.par_eff "ax",@progbits
+unity section .text.par_send "ax",@progbits
+unity section .text.ta_of "ax",@progbits
+unity section .text.ch_engine "ax",@progbits
+unity section .text.arp_send_one "ax",@progbits
+unity section .dab41_code_const "ax",@progbits
+unity section .text.choice_send "ax",@progbits
+unity section .text.mute_eff "ax",@progbits
+unity section .text.solo_send "ax",@progbits
+unity section .text.eq_send "ax",@progbits
+unity section .text.rv_send "ax",@progbits
+unity section .text.maqam_send "ax",@progbits
+unity section .text.drum_send "ax",@progbits
+unity section .text.rhythm_valid "ax",@progbits
+unity section .text.rhythm_find "ax",@progbits
+unity section .text.set_par "ax",@progbits
+unity section .text.set_rhythms "ax",@progbits
+unity section .text.ts_send "ax",@progbits
+unity section .text.push_all "ax",@progbits
+unity section .text.lk_unit "ax",@progbits
+unity section .text.lk_put "ax",@progbits
+unity section .text.tsnd_put "ax",@progbits
+unity section .text.sound_put "ax",@progbits
+unity section .text.preset_give "ax",@progbits
+unity section .text.jam_info "ax",@progbits
+unity section .text.kept_take "ax",@progbits
+unity section .text.app_init "ax",@progbits
+unity section .text.midi_key "ax",@progbits
+unity section .text.app_render "ax",@progbits
+unity section .text.app_panic "ax",@progbits
+unity section .text.cap_at "ax",@progbits
+unity section .text.ann_send "ax",@progbits
+unity section .text.ann_say "ax",@progbits
+unity section .text.app_say "ax",@progbits
+unity section .text.int_text "ax",@progbits
+unity section .text.log_pair "ax",@progbits
+unity section .text.app_log "ax",@progbits
+unity section .text.app_overload "ax",@progbits
+unity section .text.app_sysex "ax",@progbits
+unity section .text.ram_forget "ax",@progbits
+unity section .text.app_ui_init "ax",@progbits
+unity section .text.jam_extras "ax",@progbits
+unity section .text.jam_at "ax",@progbits
+unity section .text.jam_pack "ax",@progbits
+unity section .text.live_to_l "ax",@progbits
+unity section .text.frozen_back "ax",@progbits
+unity section .text.bring_back "ax",@progbits
+unity section .text.jam_apply "ax",@progbits
+unity section .text.jam_new "ax",@progbits
+unity section .text.jam_label "ax",@progbits
+unity section .text.jam_unpack "ax",@progbits
+unity section .text.jam_load "ax",@progbits
+unity section .text.trk_name "ax",@progbits
+unity section .text.row_title "ax",@progbits
+unity section .text.row_say "ax",@progbits
+unity section .text.page_open "ax",@progbits
+unity section .text.step_name "ax",@progbits
+unity section .text.lk_clear "ax",@progbits
+unity section .text.step_unlock "ax",@progbits
+unity section .text.trk_his "ax",@progbits
+unity section .text.loop_state "ax",@progbits
+unity section .text.maqam_apply "ax",@progbits
+unity section .text.set_choice "ax",@progbits
+unity section .text.anything_sounds "ax",@progbits
+unity section .text.play_press "ax",@progbits
+unity section .text.track_keys_down "ax",@progbits
+unity section .text.trk_words "ax",@progbits
+unity section .text.chord_for "ax",@progbits
+unity section .text.freeze_press "ax",@progbits
+unity section .text.grid_view "ax",@progbits
+unity section .text.step_q "ax",@progbits
+unity section .text.trk_loop "ax",@progbits
+unity section .text.trk_nsteps "ax",@progbits
+unity section .text.trk_pages "ax",@progbits
+unity section .text.lk_find "ax",@progbits
+unity section .text.lk_set "ax",@progbits
+unity section .text.lock_full_say "ax",@progbits
+unity section .text.length_set "ax",@progbits
+unity section .text.an_sound_ok "ax",@progbits
+unity section .text.an_sound "ax",@progbits
+unity section .text.an_send "ax",@progbits
+unity section .text.sound_label "ax",@progbits
+unity section .text.track_sound "ax",@progbits
+unity section .text.pick_say "ax",@progbits
+unity section .text.track_pick "ax",@progbits
+unity section .text.track_clear_now "ax",@progbits
+unity section .text.row_id "ax",@progbits
+unity section .text.strip_id "ax",@progbits
+unity section .text.mv_set "ax",@progbits
+unity section .text.chorus_set "ax",@progbits
+unity section .text.note_cents "ax",@progbits
+unity section .text.say_note_tuning "ax",@progbits
+unity section .text.key_track "ax",@progbits
+unity section .text.drone_up "ax",@progbits
+unity section .text.step_trig "ax",@progbits
+unity section .text.lk_count "ax",@progbits
+unity section .text.step_lane "ax",@progbits
+unity section .text.lock_refuse "ax",@progbits
+unity section .text.chorus_words "ax",@progbits
+unity section .text.snd_na "ax",@progbits
+unity section .text.knob_na "ax",@progbits
+unity section .text.hand_take "ax",@progbits
+unity section .text.step_lock "ax",@progbits
+unity section .text.knob_next "ax",@progbits
+unity section .text.an_decay_words "ax",@progbits
+unity section .text.knob_shown "ax",@progbits
+unity section .text.an_k "ax",@progbits
+unity section .text.an_sound_name "ax",@progbits
+unity section .text.an_value_words "ax",@progbits
+unity section .text.maqam_name "ax",@progbits
+unity section .text.instr_other "ax",@progbits
+unity section .text.space_of "ax",@progbits
+unity section .text.mv_bg_value "ax",@progbits
+unity section .text.mv_value_words "ax",@progbits
+unity section .text.trk_fx_set "ax",@progbits
+unity section .text.eq_words "ax",@progbits
+unity section .text.rv_words "ax",@progbits
+unity section .text.bg_send "ax",@progbits
+unity section .text.par_text_at "ax",@progbits
+unity section .text.value_words "ax",@progbits
+unity section .text.strip_word "ax",@progbits
+unity section .text.knob_value "ax",@progbits
+unity section .text.fam_put "ax",@progbits
+unity section .text.part_mute "ax",@progbits
+unity section .text.rec_strip "ax",@progbits
+unity section .text.lk_now "ax",@progbits
+unity section .text.ctl_from "ax",@progbits
+unity section .text.ctl_move "ax",@progbits
+unity section .text.space_say "ax",@progbits
+unity section .text.mv_words "ax",@progbits
+unity section .text.bg_send_say "ax",@progbits
+unity section .text.sel_size "ax",@progbits
+unity section .text.sel_total "ax",@progbits
+unity section .text.lead_pos "ax",@progbits
+unity section .text.sel_pos "ax",@progbits
+unity section .text.trk_sound_step "ax",@progbits
+unity section .text.track_sound_step "ax",@progbits
+unity section .text.strip_say_at "ax",@progbits
+unity section .text.an_sound_pos "ax",@progbits
+unity section .text.knob_step "ax",@progbits
+unity section .text.rhythm_step "ax",@progbits
+unity section .text.mix_master "ax",@progbits
+unity section .text.cc_moved "ax",@progbits
+unity section .text.input "ax",@progbits
+unity section .text.app_input_only "ax",@progbits
+unity section .text.ann_tick "ax",@progbits
+unity section .text.mixc "ax",@progbits
+unity section .text.inks "ax",@progbits
+unity section .text.a_span "ax",@progbits
+unity section .text.a_poly "ax",@progbits
+unity section .text.a_rim "ax",@progbits
+unity section .text.label_frame "ax",@progbits
+unity section .text.caps "ax",@progbits
+unity section .text.text_wf "ax",@progbits
+unity section .text.text_out "ax",@progbits
+unity section .text.TX "ax",@progbits
+unity section .text.TXF "ax",@progbits
+unity section .text.banner "ax",@progbits
+unity section .text.box "ax",@progbits
+unity section .text.a_seg "ax",@progbits
+unity section .text.a_ell "ax",@progbits
+unity section .text.fgc "ax",@progbits
+unity section .text.fig "ax",@progbits
+unity section .text.small_fig "ax",@progbits
+unity section .text.arp_panel_up "ax",@progbits
+unity section .text.step_words "ax",@progbits
+unity section .text.px "ax",@progbits
+unity section .text.seg "ax",@progbits
+unity section .text.pl_to "ax",@progbits
+unity section .text.arc "ax",@progbits
+unity section .text.halfflat "ax",@progbits
+unity section .text.top_line "ax",@progbits
+unity section .text.row_dots "ax",@progbits
+unity section .text.par_norm "ax",@progbits
+unity section .text.boxf "ax",@progbits
+unity section .text.ibar "ax",@progbits
+unity section .text.disc "ax",@progbits
+unity section .text.ilowpass "ax",@progbits
+unity section .text.iwave "ax",@progbits
+unity section .text.idecay "ax",@progbits
+unity section .text.iorn "ax",@progbits
+unity section .text.ilevel "ax",@progbits
+unity section .text.ellipse "ax",@progbits
+unity section .text.kef_row "ax",@progbits
+unity section .text.trap "ax",@progbits
+unity section .text.track_icon "ax",@progbits
+unity section .text.icon "ax",@progbits
+unity section .text.knob_pics "ax",@progbits
+unity section .text.plock "ax",@progbits
+unity section .text.glasses "ax",@progbits
+unity section .text.pbox "ax",@progbits
+unity section .text.pframe "ax",@progbits
+unity section .text.note_word "ax",@progbits
+unity section .text.seq_row "ax",@progbits
+unity section .text.seq_whose "ax",@progbits
+unity section .text.seq_locks "ax",@progbits
+unity section .text.seq_page "ax",@progbits
+unity section .text.clap_of "ax",@progbits
+unity section .text.dance "ax",@progbits
+unity section .text.kef_dome "ax",@progbits
+unity section .text.rrect "ax",@progbits
+unity section .text.singer "ax",@progbits
+unity section .text.strand "ax",@progbits
+unity section .text.key_mid "ax",@progbits
+unity section .text.confetti "ax",@progbits
+unity section .text.T "ax",@progbits
+unity section .text.list_state "ax",@progbits
+unity section .text.list_bar "ax",@progbits
+unity section .text.list_room "ax",@progbits
+unity section .text.home_page "ax",@progbits
+unity section .text.pic_knobs "ax",@progbits
+unity section .text.a_arc "ax",@progbits
+unity section .text.horn "ax",@progbits
+unity section .text.page_frame "ax",@progbits
+unity section .text.strip "ax",@progbits
+unity section .text.loop_say "ax",@progbits
+unity section .text.engine_watch "ax",@progbits
+unity section .text.save_settings "ax",@progbits
+unity section .text.panel_head_sig "ax",@progbits
+unity section .text.list_sig "ax",@progbits
+unity section .text.seq_sig "ax",@progbits
+unity section .text.app_frame "ax",@progbits
+unity section .text.app_update_save "ax",@progbits
+unity section .text.app_backup_playing "ax",@progbits
+unity section .text.app_backup_flush "ax",@progbits
+unity section .text.app_backup_hold "ax",@progbits
+unity section .text.app_backup_restored "ax",@progbits
+unity section .text.plat_bta_streams "ax",@progbits
+unity section .text.uac_render_start "ax",@progbits
+unity section .text.uac_tap "ax",@progbits
+unity section .text.uac_play "ax",@progbits
+unity section .text.fm1_alnk0_irq "ax",@progbits
+unity section .text.fm1__sr_bits "ax",@progbits
+unity section .text.sie_wr "ax",@progbits
+unity section .text.sie_rd "ax",@progbits
+unity section .text.uac_service "ax",@progbits
+unity section .text.midi_enqueue "ax",@progbits
+unity section .text.uac_rate_set "ax",@progbits
+unity section .text.e0_chunk "ax",@progbits
+unity section .text.usb_str_desc "ax",@progbits
+unity section .text.e0_send "ax",@progbits
+unity section .text.uac_ep4_reset "ax",@progbits
+unity section .text.uo_ep4_reset "ax",@progbits
+unity section .text.uac_stream "ax",@progbits
+unity section .text.sx_over "ax",@progbits
+unity section .text.sysex_byte "ax",@progbits
+unity section .text.um_put "ax",@progbits
+unity section .text.fm1_timer5_irq "ax",@progbits
+unity section .text.plat_stack_left "ax",@progbits
+unity section .text.plat_stats_enable "ax",@progbits
+unity section .text.plat_stats_on "ax",@progbits
+unity section .text.plat_stack_least_ever "ax",@progbits
+unity section .text.fm1_p33_read "ax",@progbits
+unity section .text.fm1_enter_uboot "ax",@progbits
+unity section .text.boot_rc_tree "ax",@progbits
+unity section .text.boot_rc_len "ax",@progbits
+unity section .text.boot_rc_rtree "ax",@progbits
+unity section .text.boot_lzma "ax",@progbits
+unity section .text.boot_image "ax",@progbits
+unity section .text.bu_crc "ax",@progbits
+unity section .text.ota_erase "ax",@progbits
+unity section .text.ota_unstage "ax",@progbits
+unity section .text.lcd_spin "ax",@progbits
+unity section .text.fm1_input_init "ax",@progbits
+unity section .text.panel_valid "ax",@progbits
+unity section .text.panel_init "ax",@progbits
+unity section .text.usb_start "ax",@progbits
+unity section .text.fm1_guard_lock_top "ax",@progbits
+unity section .text.usb_retry "ax",@progbits
+unity section .text.usb_detach "ax",@progbits
+unity section .text.fm1_delay_ms "ax",@progbits
+unity section .text.log_line_send "ax",@progbits
+unity section .text.log_frame "ax",@progbits
+unity section .text.ota_service "ax",@progbits
+unity section .text.ota_show "ax",@progbits
+unity section .text.ota_jl_enc_k "ax",@progbits
+unity section .text.ota_crc16 "ax",@progbits
+unity section .text.ota_session "ax",@progbits
+unity section .text.enter_uboot "ax",@progbits
+unity section .text.uh_wait "ax",@progbits
+unity section .text.uh_host_up "ax",@progbits
+unity section .text.uh_csr0 "ax",@progbits
+unity section .text.uh_ctl "ax",@progbits
+unity section .text.uh_hub_status "ax",@progbits
+unity section .text.uh_probe "ax",@progbits
+unity section .text.uh_hub_port_probe "ax",@progbits
+unity section .text.uh_start_ep "ax",@progbits
+unity section .text.rs_show "ax",@progbits
+unity section .text.bu_frame "ax",@progbits
+unity section .text.fm1_main "ax",@progbits
+unity section .text.fm1_cstart "ax",@progbits
+unity section .noinit "aw",@progbits
+unity section .rodata.str1.1 "aMS",@progbits,1
+unity section .rodata "a",@progbits
+unity section .data "aw",@progbits
+unity section .bss "aw",@nobits
+unity section .bss.plat_cache_ram "aw",@nobits
+unity section .pool "aw",@progbits
+unity section .rodata.cst4 "aM",@progbits,4
+unity section .rodata.cst8 "aM",@progbits,8
+unity section .rodata.cst16 "aM",@progbits,16
+unity section .dab41_ro_const "a",@progbits
+unity section .dab41_bss "aw",@progbits
+unity section .rodata.cst32 "aM",@progbits,32
+unity static @fm1_fault_c.in_fault
+unity static @fm1_crash
+unity static @fm1_crash_ctx
+unity static private unnamed_addr constant [1 x i8] zeroinitializer, align 1
+unity static @fm1_ms
+unity static @fm1_in
+unity static @panel
+unity static @remote
+unity static @master_pos
+unity static @plat_battery.AT
+unity static @usb
+unity static @batt_raw
+unity static @batt_bars
+unity static @plat_lights.level
+unity static @led_pos
+unity static @fm1_led
+unity static @fm1_led_dim
+unity static @fm1_led_mid
+unity static @fm1_led_breath
+unity static @glow_on
+unity static @play_red
+unity static @lock_depth
+unity static @lock_t0
+unity static @lock_ra
+unity static @lock_max
+unity static @lock_from
+unity static @sx_busy
+unity static @so_w
+unity static @so_r
+unity static @sxs
+unity static @flash_ok
+unity static @ota_try_ms
+unity static @ota_deadline
+unity static @uac_full
+unity static @usb_play_q12
+unity static @midi_n
+unity static @midi_t
+unity static @midi_in_from
+unity static @mi_r
+unity static @mi_w
+unity static @midi_in_q
+unity static @in_tick
+unity static @midi_usb_lost
+unity static @fm1_an
+unity static @FM1_KEYMAP
+unity static @audio_cpu_pct
+unity static @audio_xruns
+unity static @plat_cache_ram.r
+unity static @fm1_cpu1_mb
+unity static @fm1_flash_cpu1_idle
+unity static @fm1_cpu1_on
+unity static @cpu2_booting
+unity static @bootguard
+unity static @fm1_cpu1_gave_up
+unity static @cpu2_painted
+unity static @touch_live
+unity static @touch_held
+unity static @touch_c
+unity static @touch_s
+unity static @p_t
+unity static @sn_key
+unity static @p_on
+unity static @p_s
+unity static @p_val
+unity static @p_base
+unity static @p_t0
+unity static @touch_v
+unity static @app_init.cores
+unity static @jam_buf
+unity static @jam_buf2
+unity static @store_hold
+unity static @set
+unity static @seq_got
+unity static @ui
+unity static @set_dirty
+unity static @boot_ui
+unity static @hush
+unity static private unnamed_addr constant [5 x i8] c"trk \00", align 1
+unity static private unnamed_addr constant [8 x i8] c" touch \00", align 1
+unity static private unnamed_addr constant [7 x i8] c" mode \00", align 1
+unity static private unnamed_addr constant [8 x i8] c" range \00", align 1
+unity static private unnamed_addr constant [6 x i8] c"lean \00", align 1
+unity static private unnamed_addr constant [5 x i8] c" on \00", align 1
+unity static private unnamed_addr constant [7 x i8] c" peak \00", align 1
+unity static private unnamed_addr constant [6 x i8] c" raw \00", align 1
+unity static private unnamed_addr constant [7 x i8] c"eng p \00", align 1
+unity static private unnamed_addr constant [8 x i8] c" cents \00", align 1
+unity static private unnamed_addr constant [5 x i8] c" tr \00", align 1
+unity static private unnamed_addr constant [5 x i8] c"vib \00", align 1
+unity static private unnamed_addr constant [6 x i8] c" dly \00", align 1
+unity static private unnamed_addr constant [6 x i8] c" orn \00", align 1
+unity static private unnamed_addr constant [6 x i8] c" row \00", align 1
+unity static private unnamed_addr constant [5 x i8] c"key \00", align 1
+unity static private unnamed_addr constant [4 x i8] c" n \00", align 1
+unity static private unnamed_addr constant [4 x i8] c" m \00", align 1
+unity static private unnamed_addr constant [4 x i8] c" f \00", align 1
+unity static private unnamed_addr constant [4 x i8] c" p \00", align 1
+unity static private unnamed_addr constant [4 x i8] c" a \00", align 1
+unity static @ms_now
+unity static @t_now
+unity static @sqk
+unity static @sq_dirty
+unity static @set_changed_at
+unity static @app_frame.edit_shown
+unity static @backup_hold
+unity static @abuf
+unity static @fm1b_dbg
+unity static @fm1_timer5_irq.sub
+unity static @fm1_timer5_irq.t5_prev
+unity static @t5_gap_max
+unity static @t5_late
+unity static @usb_due
+unity static @t5_run_max
+unity static @fm1_timer5_irq.last
+unity static @fm1_timer5_irq.acc
+unity static @fm1_boot
+unity static @wdt_stage
+unity static @safe_mode
+unity static @fm1_cpu1_bar
+unity static @clock_fix
+unity static @fm1__dim_t
+unity static @fm1__br_sel
+unity static @fm1__mid_n
+unity static @sx_out_q
+unity static @fm1_p33_timeouts
+unity static @ota_dec
+unity static @ota_msg
+unity static @ota_wire
+unity static @sx_made
+unity static @sx_taken
+unity static @sx_ep
+unity static @sx_epoch
+unity static @sx_r
+unity static @sx_frame
+unity static @ota_reply_identity.ID
+unity static @mo_w
+unity static @mo_r
+unity static @uh
+unity static @midi_links
+unity static @midi_out_q
+unity static @st_buf
+unity static @st_pool_scan
+unity static @st_sector.map
+unity static @st_crc32.T
+unity static @st_ps
+unity static @fm1_cpu1_fault
+unity static @sn_cfg
+unity static @sn_analog
+unity static @SN_DFLOOR0
+unity static @sn_cal_changed
+unity static @sn_ev_r
+unity static @sn_ev_w
+unity static @sn_ev
+unity static @sn_probe
+unity static @sn_samples
+unity static @sn_cap_w
+unity static @sn_cap
+unity static @sn_cap_seq
+unity static @A_START
+unity static @A_TOP
+unity static @A_AT
+unity static @PAR
+unity static private unnamed_addr constant [5 x i8] c"LEAD\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"LEFT\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"BASS LINE\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"DRUMS\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"DRONE VOL\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"TEMPO\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"TONE\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"BUZZ\00", align 1
+unity static private unnamed_addr constant [12 x i8] c"PIPES APART\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"BREATH\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"BODY\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"ATTACK\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"RELEASE\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"GLIDE\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"VIB SPEED\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"VIB DEPTH\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"VIB DELAY\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"ORN SPEED\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"HOW OFTEN\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"DELAY MIX\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"DELAY TIME\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"REPEATS\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"REVERB MIX\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"DRIVE\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"CHORUS\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"WEDDING PA\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"BRIGHTNESS\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"WOBBLE\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"TAPE AGE\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"HISS\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"TRANSPOSE\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"TUNE\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"VEL AMOUNT\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"BASS TONE\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"BASS DECAY\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"SWING\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"ACCENT\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"LOOSENESS\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"LOW / HIGH\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"KIT TUNE\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"KIT LENGTH\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"KIT TONE\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"DARBUKA\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"KICK\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"CLAPS\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"RIQ, SAGAT\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"ARP LENGTH\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"CUTOFF\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"LOW\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"DELAY SEND\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"PITCH\00", align 1
+unity static private unnamed_addr constant [12 x i8] c"REVERB SEND\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"HIGH\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"MID\00", align 1
+unity static @ts_from16.o
+unity static @ts_from16.ID
+unity static @MODEL_DEF
+unity static @TSC
+unity static @CHOICE
+unity static private unnamed_addr constant [11 x i8] c"INSTRUMENT\00", align 1
+unity static @MODEL_NAME
+unity static private unnamed_addr constant [5 x i8] c"PLAY\00", align 1
+unity static @N_PLAY
+unity static private unnamed_addr constant [7 x i8] c"DOUBLE\00", align 1
+unity static @N_DOUBLE
+unity static private unnamed_addr constant [9 x i8] c"ORNAMENT\00", align 1
+unity static @N_ORN
+unity static private unnamed_addr constant [9 x i8] c"TRILL TO\00", align 1
+unity static @N_TRILL
+unity static private unnamed_addr constant [8 x i8] c"PICKING\00", align 1
+unity static @N_PICK
+unity static private unnamed_addr constant [6 x i8] c"DRONE\00", align 1
+unity static @N_DRONE
+unity static private unnamed_addr constant [6 x i8] c"SOUND\00", align 1
+unity static @N_DSND
+unity static private unnamed_addr constant [12 x i8] c"DRONE PITCH\00", align 1
+unity static @N_DOCT
+unity static private unnamed_addr constant [11 x i8] c"BEND RANGE\00", align 1
+unity static @N_BEND
+unity static private unnamed_addr constant [11 x i8] c"DELAY SYNC\00", align 1
+unity static @N_DSYNC
+unity static private unnamed_addr constant [9 x i8] c"PRESSURE\00", align 1
+unity static @N_PRESS
+unity static private unnamed_addr constant [10 x i8] c"KEY TOUCH\00", align 1
+unity static @N_TOUCH
+unity static private unnamed_addr constant [11 x i8] c"LEFT SOUND\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"BASS SOUND\00", align 1
+unity static @N_BASSM
+unity static private unnamed_addr constant [11 x i8] c"CHORD TYPE\00", align 1
+unity static @N_CHORD
+unity static private unnamed_addr constant [10 x i8] c"VARIATION\00", align 1
+unity static @N_VAR
+unity static private unnamed_addr constant [10 x i8] c"ADD CLAPS\00", align 1
+unity static @OFF_ON
+unity static private unnamed_addr constant [8 x i8] c"ADD RIQ\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"ADD SAGAT\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"ADD KICK\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"AUTO FILL\00", align 1
+unity static @N_AUTOFILL
+unity static private unnamed_addr constant [8 x i8] c"FILL IS\00", align 1
+unity static @N_FILL
+unity static private unnamed_addr constant [11 x i8] c"SYNC START\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"LEFT KEYS\00", align 1
+unity static @N_LEFT
+unity static private unnamed_addr constant [8 x i8] c"BACKING\00", align 1
+unity static @N_BACKING
+unity static private unnamed_addr constant [11 x i8] c"BASS PLAYS\00", align 1
+unity static @N_BASSPLAY
+unity static private unnamed_addr constant [10 x i8] c"ARP ORDER\00", align 1
+unity static @N_ARPM
+unity static private unnamed_addr constant [10 x i8] c"ARP SPEED\00", align 1
+unity static @N_ARPR
+unity static private unnamed_addr constant [9 x i8] c"ARP OVER\00", align 1
+unity static @N_ARPO
+unity static private unnamed_addr constant [11 x i8] c"HOME SCENE\00", align 1
+unity static @N_SCENE
+unity static private unnamed_addr constant [9 x i8] c"USB PORT\00", align 1
+unity static @N_USB
+unity static private unnamed_addr constant [6 x i8] c"MAQAM\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"ROOT\00", align 1
+unity static @NOTE_NAME
+unity static private unnamed_addr constant [11 x i8] c"HOME PANEL\00", align 1
+unity static @N_PANEL
+unity static private unnamed_addr constant [12 x i8] c"ARP PATTERN\00", align 1
+unity static @N_ARPPAT
+unity static private unnamed_addr constant [11 x i8] c"ARP REPEAT\00", align 1
+unity static @N_ARPREP
+unity static private unnamed_addr constant [10 x i8] c"ARP SWING\00", align 1
+unity static @N_ARPSW
+unity static private unnamed_addr constant [10 x i8] c"ARP LATCH\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"KICK SOUND\00", align 1
+unity static @N_KICKV
+unity static private unnamed_addr constant [12 x i8] c"DRUMS SOUND\00", align 1
+unity static @N_DARBV
+unity static private unnamed_addr constant [12 x i8] c"CLAPS SOUND\00", align 1
+unity static @N_CLAPV
+unity static private unnamed_addr constant [10 x i8] c"RIQ SOUND\00", align 1
+unity static @N_RIQV
+unity static private unnamed_addr constant [5 x i8] c"HOLD\00", align 1
+unity static private unnamed_addr constant [12 x i8] c"PITCH STEPS\00", align 1
+unity static @N_PSTEPS
+unity static private unnamed_addr constant [7 x i8] c"MIJWIZ\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"ZURNA\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"KEY LEAD\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"VIOLIN\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"NEY\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"ACCORDION\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"STRINGS\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"ORGAN\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"BUZUQ\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"OUD\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"QANUN\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"BRASS\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"SQUARE\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"LEGATO\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"MONO\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"POLY\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"OFF\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"OCT DOWN\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"OCT UP\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"MORDENT\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"TURN\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"SCOOP\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"TRILL\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"SHAKE\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"AUTO\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"NEXT NOTE\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"1/2 TONE\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"1/4 TONE\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"SINGLE\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"TREMOLO\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"TONIC\00", align 1
+unity static private unnamed_addr constant [12 x i8] c"TONIC + 5TH\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"LEFT KEY\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"MIDDLE\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"1 TONE\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"1 1/2 TONE\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"OWN TIME\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"1/8\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"3/16\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"1/4\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"NOTHING\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"BEND UP\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"BEND DOWN\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"VIBRATO\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"BRIGHTER\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"PLAIN\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"VELOCITY\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"ROUND\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"SYNTH\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"WOODY\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"PICKED\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"FIFTHS\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"BUSY\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"HEAVY\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"BY ITSELF\00", align 1
+unity static private unnamed_addr constant [3 x i8] c"ON\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"NEVER\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"2 BARS\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"4 BARS\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"8 BARS\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"16 BARS\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"ROLL\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"BREAK\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"STOPS\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"SAME\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"SPLIT\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"BASS\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"STABS\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"HELD\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"ARPEGGIO\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"NONE\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"PATTERN\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"OCTAVES\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"WALKING\00", align 1
+unity static private unnamed_addr constant [3 x i8] c"UP\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"DOWN\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"UP DOWN\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"DOWN UP\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"AS PLAYED\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"ANY\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"CHORD\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"IN OUT\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"THUMB\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"QUARTERS\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"8THS\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"TRIPLETS\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"16THS\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"SEXTUPLETS\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"32NDS\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"1 OCT\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"2 UP\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"3 UP\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"4 UP\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"2 DOWN\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"3 DOWN\00", align 1
+unity static private unnamed_addr constant [12 x i8] c"2 BOTH WAYS\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"PORTRAIT\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"STAGE\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"DANCERS\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"CASSETTE\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"COMPUTER\00", align 1
+unity static private unnamed_addr constant [2 x i8] c"C\00", align 1
+unity static private unnamed_addr constant [3 x i8] c"C#\00", align 1
+unity static private unnamed_addr constant [2 x i8] c"D\00", align 1
+unity static private unnamed_addr constant [3 x i8] c"Eb\00", align 1
+unity static private unnamed_addr constant [2 x i8] c"E\00", align 1
+unity static private unnamed_addr constant [2 x i8] c"F\00", align 1
+unity static private unnamed_addr constant [3 x i8] c"F#\00", align 1
+unity static private unnamed_addr constant [2 x i8] c"G\00", align 1
+unity static private unnamed_addr constant [3 x i8] c"Ab\00", align 1
+unity static private unnamed_addr constant [2 x i8] c"A\00", align 1
+unity static private unnamed_addr constant [3 x i8] c"Bb\00", align 1
+unity static private unnamed_addr constant [2 x i8] c"B\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"DIALS\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"STEPS\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"NOTES\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"MIX\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"ALL\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"3-3-2\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"MAQSUM\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"SAIDI\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"GALLOP\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"OFFBEATS\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"PAIRS\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"ACCENTS\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"ONCE\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"TWICE\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"3 TIMES\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"4 TIMES\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"AS RHYTHM\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"LIGHT\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"MEDIUM\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"FULL\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"MACHINE\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"BOOM\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"TIGHT\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"THUMP\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"CLAY\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"DEEP\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"BRIGHT\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"METAL\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"HANDS\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"CROWD\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"SNAPS\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"ROOM\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"DARK\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"LONG\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"MICRO\00", align 1
+unity static @RV_MAX
+unity static @RV_START
+unity static @PART_PAR
+unity static @settings_from6.o
+unity static @HOME_CH
+unity static @settings_from6.DRP
+unity static @settings_from6.LANE
+unity static @PAR_SC
+unity static @arp_send_one.TC
+unity static @arp_send_one.TX_
+unity static @ch_engine.FILLS
+unity static @ch_engine.BENDS
+unity static @ARP_RATE
+unity static @own_send.g
+unity static private unnamed_addr constant [6 x i8] c"MINE \00", align 1
+unity static @settings_defaults.o
+unity static @PRESETS
+unity static @preset_make.ID
+unity static private unnamed_addr constant [12 x i8] c"MIJWIZ BUZZ\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"FAST LEAD\00", align 1
+unity static private unnamed_addr constant [13 x i8] c"WHISTLE LEAD\00", align 1
+unity static private unnamed_addr constant [12 x i8] c"SQUARE LEAD\00", align 1
+unity static private unnamed_addr constant [14 x i8] c"BUZUQ TREMOLO\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"SAZ\00", align 1
+unity static private unnamed_addr constant [14 x i8] c"QANUN TREMOLO\00", align 1
+unity static private unnamed_addr constant [14 x i8] c"WEDDING ZURNA\00", align 1
+unity static private unnamed_addr constant [16 x i8] c"CASSETTE MIJWIZ\00", align 1
+unity static private unnamed_addr constant [12 x i8] c"SHAABI LEAD\00", align 1
+unity static @preset_give.o
+unity static @tsnd_put.ID
+unity static @kept_take.k1
+unity static @usb_lost_req
+unity static @midi_held
+unity static @mix_w
+unity static @mix_r
+unity static @mix_ring
+unity static @midi_pick
+unity static @ann
+unity static @bu
+unity static @jam_used
+unity static @jam_rhy
+unity static @jam_tempo
+unity static @S41_SENS_LOG
+unity static @PAGE_TITLE
+unity static private unnamed_addr constant [8 x i8] c"FILL IN\00", align 1
+unity static private unnamed_addr constant [16 x i8] c"EVERYTHING KEPT\00", align 1
+unity static @fresh_start.OBJ
+unity static @fresh_start.FRESH
+unity static private unnamed_addr constant [18 x i8] c"NOT STARTED FRESH\00", align 1
+unity static private unnamed_addr constant [14 x i8] c"STARTED FRESH\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"NEW JAM\00", align 1
+unity static private unnamed_addr constant [23 x i8] c"THE ONE BEFORE IS IN L\00", align 1
+unity static @dev_sens
+unity static @jam_stats
+unity static private unnamed_addr constant [18 x i8] c"COULD NOT KEEP IT\00", align 1
+unity static private unnamed_addr constant [23 x i8] c"TOO MANY NOTES TO KEEP\00", align 1
+unity static private unnamed_addr constant [16 x i8] c"NOTHING CHANGED\00", align 1
+unity static @jx
+unity static @dev_keep
+unity static private unnamed_addr constant [17 x i8] c"NOTHING IN L YET\00", align 1
+unity static private unnamed_addr constant [16 x i8] c"NOTHING TO LOAD\00", align 1
+unity static private unnamed_addr constant [27 x i8] c"THAT JAM COULD NOT BE READ\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"LOADED\00", align 1
+unity static private unnamed_addr constant [17 x i8] c"NEW: A CLEAN JAM\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"L: \00", align 1
+unity static private unnamed_addr constant [7 x i8] c"PLACE \00", align 1
+unity static private unnamed_addr constant [18 x i8] c"NOTHING IN IT YET\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"FREE\00", align 1
+unity static private unnamed_addr constant [2 x i8] c" \00", align 1
+unity static private unnamed_addr constant [16 x i8] c": LOCKS REMOVED\00", align 1
+unity static private unnamed_addr constant [11 x i8] c": NO LOCKS\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"STEP \00", align 1
+unity static private unnamed_addr constant [13 x i8] c"KEEP THE JAM\00", align 1
+unity static private unnamed_addr constant [23 x i8] c"SAVE KEEPS, PLAY LOADS\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"LOAD L?\00", align 1
+unity static private unnamed_addr constant [17 x i8] c"START A NEW JAM?\00", align 1
+unity static private unnamed_addr constant [19 x i8] c"SAVE AGAIN OR PLAY\00", align 1
+unity static private unnamed_addr constant [8 x i8] c" IN USE\00", align 1
+unity static private unnamed_addr constant [23 x i8] c"SAVE AGAIN REPLACES IT\00", align 1
+unity static @jam_keep.a
+unity static private unnamed_addr constant [18 x i8] c"THE FLASH REFUSED\00", align 1
+unity static private unnamed_addr constant [22 x i8] c"CLEAR A LOOP OR LOCKS\00", align 1
+unity static @model_defaults.ID
+unity static private unnamed_addr constant [20 x i8] c": ADDED TO THE HOLD\00", align 1
+unity static @trk_name.n
+unity static private unnamed_addr constant [7 x i8] c"TRACK \00", align 1
+unity static private unnamed_addr constant [29 x i8] c": A DRUM SOUND HOLDS NO NOTE\00", align 1
+unity static private unnamed_addr constant [8 x i8] c" FROZEN\00", align 1
+unity static private unnamed_addr constant [8 x i8] c" LET GO\00", align 1
+unity static @page_step.b
+unity static private unnamed_addr constant [7 x i8] c" STEPS\00", align 1
+unity static @gview_of
+unity static @gview_div
+unity static @gview
+unity static @gview_len
+unity static private unnamed_addr constant [14 x i8] c" IS RECORDING\00", align 1
+unity static private unnamed_addr constant [23 x i8] c"NO ROOM FOR MORE LOCKS\00", align 1
+unity static @page_say.b
+unity static private unnamed_addr constant [5 x i8] c" OF \00", align 1
+unity static private unnamed_addr constant [2 x i8] c"+\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"OCTAVE\00", align 1
+unity static @PAGE_ROWS
+unity static private unnamed_addr constant [3 x i8] c": \00", align 1
+unity static private unnamed_addr constant [11 x i8] c"BACKGROUND\00", align 1
+unity static @ROW_NAME
+unity static private unnamed_addr constant [6 x i8] c"TRACK\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"PLAYING\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"TUNING\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"SENDS\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"MOVE\00", align 1
+unity static private unnamed_addr constant [28 x i8] c"ALL TRACKS DELAY AND REVERB\00", align 1
+unity static private unnamed_addr constant [18 x i8] c"ALL TRACKS REVERB\00", align 1
+unity static private unnamed_addr constant [22 x i8] c"ALL TRACKS WEDDING PA\00", align 1
+unity static private unnamed_addr constant [16 x i8] c"ALL TRACKS TAPE\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"MASTER EQ\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"PIPES\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"SHAPE\00", align 1
+unity static private unnamed_addr constant [15 x i8] c"TUNE AND TOUCH\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"ARP\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"ARP RHYTHM\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"ORNAMENTS\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"SETTINGS\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"FEEL\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"ADD\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"FILLS\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"LEFT HAND\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"SOUNDS\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"ONE DRUM\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"KIT\00", align 1
+unity static private unnamed_addr constant [12 x i8] c"DRUM LEVELS\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"SCENE\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"MIXER\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"ANSWER\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"ANSWER MIX\00", align 1
+unity static private unnamed_addr constant [14 x i8] c"ANSWER VOICES\00", align 1
+unity static private unnamed_addr constant [32 x i8] c"STEP MODE: WHITE KEYS ARE STEPS\00", align 1
+unity static private unnamed_addr constant [14 x i8] c"STEP MODE OFF\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"MY SOUND \00", align 1
+unity static @FAM_NAME
+unity static @FAM_LIST
+unity static private unnamed_addr constant [4 x i8] c"RIQ\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"HOME\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"EFFECTS\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"RHYTHM\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"EDIT\00", align 1
+unity static private unnamed_addr constant [13 x i8] c"ARPEGGIO ON:\00", align 1
+unity static private unnamed_addr constant [21 x i8] c"ONLY ON A NOTE SOUND\00", align 1
+unity static private unnamed_addr constant [25 x i8] c"NOT ON THE DRONE'S TRACK\00", align 1
+unity static private unnamed_addr constant [12 x i8] c"ARPEGGIO ON\00", align 1
+unity static private unnamed_addr constant [13 x i8] c"ARPEGGIO OFF\00", align 1
+unity static private unnamed_addr constant [15 x i8] c": NO LOOP HERE\00", align 1
+unity static private unnamed_addr constant [14 x i8] c" LOOP CLEARED\00", align 1
+unity static private unnamed_addr constant [7 x i8] c" RESET\00", align 1
+unity static @ROWS
+unity static private unnamed_addr constant [12 x i8] c"ALL STOPPED\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"ALL BACK\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"PLAYS\00", align 1
+unity static @WHITE_IX
+unity static private unnamed_addr constant [28 x i8] c"PICKED: ON FX AND THE MIXER\00", align 1
+unity static @BLACK_IX
+unity static private unnamed_addr constant [2 x i8] c":\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"AS IT IS\00", align 1
+unity static private unnamed_addr constant [13 x i8] c"QUARTER FLAT\00", align 1
+unity static private unnamed_addr constant [4 x i8] c" CT\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"DRONE ON\00", align 1
+unity static @HOME_DRUM
+unity static @ARP_ROW
+unity static private unnamed_addr constant [11 x i8] c"THE RHYTHM\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"THE TEMPO\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"MUTE\00", align 1
+unity static private unnamed_addr constant [26 x i8] c"NO TRACK HAS A DRUM SOUND\00", align 1
+unity static private unnamed_addr constant [19 x i8] c"BACKGROUND EFFECTS\00", align 1
+unity static private unnamed_addr constant [14 x i8] c": EFFECTS OFF\00", align 1
+unity static private unnamed_addr constant [13 x i8] c": EFFECTS ON\00", align 1
+unity static private unnamed_addr constant [16 x i8] c"BACKGROUND MUTE\00", align 1
+unity static private unnamed_addr constant [16 x i8] c"BACKGROUND SOLO\00", align 1
+unity static private unnamed_addr constant [10 x i8] c": SOLO ON\00", align 1
+unity static private unnamed_addr constant [11 x i8] c": SOLO OFF\00", align 1
+unity static @knob_step.W
+unity static private unnamed_addr constant [7 x i8] c"EQ LOW\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"EQ MID\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"EQ HIGH\00", align 1
+unity static @knob_step.W.393
+unity static private unnamed_addr constant [12 x i8] c"REVERB TYPE\00", align 1
+unity static private unnamed_addr constant [12 x i8] c"REVERB SIZE\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"DAMP\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"PRE DELAY\00", align 1
+unity static @knob_step.b
+unity static private unnamed_addr constant [29 x i8] c": A TAP ADDS THE KEYS' NOTES\00", align 1
+unity static @DRUM_NAME
+unity static private unnamed_addr constant [10 x i8] c": CHORUS \00", align 1
+unity static private unnamed_addr constant [25 x i8] c"DELAY SYNC SETS THE TIME\00", align 1
+unity static private unnamed_addr constant [30 x i8] c"TRACK 1'S BEND RANGE MOVES IT\00", align 1
+unity static private unnamed_addr constant [24 x i8] c"TRACK 1'S TUNE MOVES IT\00", align 1
+unity static private unnamed_addr constant [29 x i8] c"TRACK 1'S TRANSPOSE MOVES IT\00", align 1
+unity static private unnamed_addr constant [20 x i8] c"NOT ON A BASS SOUND\00", align 1
+unity static private unnamed_addr constant [27 x i8] c"TRACK 1'S VIBRATO MOVES IT\00", align 1
+unity static private unnamed_addr constant [21 x i8] c"ONLY ON A LEAD SOUND\00", align 1
+unity static @kv_locked
+unity static private unnamed_addr constant [13 x i8] c"REVERB DECAY\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"MAIN\00", align 1
+unity static @A_WORD
+unity static @MV_WORD
+unity static private unnamed_addr constant [3 x i8] c"--\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"ADD RHYTHM\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"DEPTH\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"ITS CENTS\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"NOTE\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"SPACE\00", align 1
+unity static private unnamed_addr constant [3 x i8] c"FX\00", align 1
+unity static private unnamed_addr constant [2 x i8] c"-\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"SOLO\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"REVERB\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"SIZE\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"PRE\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"DRUM\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"DRUM LEVEL\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"DRUM TUNE\00", align 1
+unity static private unnamed_addr constant [3 x i8] c" %\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"DRUM DECAY\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"LENGTH\00", align 1
+unity static private unnamed_addr constant [8 x i8] c" PLAYED\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"THE KEYS\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"FADE\00", align 1
+unity static private unnamed_addr constant [5 x i8] c" TOP\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"TOP SOUND\00", align 1
+unity static private unnamed_addr constant [12 x i8] c"TURN: CLEAR\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"PART\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"MUTED\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"TIED\00", align 1
+unity static private unnamed_addr constant [16 x i8] c"ANSWER ARP RATE\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"CHANCE\00", align 1
+unity static private unnamed_addr constant [14 x i8] c"ANSWER ATTACK\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"REVERB AMT\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"CLOUD\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"VOICE 1\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"VOICE 2\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"VOICE 3\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"DELAY\00", align 1
+unity static @N_ANSWER
+unity static @an_value_words.W
+unity static private unnamed_addr constant [9 x i8] c"TOGETHER\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"SMALL\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"WIDE\00", align 1
+unity static private unnamed_addr constant [3 x i8] c" S\00", align 1
+unity static private unnamed_addr constant [4 x i8] c" MS\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"PAN\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"CHOP SPEED\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"CHOP DEPTH\00", align 1
+unity static private unnamed_addr constant [5 x i8] c" ON \00", align 1
+unity static private unnamed_addr constant [11 x i8] c" HALF FLAT\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"CENTRE\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"LEFT \00", align 1
+unity static private unnamed_addr constant [7 x i8] c"RIGHT \00", align 1
+unity static @N_CHOPS
+unity static private unnamed_addr constant [5 x i8] c"1/8T\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"1/16\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"1/16T\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"1/32\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"OPEN\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"FLAT\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"DARK \00", align 1
+unity static private unnamed_addr constant [6 x i8] c"THIN \00", align 1
+unity static private unnamed_addr constant [6 x i8] c"LESS \00", align 1
+unity static private unnamed_addr constant [6 x i8] c"MORE \00", align 1
+unity static @pitch_words.FR
+unity static private unnamed_addr constant [15 x i8] c" AND A QUARTER\00", align 1
+unity static private unnamed_addr constant [12 x i8] c" AND A HALF\00", align 1
+unity static private unnamed_addr constant [20 x i8] c" AND THREE QUARTERS\00", align 1
+unity static @pitch_words.FR0
+unity static private unnamed_addr constant [10 x i8] c"A QUARTER\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"A HALF\00", align 1
+unity static private unnamed_addr constant [15 x i8] c"THREE QUARTERS\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"IN TUNE\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"UP \00", align 1
+unity static private unnamed_addr constant [6 x i8] c"DOWN \00", align 1
+unity static private unnamed_addr constant [6 x i8] c"LEVEL\00", align 1
+unity static @par_text_at.FR
+unity static private unnamed_addr constant [5 x i8] c" 1/4\00", align 1
+unity static private unnamed_addr constant [5 x i8] c" 1/2\00", align 1
+unity static private unnamed_addr constant [5 x i8] c" 3/4\00", align 1
+unity static private unnamed_addr constant [2 x i8] c"0\00", align 1
+unity static @UNIT
+unity static private unnamed_addr constant [4 x i8] c" HZ\00", align 1
+unity static private unnamed_addr constant [4 x i8] c" ST\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"MUTE ON\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"MUTE OFF\00", align 1
+unity static private unnamed_addr constant [32 x i8] c"FADER UP: THIS IS THE TOP SOUND\00", align 1
+unity static @space_say.b
+unity static @mv_turn.a
+unity static @bg_send_say.a
+unity static private unnamed_addr constant [4 x i8] c" DB\00", align 1
+unity static @RV_NAME
+unity static private unnamed_addr constant [6 x i8] c"LARGE\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"HUGE\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"HALL\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"TEMPLE\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"DUM\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"TEK\00", align 1
+unity static private unnamed_addr constant [3 x i8] c"KA\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"SLAP\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"TABL\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"STICK\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"DAF\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"SAGAT\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"CLAP\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"SNARE\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"SHAKER\00", align 1
+unity static private unnamed_addr constant [18 x i8] c" STEPS, AS PLAYED\00", align 1
+unity static private unnamed_addr constant [29 x i8] c"FADER DOWN: THE SOUND AS SET\00", align 1
+unity static private unnamed_addr constant [18 x i8] c"TOP SOUND CLEARED\00", align 1
+unity static private unnamed_addr constant [28 x i8] c" CANNOT BE LOCKED TO A STEP\00", align 1
+unity static private unnamed_addr constant [12 x i8] c"NOTE SOUNDS\00", align 1
+unity static @lead_give.o
+unity static @S41_PSENS
+unity static @S41_PLUS
+unity static @MIX_BASE
+unity static @layer_step.A
+unity static private unnamed_addr constant [13 x i8] c"KNOBS: SOUND\00", align 1
+unity static private unnamed_addr constant [13 x i8] c"KNOBS: SENDS\00", align 1
+unity static private unnamed_addr constant [12 x i8] c"KNOBS: MOVE\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"KNOBS: EQ\00", align 1
+unity static @layer_step.B
+unity static private unnamed_addr constant [21 x i8] c"PITCH, CUTOFF, DRIVE\00", align 1
+unity static private unnamed_addr constant [22 x i8] c"DELAY, REVERB, CHORUS\00", align 1
+unity static private unnamed_addr constant [28 x i8] c"PAN, CHOP SPEED, CHOP DEPTH\00", align 1
+unity static private unnamed_addr constant [15 x i8] c"HIGH, MID, LOW\00", align 1
+unity static private unnamed_addr constant [21 x i8] c": SOLO OFF, ALL BACK\00", align 1
+unity static private unnamed_addr constant [15 x i8] c"MIDIMIX MASTER\00", align 1
+unity static private unnamed_addr constant [8 x i8] c", MUTED\00", align 1
+unity static @lights.PAGE_BTN
+unity static @lights.WK
+unity static @lcd_fillbuf
+unity static @lcd_busy
+unity static @fm1_lcd_timeouts
+unity static @lcd_small
+unity static private unnamed_addr constant [193 x i8] c"DABKE. START FRESH. EVERY SETTING, EVERY TRACK'S SOUND, THE LOOPS, THE STEPS, THE LOCKS AND THE MY SOUNDS GO BACK TO HOW DABKE WAS ON ITS FIRST START. SAVE STARTS FRESH. HOME KEEPS EVERYTHING.\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"CONTROLLER\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"READY\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"UNPLUGGED\00", align 1
+unity static private unnamed_addr constant [23 x i8] c"NO ROOM FOR MORE NOTES\00", align 1
+unity static private unnamed_addr constant [33 x i8] c" LOOP RECORDING: A KEY STARTS IT\00", align 1
+unity static private unnamed_addr constant [16 x i8] c" LOOP RECORDING\00", align 1
+unity static private unnamed_addr constant [14 x i8] c" LOOP PLAYING\00", align 1
+unity static private unnamed_addr constant [3 x i8] c", \00", align 1
+unity static private unnamed_addr constant [5 x i8] c" BAR\00", align 1
+unity static private unnamed_addr constant [6 x i8] c" BARS\00", align 1
+unity static private unnamed_addr constant [14 x i8] c" LOOP STOPPED\00", align 1
+unity static private unnamed_addr constant [30 x i8] c" LOOP KEPT, SILENT WITH DRUMS\00", align 1
+unity static private unnamed_addr constant [26 x i8] c": NOTHING PLAYED, NO LOOP\00", align 1
+unity static @an_voice_send.ID
+unity static @AN_DB
+unity static private unnamed_addr constant [8 x i8] c"DABKE. \00", align 1
+unity static private unnamed_addr constant [3 x i8] c". \00", align 1
+unity static private unnamed_addr constant [9 x i8] c", FROZEN\00", align 1
+unity static @speak.L
+unity static private unnamed_addr constant [17 x i8] c", LOOP RECORDING\00", align 1
+unity static private unnamed_addr constant [15 x i8] c", LOOP PLAYING\00", align 1
+unity static private unnamed_addr constant [15 x i8] c", LOOP STOPPED\00", align 1
+unity static private unnamed_addr constant [18 x i8] c", MIDIMIX MASTER \00", align 1
+unity static private unnamed_addr constant [9 x i8] c". MAQAM \00", align 1
+unity static private unnamed_addr constant [10 x i8] c". RHYTHM \00", align 1
+unity static private unnamed_addr constant [9 x i8] c", TEMPO \00", align 1
+unity static private unnamed_addr constant [2 x i8] c".\00", align 1
+unity static @speak.W
+unity static private unnamed_addr constant [6 x i8] c"LOAD \00", align 1
+unity static private unnamed_addr constant [9 x i8] c" BUDGET \00", align 1
+unity static private unnamed_addr constant [7 x i8] c" COST \00", align 1
+unity static private unnamed_addr constant [9 x i8] c" VOICES \00", align 1
+unity static private unnamed_addr constant [10 x i8] c" DROPPED \00", align 1
+unity static private unnamed_addr constant [8 x i8] c" CORES \00", align 1
+unity static private unnamed_addr constant [7 x i8] c" JOBS \00", align 1
+unity static private unnamed_addr constant [9 x i8] c" DOUBTS \00", align 1
+unity static private unnamed_addr constant [7 x i8] c" LATE \00", align 1
+unity static private unnamed_addr constant [8 x i8] c" LOAD2 \00", align 1
+unity static private unnamed_addr constant [7 x i8] c" WAIT \00", align 1
+unity static private unnamed_addr constant [8 x i8] c" COST1 \00", align 1
+unity static private unnamed_addr constant [8 x i8] c" COST2 \00", align 1
+unity static private unnamed_addr constant [8 x i8] c" CLOUD \00", align 1
+unity static private unnamed_addr constant [15 x i8] c" CLOUD PLAYED \00", align 1
+unity static private unnamed_addr constant [16 x i8] c" CLOUD DROPPED \00", align 1
+unity static @speak.W.560
+unity static private unnamed_addr constant [11 x i8] c"SHED TAIL \00", align 1
+unity static private unnamed_addr constant [6 x i8] c" KEY \00", align 1
+unity static private unnamed_addr constant [6 x i8] c" ARP \00", align 1
+unity static private unnamed_addr constant [10 x i8] c" LATCHED \00", align 1
+unity static private unnamed_addr constant [9 x i8] c" FROZEN \00", align 1
+unity static private unnamed_addr constant [7 x i8] c" LOOP \00", align 1
+unity static private unnamed_addr constant [7 x i8] c" PART \00", align 1
+unity static private unnamed_addr constant [10 x i8] c" NOSTART \00", align 1
+unity static private unnamed_addr constant [9 x i8] c" DRUMS2 \00", align 1
+unity static @cv_oy
+unity static @reg_y0
+unity static @reg_y1
+unity static @paper_on
+unity static @cv_w
+unity static @cv_h
+unity static @cv_y0
+unity static @cv_y1
+unity static @cv_px
+unity static @clip_x0
+unity static @clip_y0
+unity static @clip_x1
+unity static @clip_y1
+unity static @INK_PAPER
+unity static @ink_now
+unity static @fresh_page.L
+unity static private unnamed_addr constant [36 x i8] c"EVERY SETTING, EVERY TRACK'S SOUND,\00", align 1
+unity static private unnamed_addr constant [32 x i8] c"THE LOOPS, THE STEPS, THE LOCKS\00", align 1
+unity static private unnamed_addr constant [33 x i8] c"AND THE MY SOUNDS GO BACK TO HOW\00", align 1
+unity static private unnamed_addr constant [30 x i8] c"DABKE WAS ON ITS FIRST START.\00", align 1
+unity static private unnamed_addr constant [12 x i8] c"START FRESH\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"DABKE\00", align 1
+unity static private unnamed_addr constant [18 x i8] c"SAVE: START FRESH\00", align 1
+unity static private unnamed_addr constant [15 x i8] c"HOME: KEEP ALL\00", align 1
+unity static @FACE
+unity static @FONT_T
+unity static @FONT_XS
+unity static @FONT_B
+unity static @FONT_M
+unity static @FONT_L
+unity static @FONT_T_ADV
+unity static @FONT_T_BW
+unity static @FONT_T_OFF
+unity static @FONT_T_DATA
+unity static @FONT_XS_ADV
+unity static @FONT_XS_BW
+unity static @FONT_XS_OFF
+unity static @FONT_XS_DATA
+unity static @FONT_B_ADV
+unity static @FONT_B_BW
+unity static @FONT_B_OFF
+unity static @FONT_B_DATA
+unity static @FONT_M_ADV
+unity static @FONT_M_BW
+unity static @FONT_M_OFF
+unity static @FONT_M_DATA
+unity static @FONT_L_ADV
+unity static @FONT_L_BW
+unity static @FONT_L_OFF
+unity static @FONT_L_DATA
+unity static @ASC
+unity static @fig.DOT
+unity static @fig_fade
+unity static @ICX
+unity static private unnamed_addr constant [32 x i8] c"ARP IS ON.  SEL: THE OTHER FOUR\00", align 1
+unity static private unnamed_addr constant [42 x i8] c"ARP IS OFF: TAP ARP.  SEL: THE OTHER FOUR\00", align 1
+unity static private unnamed_addr constant [5 x i8] c" ARP\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"SOUND \00", align 1
+unity static @lock_name.n
+unity static @pl_n
+unity static @pl_c
+unity static @pl_w
+unity static @pl_x
+unity static @pl_y
+unity static @IX
+unity static @IY
+unity static @IW
+unity static @IH
+unity static @CHOP_PULSES
+unity static @DSND_MODEL
+unity static @icon.UP
+unity static @icon.FB
+unity static @icon.PAT
+unity static @icon.SEQ
+unity static @icon.OLO
+unity static @icon.OHI
+unity static @ARP_PAT_STEPS
+unity static @rnd_s
+unity static @iorn.SH
+unity static @sc_u
+unity static private unnamed_addr constant [9 x i8] c"xxxxxxxx\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"X..X..X.\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"Xx.xX.x.\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"Xx.XX.x.\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"X.xxX.xx\00", align 1
+unity static private unnamed_addr constant [9 x i8] c".x.x.x.x\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"xx.xx.x.\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"XxxXxxXx\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"ARP RATE\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"REV AMT\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"DECAY\00", align 1
+unity static @keep_page.NM
+unity static private unnamed_addr constant [2 x i8] c"L\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"NEW\00", align 1
+unity static private unnamed_addr constant [28 x i8] c"PLAY STARTS IT  HOME LEAVES\00", align 1
+unity static private unnamed_addr constant [27 x i8] c"PLAY LOADS IT  HOME LEAVES\00", align 1
+unity static private unnamed_addr constant [23 x i8] c"SAVE KEEPS  PLAY LOADS\00", align 1
+unity static private unnamed_addr constant [28 x i8] c"THE ONE YOU LEAVE GOES IN L\00", align 1
+unity static @home_page.b
+unity static @DRUM_SHORT
+unity static private unnamed_addr constant [4 x i8] c"SLP\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"TBL\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"TIK\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"SAG\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"KCK\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"CLP\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"SNR\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"SHK\00", align 1
+unity static private unnamed_addr constant [12 x i8] c"A TAP ADDS \00", align 1
+unity static private unnamed_addr constant [18 x i8] c": A KEY STARTS IT\00", align 1
+unity static private unnamed_addr constant [12 x i8] c": RECORDING\00", align 1
+unity static private unnamed_addr constant [8 x i8] c": YOURS\00", align 1
+unity static private unnamed_addr constant [15 x i8] c": THE RHYTHM'S\00", align 1
+unity static private unnamed_addr constant [8 x i8] c": EMPTY\00", align 1
+unity static private unnamed_addr constant [6 x i8] c" LOCK\00", align 1
+unity static private unnamed_addr constant [7 x i8] c" LOCKS\00", align 1
+unity static @seq_page.b
+unity static @sc_run
+unity static @sc_lv
+unity static @sc_ph
+unity static @sc_beat
+unity static @scene.glint_at
+unity static @sc_bar_new
+unity static @sc_bend
+unity static @sc_fill
+unity static @sc_trill
+unity static @scene.DR
+unity static @sc_wx
+unity static @sc_clapc
+unity static @STILL
+unity static @scene.DB
+unity static @scene.BTN
+unity static @KB_WHITE
+unity static @KB_AFTER
+unity static @KB_BLACK
+unity static @scene.spin
+unity static @scene.spun_at
+unity static private unnamed_addr constant [7 x i8] c"SIDE A\00", align 1
+unity static private unnamed_addr constant [13 x i8] c"WEDDING LIVE\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"BAR \00", align 1
+unity static @sc_hem
+unity static @singer.KX
+unity static @singer.KY
+unity static @strand.SC
+unity static @bulbs.BC
+unity static @confetti.CC
+unity static @dancer.LEG
+unity static @LW_WORD
+unity static @PART_NAME
+unity static private unnamed_addr constant [10 x i8] c"RECORDING\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"FROZEN\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"LATCHED\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"LOOP\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"YOUR STEPS\00", align 1
+unity static private unnamed_addr constant [14 x i8] c"DARBUKA, TABL\00", align 1
+unity static private unnamed_addr constant [4 x i8] c" + \00", align 1
+unity static @pic_maqam.WK
+unity static @pic_maqam.BK
+unity static @pic_maqam.BX
+unity static private unnamed_addr constant [20 x i8] c"AS THE MAQAM HAS IT\00", align 1
+unity static private unnamed_addr constant [16 x i8] c"CHANGED BY HAND\00", align 1
+unity static private unnamed_addr constant [29 x i8] c"KEYS: A QUARTER FLAT OR BACK\00", align 1
+unity static private unnamed_addr constant [27 x i8] c"EDIT + KEY: A QUARTER FLAT\00", align 1
+unity static private unnamed_addr constant [2 x i8] c"R\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"PAN \00", align 1
+unity static private unnamed_addr constant [8 x i8] c"  CHOP \00", align 1
+unity static private unnamed_addr constant [9 x i8] c"  DEPTH \00", align 1
+unity static private unnamed_addr constant [7 x i8] c"DELAY \00", align 1
+unity static private unnamed_addr constant [10 x i8] c"  REVERB \00", align 1
+unity static private unnamed_addr constant [9 x i8] c"  DRIVE \00", align 1
+unity static private unnamed_addr constant [8 x i8] c"WOBBLE \00", align 1
+unity static private unnamed_addr constant [7 x i8] c"  AGE \00", align 1
+unity static private unnamed_addr constant [8 x i8] c"  HISS \00", align 1
+unity static private unnamed_addr constant [8 x i8] c"  SIZE \00", align 1
+unity static private unnamed_addr constant [8 x i8] c"  DAMP \00", align 1
+unity static private unnamed_addr constant [7 x i8] c"  PRE \00", align 1
+unity static private unnamed_addr constant [7 x i8] c"DRIVE \00", align 1
+unity static private unnamed_addr constant [10 x i8] c"  CHORUS \00", align 1
+unity static private unnamed_addr constant [6 x i8] c"  PA \00", align 1
+unity static private unnamed_addr constant [9 x i8] c"NO DELAY\00", align 1
+unity static private unnamed_addr constant [3 x i8] c"  \00", align 1
+unity static private unnamed_addr constant [6 x i8] c" ECHO\00", align 1
+unity static private unnamed_addr constant [8 x i8] c" ECHOES\00", align 1
+unity static private unnamed_addr constant [12 x i8] c"BACKGROUND \00", align 1
+unity static private unnamed_addr constant [8 x i8] c"SOLO ON\00", align 1
+unity static private unnamed_addr constant [3 x i8] c"BG\00", align 1
+unity static private unnamed_addr constant [2 x i8] c"M\00", align 1
+unity static private unnamed_addr constant [2 x i8] c"S\00", align 1
+unity static @pic_answer.X
+unity static private unnamed_addr constant [8 x i8] c"ANSWER \00", align 1
+unity static private unnamed_addr constant [27 x i8] c": A DRUM SOUND, NO ANSWERS\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"CHANCE \00", align 1
+unity static private unnamed_addr constant [10 x i8] c"  ATTACK \00", align 1
+unity static private unnamed_addr constant [5 x i8] c" BPM\00", align 1
+unity static @S41_LEAN
+unity static @S41_SENS
+unity static @uac
+unity static @ua_r
+unity static @ua_ring
+unity static @ua_w
+unity static @uo_r
+unity static @uo_w
+unity static @uo
+unity static @uo_ring
+unity static @fm1__tick_col
+unity static @fm1_in_stat
+unity static @fm1__dim_k
+unity static @fm1__br_lit
+unity static @fm1__mid_ph
+unity static @fm1__br_on
+unity static @fm1__br_lv
+unity static @fm1__br_d
+unity static @fm1__an_f
+unity static @FM1__BR_K
+unity static @fm1__br_ph
+unity static @fm1__br_acc
+unity static @FM1_ENC
+unity static @fm1__an_idle
+unity static @fm1__an_glow
+unity static @fm1__an_cb
+unity static @fm1__an_acc
+unity static @FM1_ANIM_X
+unity static @FM1_ANIM_POW
+unity static @ep4tx
+unity static @ep4rx
+unity static @usb_poll.tick
+unity static @sx_collect
+unity static @ep0buf
+unity static @uh_rx
+unity static @ep1tx
+unity static @midi_in_overflow
+unity static @midi_in_ms
+unity static @midi_in_source
+unity static @ep0_service.zero2
+unity static @ep0_service.alt
+unity static @ep0_service.alt_o
+unity static @ep0_service.RATE
+unity static @DEV_DESC_PLAIN
+unity static @CFG_DESC_PLAIN
+unity static @STR0
+unity static private unnamed_addr constant [11 x i8] c"DABKE FM-1\00", align 1
+unity static @usb_str_buf
+unity static @ep1rx
+unity static @sx_top
+unity static @sx_w
+unity static @sx_at
+unity static @sx_pos
+unity static @sx_from0
+unity static @sx_moved
+unity static @sysex_byte.UBOOT_KEY
+unity static @um
+unity static @um_ring
+unity static private unnamed_addr constant [12 x i8] c"DABKE CRASH\00", align 1
+unity static @FONT_S
+unity static @FONT_S_ADV
+unity static @FONT_S_BW
+unity static @FONT_S_OFF
+unity static @FONT_S_DATA
+unity static private unnamed_addr constant [17 x i8] c"0123456789ABCDEF\00", align 1
+unity static @fm1_enter_uboot.k
+unity static @rails_boot
+unity static @rails_tries
+unity static @power_boot
+unity static @power_fix
+unity static @clock_boot
+unity static private unnamed_addr constant [24 x i8] c"RESTARTED AFTER A CRASH\00", align 1
+unity static @pal
+unity static private unnamed_addr constant [18 x i8] c"UPDATE MODE (REC)\00", align 1
+unity static private unnamed_addr constant [12 x i8] c"UBOOT (USB)\00", align 1
+unity static @rs_rec
+unity static @bu_crc.T
+unity static @bu_objs
+unity static @LCD_SEQ
+unity static @PALETTES
+unity static private unnamed_addr constant [6 x i8] c"GREEN\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"AMBER\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"CYAN\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"RED\00", align 1
+unity static private unnamed_addr constant [16 x i8] c"DABKE SAFE MODE\00", align 1
+unity static private unnamed_addr constant [17 x i8] c"IT CRASHED TWICE\00", align 1
+unity static private unnamed_addr constant [16 x i8] c"WHILE STARTING.\00", align 1
+unity static private unnamed_addr constant [21 x i8] c"NO SOUND. USB IS ON:\00", align 1
+unity static private unnamed_addr constant [19 x i8] c"REINSTALL FROM THE\00", align 1
+unity static private unnamed_addr constant [15 x i8] c"WEB INSTALLER.\00", align 1
+unity static private unnamed_addr constant [16 x i8] c"PLAY: TRY AGAIN\00", align 1
+unity static private unnamed_addr constant [17 x i8] c"REC: UPDATE MODE\00", align 1
+unity static private unnamed_addr constant [18 x i8] c"STARTING DABKE...\00", align 1
+unity static @fm1_input_init.LEDP
+unity static @PANEL_DEFAULT
+unity static private unnamed_addr constant [21 x i8] c"HARDWARE CALIBRATION\00", align 1
+unity static private unnamed_addr constant [27 x i8] c"TEACH EACH BUTTON AND KNOB\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"PRESS\00", align 1
+unity static @B_NAME
+unity static private unnamed_addr constant [11 x i8] c"TURN RIGHT\00", align 1
+unity static @E_NAME
+unity static private unnamed_addr constant [4 x i8] c"SEL\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"ENV\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"LFO\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"GLO\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"SAVE\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"SEQ\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"REC\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"OCT-\00", align 1
+unity static private unnamed_addr constant [5 x i8] c"OCT+\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"SELECT\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"ALGORITHM\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"PRESETS\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"KNOB 1\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"KNOB 2\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"KNOB 3\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"KNOB 4\00", align 1
+unity static @usb_retry_ms
+unity static @uh_cfg
+unity static (the version string, DABKE and APP_VERSION)
+unity static private unnamed_addr constant [54 x i8] c"https://studiomorphik.com/dabke/words/adf211dd5a.json\00", align 1
+unity static @log_frame.L
+unity static private unnamed_addr constant [9 x i8] c"crash n \00", align 1
+unity static private unnamed_addr constant [6 x i8] c" vec \00", align 1
+unity static private unnamed_addr constant [5 x i8] c" pc \00", align 1
+unity static private unnamed_addr constant [7 x i8] c" rets \00", align 1
+unity static private unnamed_addr constant [5 x i8] c" sp \00", align 1
+unity static private unnamed_addr constant [5 x i8] c" ms \00", align 1
+unity static private unnamed_addr constant [9 x i8] c"regs n  \00", align 1
+unity static private unnamed_addr constant [6 x i8] c" usp \00", align 1
+unity static private unnamed_addr constant [18 x i8] c"no crash recorded\00", align 1
+unity static @log_frame.H
+unity static private unnamed_addr constant [12 x i8] c"rails boot \00", align 1
+unity static private unnamed_addr constant [5 x i8] c"now \00", align 1
+unity static @log_frame.H.711
+unity static private unnamed_addr constant [12 x i8] c"power boot \00", align 1
+unity static private unnamed_addr constant [5 x i8] c"fix \00", align 1
+unity static private unnamed_addr constant [16 x i8] c"clock boot sys \00", align 1
+unity static private unnamed_addr constant [12 x i8] c"clock pll1 \00", align 1
+unity static private unnamed_addr constant [12 x i8] c"clock pll0 \00", align 1
+unity static private unnamed_addr constant [6 x i8] c" mux \00", align 1
+unity static private unnamed_addr constant [6 x i8] c" fix \00", align 1
+unity static @log_frame.ST
+unity static private unnamed_addr constant [2 x i8] c"?\00", align 1
+unity static private unnamed_addr constant [10 x i8] c"Bluetooth\00", align 1
+unity static private unnamed_addr constant [15 x i8] c"the app's loop\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"USB\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"a frame\00", align 1
+unity static private unnamed_addr constant [6 x i8] c"input\00", align 1
+unity static private unnamed_addr constant [24 x i8] c"last watchdog reset in \00", align 1
+unity static @log_frame.L.726
+unity static private unnamed_addr constant [5 x i8] c"gap \00", align 1
+unity static private unnamed_addr constant [7 x i8] c" late \00", align 1
+unity static private unnamed_addr constant [7 x i8] c" tick \00", align 1
+unity static private unnamed_addr constant [6 x i8] c"lock \00", align 1
+unity static private unnamed_addr constant [7 x i8] c" from \00", align 1
+unity static private unnamed_addr constant [4 x i8] c"end\00", align 1
+unity static @remote_frame.ack
+unity static private unnamed_addr constant [11 x i8] c"STOP FIRST\00", align 1
+unity static private unnamed_addr constant [17 x i8] c"RESTORE FROM USB\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"RESTORED\00", align 1
+unity static private unnamed_addr constant [13 x i8] c"then restore\00", align 1
+unity static private unnamed_addr constant [13 x i8] c"NOT RESTORED\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"RESTORE\00", align 1
+unity static private unnamed_addr constant [18 x i8] c"RESTORE FROM USB?\00", align 1
+unity static private unnamed_addr constant [18 x i8] c"SEL yes   HOME no\00", align 1
+unity static private unnamed_addr constant [18 x i8] c"REPLACES ALL JAMS\00", align 1
+unity static private unnamed_addr constant [60 x i8] c"Restore from USB? It REPLACES ALL JAMS. SEL: yes. HOME: no.\00", align 1
+unity static @bu_msg
+unity static @bu_wire
+unity static @ota_session.parm
+unity static private unnamed_addr constant [13 x i8] c"ota-FM-1_015\00", align 1
+unity static @ota_stage.hdr
+unity static @ota_stage.b
+unity static private unnamed_addr constant [17 x i8] c"FELUCCA-LOADER-1\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"success\00", align 1
+unity static private unnamed_addr constant [9 x i8] c"AC79BLID\00", align 1
+unity static private unnamed_addr constant [4 x i8] c"fm1\00", align 1
+unity static @ota_stage_head.NAME
+unity static @ota_show.STEP
+unity static private unnamed_addr constant [8 x i8] c"PACKAGE\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"CHECK HEAD\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"LOADER\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"CONFIRM\00", align 1
+unity static private unnamed_addr constant [8 x i8] c"RESTART\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"UPDATE\00", align 1
+unity static private unnamed_addr constant [11 x i8] c"DRY RUN OK\00", align 1
+unity static private unnamed_addr constant [7 x i8] c"FAILED\00", align 1
+dabke.c section .text.dabke_maqam_count "ax",@progbits
+dabke.c section .text.dabke_maqam_name "ax",@progbits
+dabke.c section .text.mq_ready "ax",@progbits
+dabke.c section .text.dabke_maqam_root "ax",@progbits
+dabke.c section .text.dabke_maqam_detune "ax",@progbits
+dabke.c section .text.dabke_maqam_scale "ax",@progbits
+dabke.c section .text.dabke_maqam_tonic_flat "ax",@progbits
+dabke.c section .text.base_units "ax",@progbits
+dabke.c section .text.an_shed1 "ax",@progbits
+dabke.c section .text.shed_one "ax",@progbits
+dabke.c section .text.plan_units "ax",@progbits
+dabke.c section .text.guard "ax",@progbits
+dabke.c section .text.make_tone "ax",@progbits
+dabke.c section .text.buzz_heard "ax",@progbits
+dabke.c section .text.drum_shape "ax",@progbits
+dabke.c section .text.derive "ax",@progbits
+dabke.c section .text.takes_tell "ax",@progbits
+dabke.c section .text.trk_key "ax",@progbits
+dabke.c section .text.free_slot "ax",@progbits
+dabke.c section .text.orn_start "ax",@progbits
+dabke.c section .text.voice_init "ax",@progbits
+dabke.c section .text.start "ax",@progbits
+dabke.c section .text.chord_on "ax",@progbits
+dabke.c section .text.move_voice "ax",@progbits
+dabke.c section .text.one_off "ax",@progbits
+dabke.c section .text.arp_tell "ax",@progbits
+dabke.c section .text.arp_remove "ax",@progbits
+dabke.c section .text.held_end "ax",@progbits
+dabke.c section .text.held_count "ax",@progbits
+dabke.c section .text.an_hold_trk "ax",@progbits
+dabke.c section .text.hold_off "ax",@progbits
+dabke.c section .text.loop_start "ax",@progbits
+dabke.c section .text.trk_note "ax",@progbits
+dabke.c section .text.par_now "ax",@progbits
+dabke.c section .text.par_to "ax",@progbits
+dabke.c section .text.trk_tell "ax",@progbits
+dabke.c section .text.trk_stop "ax",@progbits
+dabke.c section .text.trk_runs "ax",@progbits
+dabke.c section .text.set_run "ax",@progbits
+dabke.c section .text.an_key "ax",@progbits
+dabke.c section .text.one_on "ax",@progbits
+dabke.c section .text.key_on "ax",@progbits
+dabke.c section .text.other_keys "ax",@progbits
+dabke.c section .text.one_forget "ax",@progbits
+dabke.c section .text.key_off "ax",@progbits
+dabke.c section .text.compile "ax",@progbits
+dabke.c section .text.trk_steps "ax",@progbits
+dabke.c section .text.bar_steps "ax",@progbits
+dabke.c section .text.dsteps_tell "ax",@progbits
+dabke.c section .text.lock_hold "ax",@progbits
+dabke.c section .text.lock_put "ax",@progbits
+dabke.c section .text.trk_align "ax",@progbits
+dabke.c section .text.snap_push "ax",@progbits
+dabke.c section .text.dsteps_own "ax",@progbits
+dabke.c section .text.trig "ax",@progbits
+dabke.c section .text.dhit "ax",@progbits
+dabke.c section .text.ev_cut "ax",@progbits
+dabke.c section .text.an_unlock "ax",@progbits
+dabke.c section .text.an_tone "ax",@progbits
+dabke.c section .text.take "ax",@progbits
+dabke.c section .dab41_code_const "ax",@progbits
+dabke.c section .text.lk_step "ax",@progbits
+dabke.c section .text.arp_sound "ax",@progbits
+dabke.c section .text.arp_tick "ax",@progbits
+dabke.c section .text.an_target "ax",@progbits
+dabke.c section .text.an_play "ax",@progbits
+dabke.c section .text.bq_eq "ax",@progbits
+dabke.c section .text.post_chain "ax",@progbits
+dabke.c section .text.block "ax",@progbits
+dabke.c section .text.dabke_render "ax",@progbits
+dabke.c section .text.dabke_key_audio "ax",@progbits
+dabke.c section .text.dabke_bend_audio "ax",@progbits
+dabke.c section .text.dabke_mod_audio "ax",@progbits
+dabke.c section .text.dabke_overload "ax",@progbits
+dabke.c section .text.dabke_cores "ax",@progbits
+dabke.c section .text.dabke_cpu2_quit "ax",@progbits
+dabke.c section .text.dabke_cpu2_said "ax",@progbits
+dabke.c section .text.dabke_drums_late "ax",@progbits
+dabke.c section .text.dabke_load "ax",@progbits
+dabke.c section .text.dabke_key "ax",@progbits
+dabke.c section .text.dabke_arp "ax",@progbits
+dabke.c section .text.dabke_move "ax",@progbits
+dabke.c section .text.dabke_answer "ax",@progbits
+dabke.c section .text.dabke_answer_delay "ax",@progbits
+dabke.c section .text.dabke_answer_voice "ax",@progbits
+dabke.c section .text.dabke_moves "ax",@progbits
+dabke.c section .text.dabke_press_debug "ax",@progbits
+dabke.c section .text.dabke_pressure "ax",@progbits
+dabke.c section .text.dabke_tpar "ax",@progbits
+dabke.c section .text.dabke_par "ax",@progbits
+dabke.c section .text.dabke_ntune "ax",@progbits
+dabke.c section .text.dabke_rhythms "ax",@progbits
+dabke.c section .text.dabke_run "ax",@progbits
+dabke.c section .text.dabke_sync "ax",@progbits
+dabke.c section .text.dabke_acc "ax",@progbits
+dabke.c section .text.dabke_style "ax",@progbits
+dabke.c section .text.dabke_fill "ax",@progbits
+dabke.c section .text.dabke_fade "ax",@progbits
+dabke.c section .text.dabke_drum "ax",@progbits
+dabke.c section .text.dabke_own "ax",@progbits
+dabke.c section .text.dabke_track_rec "ax",@progbits
+dabke.c section .text.dabke_take_undo "ax",@progbits
+dabke.c section .text.dabke_clear_all "ax",@progbits
+dabke.c section .text.dabke_loop_set "ax",@progbits
+dabke.c section .text.dabke_step "ax",@progbits
+dabke.c section .text.dabke_note_add "ax",@progbits
+dabke.c section .text.dabke_sound_drum "ax",@progbits
+dabke.c section .text.dabke_note_del "ax",@progbits
+dabke.c section .text.dabke_track_len "ax",@progbits
+dabke.c section .text.dabke_lock "ax",@progbits
+dabke.c section .text.dabke_lock_clear "ax",@progbits
+dabke.c section .text.dabke_mute "ax",@progbits
+dabke.c section .text.dabke_freeze "ax",@progbits
+dabke.c section .text.dabke_freeze_kept "ax",@progbits
+dabke.c section .text.dabke_freeze_drop "ax",@progbits
+dabke.c section .text.dabke_loop_off "ax",@progbits
+dabke.c section .text.dabke_track_clear "ax",@progbits
+dabke.c section .text.dabke_fx_off "ax",@progbits
+dabke.c section .text.dabke_chorus "ax",@progbits
+dabke.c section .text.dabke_master_eq "ax",@progbits
+dabke.c section .text.dabke_reverb "ax",@progbits
+dabke.c section .text.dabke_master "ax",@progbits
+dabke.c section .text.dabke_track_hit "ax",@progbits
+dabke.c section .text.dabke_track_hit_audio "ax",@progbits
+dabke.c section .text.dabke_track_sound "ax",@progbits
+dabke.c section .text.dabke_family_size "ax",@progbits
+dabke.c section .text.dabke_sound_drums "ax",@progbits
+dabke.c section .text.dabke_shed_split "ax",@progbits
+dabke.c section .text.dabke_steps_set "ax",@progbits
+dabke.c section .text.dabke_hold "ax",@progbits
+dabke.c section .text.dabke_hold_off "ax",@progbits
+dabke.c section .text.dabke_hold_move "ax",@progbits
+dabke.c section .text.dabke_held "ax",@progbits
+dabke.c section .text.dabke_panic "ax",@progbits
+dabke.c section .text.dabke_idle "ax",@progbits
+dabke.c section .text.dabke_status "ax",@progbits
+dabke.c section .text.dabke_scope "ax",@progbits
+dabke.c section .text.dabke_rhythm_count "ax",@progbits
+dabke.c section .text.dabke_rhythm_name "ax",@progbits
+dabke.c section .text.dabke_rhythm_group "ax",@progbits
+dabke.c section .text.dabke_rhythm_bpm "ax",@progbits
+dabke.c section .text.dabke_rhythm_grid "ax",@progbits
+dabke.c section .text.dabke_init "ax",@progbits
+dabke.c section .c1_text "ax",@progbits
+dabke.c section .rodata "a",@progbits
+dabke.c section .rodata.str1.1 "aMS",@progbits,1
+dabke.c section .pool "aw",@progbits
+dabke.c section .bss "aw",@nobits
+dabke.c section .dab41_bss "aw",@progbits
+dabke.c section .rodata.cst4 "aM",@progbits,4
+dabke.c section .rodata.cst8 "aM",@progbits,8
+dabke.c section .data "aw",@progbits
+dabke.c section .rodata.cst16 "aM",@progbits,16
+dabke.c section .dab42_code_const "ax",@progbits
+dabke.c section .dab42_bss "aw",@progbits
+dabke.c static @MAQAMAT
+dabke.c static private unnamed_addr constant [1 x i8] zeroinitializer, align 1
+dabke.c static @MAQAM
+dabke.c static @took
+dabke.c static @dLate
+dabke.c static @twoCores
+dabke.c static @c2Quit
+dabke.c static @drumLive
+dabke.c static @djF
+dabke.c static @djRun
+dabke.c static @dlNew
+dabke.c static @DJ
+dabke.c static @fClapS
+dabke.c static @fClap
+dabke.c static @overloads
+dabke.c static @overloads_seen
+dabke.c static @AN
+dabke.c static @q_r
+dabke.c static @q_w
+dabke.c static @q
+dabke.c static @dirty
+dabke.c static @shed_wait
+dabke.c static @load_pct
+dabke.c static @calm
+dabke.c static @voice_cap
+dabke.c static @lite
+dabke.c static @fadeDir
+dabke.c static @fadeG
+dabke.c static @st
+dabke.c static @cpuR
+dabke.c static @c2BusyT
+dabke.c static @c1WaitT
+dabke.c static @c2Q12
+dabke.c static @c1WQ12
+dabke.c static @par
+dabke.c static @c2Jobs
+dabke.c static @c2Here
+dabke.c static @c2Trips
+dabke.c static @c2DrumJobs
+dabke.c static @sh_an
+dabke.c static @sh_mvp
+dabke.c static @sh_mvs
+dabke.c static @sh_mvd
+dabke.c static @pressLean
+dabke.c static @pbendS
+dabke.c static @pressTr
+dabke.c static @sh_rhy
+dabke.c static @sh_nrhy
+dabke.c static @sh_own
+dabke.c static @sh_ev
+dabke.c static @sh_takes
+dabke.c static @sh_n
+dabke.c static @sh_len
+dabke.c static @sh_bars
+dabke.c static @sh_ntakes
+dabke.c static @sh_flen
+dabke.c static @GDR
+dabke.c static @GN
+dabke.c static @shedK
+dabke.c static @sh_pat
+dabke.c static @sh_dn
+dabke.c static @sh_edit
+dabke.c static @sh_two
+dabke.c static @heldK
+dabke.c static @scopeW
+dabke.c static @scopeRing
+dabke.c static @scopeOut
+dabke.c static @RHYTHMS
+dabke.c static @SINE
+dabke.c static @ntune
+dabke.c static @keyDn
+dabke.c static @eatK
+dabke.c static @nOrd
+dabke.c static @droneIdle
+dabke.c static @vo
+dabke.c static @cn
+dabke.c static @seedA
+dabke.c static @lowerHeld
+dabke.c static @recOpen
+dabke.c static @nLower
+dabke.c static @nAcc
+dabke.c static @bassNote
+dabke.c static @holding
+dabke.c static @chordRoot
+dabke.c static @accId
+dabke.c static @droneNote
+dabke.c static @drnV
+dabke.c static @leadO
+dabke.c static @othO
+dabke.c static @AR
+dabke.c static @running
+dabke.c static @droneG
+dabke.c static @fill
+dabke.c static @inFill
+dabke.c static @recTrk
+dabke.c static @recWait
+dabke.c static @recOver
+dabke.c static @dedit
+dabke.c static @kt
+dabke.c static @partLive
+dabke.c static @lk
+dabke.c static @lkAt
+dabke.c static @lkU
+dabke.c static @lkN
+dabke.c static @lkHeld
+dabke.c static @sndLk
+dabke.c static @dn
+dabke.c static @sndS
+dabke.c static @volS
+dabke.c static @glN
+dabke.c static @tl2
+dabke.c static @muteM
+dabke.c static @busWas
+dabke.c static @nSnap
+dabke.c static @drumTake
+dabke.c static @snapArm
+dabke.c static @frz
+dabke.c static @loopOff
+dabke.c static @dJoin
+dabke.c static @fxOff
+dabke.c static @eqOn
+dabke.c static @eqSet
+dabke.c static @mgS
+dabke.c static @mgT
+dabke.c static @eqT
+dabke.c static @eqDb
+dabke.c static @rsndS
+dabke.c static @tfam
+dabke.c static @tidx
+dabke.c static @pitchS
+dabke.c static @choS
+dabke.c static @choT
+dabke.c static @INS
+dabke.c static @panSt
+dabke.c static @panSs
+dabke.c static @panS
+dabke.c static @mvDep
+dabke.c static @mvPan
+dabke.c static @chopG
+dabke.c static @panMt
+dabke.c static @panMm
+dabke.c static @mvSpd
+dabke.c static @chopBar
+dabke.c static @chopT
+dabke.c static @chopAcc
+dabke.c static @balB0
+dabke.c static @balP0
+dabke.c static @balE0
+dabke.c static @mvOn
+dabke.c static @pgGl
+dabke.c static @choTailB
+dabke.c static @choTailP
+dabke.c static @choStaleB
+dabke.c static @choStaleP
+dabke.c static @rvT
+dabke.c static @RV
+dabke.c static @clapV
+dabke.c static @dlv
+dabke.c static @dtune
+dabke.c static @ddec
+dabke.c static @active
+dabke.c static @nact
+dabke.c static @fTek
+dabke.c static @fKa
+dabke.c static @fSn
+dabke.c static @fRiq
+dabke.c static @paF
+dabke.c static @paHk
+dabke.c static @paLk
+dabke.c static @glen
+dabke.c static @leadIdle
+dabke.c static @tpar
+dabke.c static @tplain
+dabke.c static @vibPh
+dabke.c static @vibPhT
+dabke.c static @vibPT
+dabke.c static @vibST
+dabke.c static @pbendST
+dabke.c static @bendST
+dabke.c static @parN
+dabke.c static private unnamed_addr constant [6 x i8] c"Plain\00", align 1
+dabke.c static private unnamed_addr constant [14 x i8] c"C D E F G A B\00", align 1
+dabke.c static private unnamed_addr constant [5 x i8] c"Rast\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"C D Eh F G A Bh\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"Bayati\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"D Eh F G A Bb C\00", align 1
+dabke.c static private unnamed_addr constant [5 x i8] c"Saba\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"D Eh F Gb A Bb C\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Sikah\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"Eh F G A Bh C D\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Huzam\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"Eh F G Ab B C D\00", align 1
+dabke.c static private unnamed_addr constant [5 x i8] c"Iraq\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"Bh C D Eh F G A\00", align 1
+dabke.c static private unnamed_addr constant [13 x i8] c"Bayati Shuri\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"D Eh F G Ab B C\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Hijaz\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"D Eb F# G A Bb C\00", align 1
+dabke.c static private unnamed_addr constant [10 x i8] c"Hijaz Kar\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"C Db E F G Ab B\00", align 1
+dabke.c static private unnamed_addr constant [5 x i8] c"Kurd\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"D Eb F G A Bb C\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"Nahawand\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"C D Eb F G Ab B\00", align 1
+dabke.c static private unnamed_addr constant [5 x i8] c"Ajam\00", align 1
+dabke.c static private unnamed_addr constant [16 x i8] c"Bb C D Eb F G A\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"Nakriz\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"C D Eb F# G A Bb\00", align 1
+dabke.c static private unnamed_addr constant [12 x i8] c"Saba Zamzam\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"D Eb F Gb A Bb C\00", align 1
+dabke.c static @mqMade
+dabke.c static @mq_make.KEY
+dabke.c static @guard_cap
+dabke.c static @guard_parts
+dabke.c static @midDb
+dabke.c static @AN_U
+dabke.c static @leadTr
+dabke.c static @syncOn
+dabke.c static @accOn
+dabke.c static @backStyle
+dabke.c static @bassStyle
+dabke.c static @fillType
+dabke.c static @ownLen
+dabke.c static @ownDiv
+dabke.c static @ownG
+dabke.c static @takeHand
+dabke.c static @tpat
+dabke.c static @take.LO
+dabke.c static @take.HI
+dabke.c static @MD_DEF
+dabke.c static @gl
+dabke.c static @sp
+dabke.c static @pgFrom
+dabke.c static @pgTo
+dabke.c static @pgT
+dabke.c static @pgDur
+dabke.c static @beatFix
+dabke.c static @gdiv
+dabke.c static @cnt
+dabke.c static @nextt
+dabke.c static @accNotes
+dabke.c static @scale_deg.MAJ
+dabke.c static @lastPitch
+dabke.c static @KT
+dabke.c static @TT
+dabke.c static @vo_age
+dabke.c static @seed
+dabke.c static @K
+dabke.c static @ksbuf
+dabke.c static @ornOff
+dabke.c static @seedOrn
+dabke.c static @recFrom
+dabke.c static @barAt
+dabke.c static @recAnchor
+dabke.c static @recBars
+dabke.c static @recQ
+dabke.c static @recBarT
+dabke.c static @recMax
+dabke.c static @snaps
+dabke.c static @grid
+dabke.c static @derive.DM
+dabke.c static @DR_LOW
+dabke.c static @fBrL
+dabke.c static @fBrR
+dabke.c static @fBass
+dabke.c static @fBassT
+dabke.c static @drum_shape.VT
+dabke.c static @drum_shape.VD
+dabke.c static @drum_shape.KC
+dabke.c static @drum_shape.CF
+dabke.c static @drum_shape.CQ
+dabke.c static @DR_PART
+dabke.c static @dvar
+dabke.c static @dtr
+dabke.c static @DRUM_TIME
+dabke.c static @beatAcc
+dabke.c static @bar
+dabke.c static @arpPos
+dabke.c static @walkPos
+dabke.c static @uaAcc
+dabke.c static @uaClock
+dabke.c static @pressOn
+dabke.c static @vibP
+dabke.c static @bendS
+dabke.c static @pressT
+dabke.c static @pbendGT
+dabke.c static @pressG
+dabke.c static @droneLvl
+dabke.c static @DR_LANE
+dabke.c static @varNow
+dabke.c static @PART_VOL
+dabke.c static @D
+dabke.c static @acc_step.DEG
+dabke.c static @acc_step.WK
+dabke.c static @arp_tick.OLO
+dabke.c static @arp_tick.OHI
+dabke.c static @ARP_PAT
+dabke.c static private unnamed_addr constant [9 x i8] c"xxxxxxxx\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"X..X..X.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"Xx.xX.x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"Xx.XX.x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"X.xxX.xx\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c".x.x.x.x\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"xx.xx.x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"XxxXxxXx\00", align 1
+dabke.c static @anR
+dabke.c static @anL
+dabke.c static @TA
+dabke.c static @AN_DD
+dabke.c static @AN_PAN
+dabke.c static @c2Msh
+dabke.c static @c2Mshn
+dabke.c static @c2Dsh
+dabke.c static @c2Dshn
+dabke.c static @c2VibS
+dabke.c static @c2Bad
+dabke.c static @c2Took
+dabke.c static @bus2
+dabke.c static @bus
+dabke.c static @c2Guard
+dabke.c static @vtmp
+dabke.c static @orn_block.MOR
+dabke.c static @orn_block.TRN
+dabke.c static @orn_block.TWO
+dabke.c static @seed2
+dabke.c static @dl
+dabke.c static @hp1
+dabke.c static @hp2
+dabke.c static @mhp
+dabke.c static @mph
+dabke.c static @drums_blk.MT
+dabke.c static @drums_blk.SG
+dabke.c static @DR
+dabke.c static @drone_block.want
+dabke.c static @ensLive
+dabke.c static @dlpT
+dabke.c static @midF
+dabke.c static @gm
+dabke.c static @choBufP
+dabke.c static @choBufB
+dabke.c static @echoStale
+dabke.c static @echoBuf
+dabke.c static @echoLp
+dabke.c static @revStale
+dabke.c static @slapStale
+dabke.c static @slapBuf
+dabke.c static @paLp
+dabke.c static @paB
+dabke.c static @paL
+dabke.c static @paH
+dabke.c static @ensBuf
+dabke.c static @ensW
+dabke.c static @ensPh
+dabke.c static @ensPh2
+dabke.c static @choPh
+dabke.c static @choW
+dabke.c static @chBuf
+dabke.c static @chW
+dabke.c static @chPh
+dabke.c static @echoD
+dabke.c static @echoW
+dabke.c static @slapW
+dabke.c static @wowPh
+dabke.c static @wowPh2
+dabke.c static @wowL
+dabke.c static @wowW
+dabke.c static @wowR
+dabke.c static @agL
+dabke.c static @agR
+dabke.c static @ahL
+dabke.c static @ahR
+dabke.c static @eqf
+dabke.c static @scopeDiv
+dabke.c static @CHOP_RATE
+dabke.c static @eq_block.EQK
+dabke.c static @eq_block.EQHZ
+dabke.c static @rv_buf
+dabke.c static @ap_buf
+dabke.c static @pd_buf
+dabke.c static @RH
+dabke.c static @RV_BASE
+dabke.c static @AP_LEN
+dabke.c static @ER_ROOM
+dabke.c static @ERG_ROOM
+dabke.c static @ER_TEMPLE
+dabke.c static @ERG_TEMPLE
+dabke.c static @kOrd
+dabke.c static @AN_DLY
+dabke.c static private unnamed_addr constant [12 x i8] c"Dabke Syria\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"Levant\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"x..x.x..\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"..x...x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c".o..o..o\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"x...x...\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"....X...\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"xoxoxoxo\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"r..r.f..\00", align 1
+dabke.c static private unnamed_addr constant [14 x i8] c"Dabke Lebanon\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"x.....x.x.......\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"....x.......x...\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"..x.x.....x.x.x.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"r.....r.r...f...\00", align 1
+dabke.c static private unnamed_addr constant [12 x i8] c"Dabke 3-3-2\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"x..x..x.x..x..x.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"....x.x.....x.x.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c".o.......o......\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"x.x.x.x.x.x.x.x.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"r..r..f.r..r..o.\00", align 1
+dabke.c static private unnamed_addr constant [11 x i8] c"Tabl Zurna\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"x..x..x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c".xx.xx.x\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"r..r..f.\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"Maqsum\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Egypt\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"x.......x.......\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"..x...x.....x...\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"....o.....o...o.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"x.o.x.o.x.o.x.o.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"r.......r.....f.\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"Baladi\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"x.x.....x.......\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"......x.....x...\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"r.r.....r.....f.\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Saidi\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"..x.........x...\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"..x.x.....x.x...\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"r.....r.r.....f.\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Wahda\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"x...............\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"...o......o...o.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"x...x...x...x...\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"r.......f.......\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"Malfuf\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"x.......\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"...x..x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"x.x.x.x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"r..f..f.\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Ayoub\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"x..x....\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"....x...\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"..o...o.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"r..r....\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"Fallahi\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c".x.x..x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"..o..o.o\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"r...f...\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"Karachi\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"......x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"..o....o\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"......r.\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Zaffa\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"..x.x.x...x.x...\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"...o............\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"Shaabi\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"...o.o....o.o..o\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"Mahragan\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"....x.......x.x.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"oxoxoxoxoxoxoxox\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"r..r..r.r..r..f.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"..x...x...x...x.\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"Khaliji\00", align 1
+dabke.c static private unnamed_addr constant [5 x i8] c"Gulf\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c".......o\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"......Xx\00", align 1
+dabke.c static private unnamed_addr constant [6 x i8] c"Chobi\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c"....x.x.\00", align 1
+dabke.c static private unnamed_addr constant [9 x i8] c".o...o.o\00", align 1
+dabke.c static private unnamed_addr constant [11 x i8] c"Chaabi 6/8\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"Maghreb\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"x..x..\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"..x.xx\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c".o....\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"xoxxox\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"...x..\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"r..f..\00", align 1
+dabke.c static private unnamed_addr constant [7 x i8] c"..x.x.\00", align 1
+dabke.c static private unnamed_addr constant [11 x i8] c"Samai 10/8\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"Classic\00", align 1
+dabke.c static private unnamed_addr constant [11 x i8] c"x....xx...\00", align 1
+dabke.c static private unnamed_addr constant [11 x i8] c"...x...x..\00", align 1
+dabke.c static private unnamed_addr constant [11 x i8] c".o..o...o.\00", align 1
+dabke.c static private unnamed_addr constant [11 x i8] c"x.x.x.x.x.\00", align 1
+dabke.c static private unnamed_addr constant [11 x i8] c"r....ff...\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"Laz 7/8\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"x...x..\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"..x..x.\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c".o....o\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"x.x.x.x\00", align 1
+dabke.c static private unnamed_addr constant [8 x i8] c"r...f..\00", align 1
+dabke.c static private unnamed_addr constant [12 x i8] c"Masmudi 8/4\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"......x.....x.x.\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"...o.......o....\00", align 1
+dabke.c static private unnamed_addr constant [17 x i8] c"r.r.....f.......\00", align 1
+dabke.c static @spd42
+dabke.c static @c42On
+dabke.c static @c42Last
+dabke.c static @c42Max
+dabke.c static @c42Beat
+dabke.c static @c42Tail
+dabke.c static @c42At
+dabke.c static @c42Rot
+dabke.c static @anc42
+dabke.c static @busy42
