@@ -47,7 +47,7 @@ Since 0.44 the arpeggio has a MAQAM order: the picked maqam's notes, up and down
 faults in the arpeggio, the left hand and jam loading. 0.46 shows the battery on the home page. The manual's What changed
 in 0.46 lists them all.
 
-0.47 keeps the tempo when you change jams, gives the voice of a frozen plucked note back once it has faded out, and gets
+1.0 keeps the tempo when you change jams, gives the voice of a frozen plucked note back once it has faded out, and gets
 stuck less often when it is installed through a USB hub.
 
 Made by [STUDIOMORPHIK](https://studiomorphik.com).
@@ -63,7 +63,7 @@ The manual is at [studiomorphik.com/dabke/manual](https://studiomorphik.com/dabk
 [docs/MANUAL.md](docs/MANUAL.md).
 
 To go back to another firmware, install it the same way. DABKE keeps its saves where 0.22 and older do not read
-them: saves from 0.22 load whole in 0.47, but 0.22 does not see what 0.47 saves.
+them: saves from 0.22 load whole in 1.0, but 0.22 does not see what 1.0 saves.
 
 ## What it was tested on
 
@@ -83,14 +83,14 @@ at `f66ac4a` with a few additions, on the `dabke` branch of
 [wissamsader/fm1-base](https://github.com/wissamsader/fm1-base/tree/dabke). Among them are `APP_UPDATE_SAVE` (the app
 saves its unsaved work when an update starts), the emulator on a phone, `plat_lights_breath` and its own `bsp/`
 submodule: felucca-bsp on the `dabke` branch of [wissamsader/felucca-bsp](https://github.com/wissamsader/felucca-bsp/tree/dabke),
-with a few inline helpers and changes to its USB code and its update loader. With them `--release 0.47` builds the released package byte for byte.
+with a few inline helpers and changes to its USB code and its update loader. With them `--release 1.0` builds the released package byte for byte.
 
     git clone --recursive https://github.com/wissamsader/dabke
     cd dabke
     python3 base/tools/build.py app --host            # the host simulator
     ./run_tests.sh                                    # its tests: every one must say ok
     python3 base/tools/build.py app --web             # the browser version (needs Emscripten): app/build/emu/
-    python3 base/tools/build.py app --release 0.47    # the FM-1 package: app/build/dabke-0.47.fwsc
+    python3 base/tools/build.py app --release 1.0     # the FM-1 package: app/build/dabke-1.0.fwsc
 
 The FM-1 package needs JieLi's toolchain and AC79 SDK in a container; fm1-base's README explains the setup. The
 simulator and its tests need only a C compiler and Python 3.

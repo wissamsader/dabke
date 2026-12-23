@@ -1,6 +1,8 @@
 # DABKE's build settings (fm1-base tools/build.py)
 name = "DABKE"                 # APP_NAME is in app.h; this names the build's files
 id_prefix = "FM-1_65"          # package identity: dev FM-1_6500, releases FM-1_65XXYYZZ (FM-1_62 was Veffbox's on the hub; 65 checked free there 11-16)
+release_id = "FM-1_65005000"   # (1.0) this release's: what 1.0's digits would say, FM-1_65010000, is Clair Piano 1.0.0's on
+                               # the hub. DABKE keeps FM-1_6500: 1.1 is to be FM-1_65005100 (checked free there 12-23)
 usb_manufacturer = "DABKE"
 usb_product = "DABKE FM-1"
 o2 = ["dabke.c", "x42.c", "x43.c"]   # the sound engine, compiled on its own at -O2; (0.42) x42.c: the panel's 0.42 code

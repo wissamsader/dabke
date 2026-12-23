@@ -2,9 +2,9 @@
 
 DABKE is a free firmware for the M-VAVE FM-1 that makes it an Arabic wedding keyboard. It has lead voices with quarter tones on any note, a drone, bass and backing from the left hand, and a rhythm box of darbuka, tabl, riq, daf, sagat, kick and claps. Eight tracks loop or freeze what you play, ANSWER adds up to three voices that answer you, SAVE keeps whole jams, and an Akai MIDImix can work as its mixer.
 
-**Status.** This is version 0.47, free firmware from STUDIOMORPHIK. It has been tested on one FM-1.
+**Status.** This is version 1.0, free firmware from STUDIOMORPHIK. It has been tested on one FM-1.
 
-**New in 0.47.** Changing jams keeps the tempo you are playing. A frozen oud, qanun or buzuq note gives its voice back once it has faded out, so your other notes are cut less often. Installing over USB gets stuck less often. See What changed in 0.47, below.
+**New in 1.0.** Changing jams keeps the tempo you are playing. A frozen oud, qanun or buzuq note gives its voice back once it has faded out, so your other notes are cut less often. Installing over USB gets stuck less often. See What changed in 1.0, below.
 
 **New in 0.46.** Loops are whole beats and play as soon as you close them, with layers on top and a LOOP SPEED. POLY GLIDE slides the notes of a POLY track. The arpeggio can walk the maqam you picked. The home page shows the battery. Several faults are fixed, most of them in the arpeggio and in loading jams. See What changed in 0.46, below.
 
@@ -18,15 +18,15 @@ DABKE is a free firmware for the M-VAVE FM-1 that makes it an Arabic wedding key
 
 ---
 
-## What changed in 0.47
+## What changed in 1.0
 
-0.47 loads what 0.46 saved as it is.
+1.0 loads what 0.46 and 0.47 saved as it is. 0.47 came out the same day and is the same firmware under another number.
 
-| Part | In 0.46 | In 0.47 |
+| Part | In 0.46 | In 1.0 |
 | --- | --- | --- |
 | Changing jams | A place, L or NEW came at its own tempo, so the rhythm jumped | It plays at the tempo you were playing. The place itself keeps its own tempo. Before any rhythm has played since the FM-1 was switched on, a jam still comes at its own |
 | Frozen strings | An OUD, QANUN or BUZUQ note held by REC kept one of the 16 voices after it had faded out, and other notes were cut for it | It gives the voice back two seconds after it has gone silent. It stays frozen, and PLAY brings it back |
-| Installing | When the FM-1 left for an install, a USB hub could get stuck and the install stayed at 0% | DABKE leaves the USB cleanly, and its update mode connects again by itself if the computer missed it. The step from 0.46 to 0.47 still leaves with 0.46's code |
+| Installing | When the FM-1 left for an install, a USB hub could get stuck and the install stayed at 0% | DABKE leaves the USB cleanly, and its update mode connects again by itself if the computer missed it. The step from 0.46 to 1.0 still leaves with 0.46's code |
 | Keys, knobs | With KEY TOUCH on PLAIN and PRESSURE on NOTHING, they waited a little each time MASTER was read | They no longer wait for it |
 
 ---
@@ -160,11 +160,11 @@ Each track's delay is its own, a lead sound's loop and arpeggio follow its PLAY,
 
 DABKE installs from the browser, with Chrome or Edge on a computer. Connect the FM-1 by USB, open the [DABKE installer](https://studiomorphik.com/dabke/install/) and follow its steps. The browser asks once to allow MIDI: allow it. Keep the cable in while it writes.
 
-You can also install `dabke-0.47.fwsc` with any FM-1 installer that takes a `.fwsc` package. To try DABKE first, the site's Emulator page runs it in your browser.
+You can also install `dabke-1.0.fwsc` with any FM-1 installer that takes a `.fwsc` package. To try DABKE first, the site's Emulator page runs it in your browser.
 
 To go back to another firmware, install that one the same way. When an installer starts writing over USB while DABKE runs, DABKE first saves anything it had not saved yet. When you install DABKE again, it goes on where you left it: its saves stay in the flash, unless the other firmware wrote over them (see below). To begin again from DABKE's first start instead, hold SAVE while you switch the FM-1 on (see Start fresh, in Saving). To keep your jams safe on a computer, back them up over USB first (see Back up over USB, in Saving).
 
-DABKE 0.47 loads what 0.22 saved, whole, and what the versions before it saved, as 0.22 did (see From 0.22, in Saving). At its first start after one of them it moves its saves into a new form, and 0.22 and the versions before it do not read what 0.47 saves: put one of them back and it may start as on its first start.
+DABKE 1.0 loads what 0.22 saved, whole, and what the versions before it saved, as 0.22 did (see From 0.22, in Saving). At its first start after one of them it moves its saves into a new form, and 0.22 and the versions before it do not read what 1.0 saves: put one of them back and it may start as on its first start.
 
 > Some other FM-1 firmwares keep their saves in the same part of the flash as DABKE. After you install one of them, DABKE can start fresh when you come back to it, as on its first start.
 
@@ -763,9 +763,9 @@ Up to 0.22, SAVE kept a track's sound as a MY SOUND, on the KEEP THE SOUND page.
 
 ### From 0.22
 
-DABKE 0.47 loads what 0.22 saved, whole: every track's sound, the settings, the loops, the steps, the locks and the MY SOUNDs. It writes nothing until you change something. A song from 0.22 sounds as it did. Each track's DRIVE, MID and HIGH start at 0, its MOVE at the centre with no chop, and ANSWER is OFF. Its reverb is the HALL at SIZE 35, DAMP 50 and PRE 20, a little more present than 0.22's. The arpeggio's settings go to every track's own arpeggio, and if it was on, it is on for the track that was picked. The four places and L start empty.
+DABKE 1.0 loads what 0.22 saved, whole: every track's sound, the settings, the loops, the steps, the locks and the MY SOUNDs. It writes nothing until you change something. A song from 0.22 sounds as it did. Each track's DRIVE, MID and HIGH start at 0, its MOVE at the centre with no chop, and ANSWER is OFF. Its reverb is the HALL at SIZE 35, DAMP 50 and PRE 20, a little more present than 0.22's. The arpeggio's settings go to every track's own arpeggio, and if it was on, it is on for the track that was picked. The four places and L start empty.
 
-0.47 also loads what 0.21, 0.20, 0.19 and the versions before them saved, as 0.22 did. 0.22 and the versions before it do not read what 0.47 saves. What 0.38, 0.40 and 0.41 saved loads in 0.47 as it is: PRESSURE SENS at +2 after 0.38 and 0.40, POLY GLIDE OFF and every loop at NORMAL speed. So does what 0.46 saved.
+1.0 also loads what 0.21, 0.20, 0.19 and the versions before them saved, as 0.22 did. 0.22 and the versions before it do not read what 1.0 saves. What 0.38, 0.40 and 0.41 saved loads in 1.0 as it is: PRESSURE SENS at +2 after 0.38 and 0.40, POLY GLIDE OFF and every loop at NORMAL speed. So does what 0.46 and 0.47 saved.
 
 ### Back up over USB
 
