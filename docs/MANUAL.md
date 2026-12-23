@@ -2,7 +2,7 @@
 
 DABKE is a free firmware for the M-VAVE FM-1 that makes it an Arabic wedding keyboard. It has lead voices with quarter tones on any note, a drone, bass and backing from the left hand, and a rhythm box of darbuka, tabl, riq, daf, sagat, kick and claps. Eight tracks loop or freeze what you play, ANSWER adds up to three voices that answer you, SAVE keeps whole jams, and an Akai MIDImix can work as its mixer.
 
-**Status.** This is version 0.47, a free public beta from STUDIOMORPHIK. It has been tested on one FM-1.
+**Status.** This is version 0.47, free firmware from STUDIOMORPHIK. It has been tested on one FM-1.
 
 **New in 0.47.** Changing jams keeps the tempo you are playing. A frozen oud, qanun or buzuq note gives its voice back once it has faded out, so your other notes are cut less often. Installing over USB gets stuck less often. See What changed in 0.47, below.
 

@@ -7,7 +7,7 @@ works as its mixer.
 
 ![DABKE's home screen: the singer on his stage](manual/img/screen-home.png "DABKE on the FM-1's screen")
 
-This is version {{VERSION}}, a public beta. You install it at your own risk, and the installer can put M-VAVE's own
+This is version {{VERSION}}. You install it at your own risk, and the installer can put M-VAVE's own
 firmware back.
 
 - [Play it in the browser](emu/). It runs the same code as the FM-1, so you don't need one.

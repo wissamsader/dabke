@@ -1,6 +1,6 @@
 # DABKE
 
-An Arabic wedding keyboard for the M-VAVE FM-1. Free, open source, public beta.
+An Arabic wedding keyboard for the M-VAVE FM-1. Free and open source.
 
 ![DABKE's home screen: the singer at his keyboard over the eight tracks](docs/card.png)
 
@@ -65,9 +65,9 @@ The manual is at [studiomorphik.com/dabke/manual](https://studiomorphik.com/dabk
 To go back to another firmware, install it the same way. DABKE keeps its saves where 0.22 and older do not read
 them: saves from 0.22 load whole in 0.47, but 0.22 does not see what 0.47 saves.
 
-## Beta
+## What it was tested on
 
-This is a beta. It was tested on one FM-1, a unit with the newer flash chip (B36014). The package also accepts the
+It was tested on one FM-1, a unit with the newer flash chip (B36014). The package also accepts the
 older chip (856014), which has not been tried yet.
 
 Some other FM-1 firmwares keep their saves in the same part of the flash. After you install one of them, DABKE can
