@@ -1,0 +1,421 @@
+# A PROJECT CHANGED FROM SAVE KEEPS THE TEMPO (0.47; the owner, 12-22: "when i change the project the tempo stay the same as
+# the one i was playing"; as COMBO 0.62 and THAI 0.24). A place, L or NEW loaded from KEEP THE JAM takes the tempo that
+# played last; its own only when no rhythm has played since the power-on. What the place keeps is not touched, SAVE keeps
+# what plays, the power-on's own jam comes back at its own tempo, a rhythm chosen brings its own as before. The tempo is
+# measured by the beats that go by, not only read (beat_count: the engine's beats since the rhythm started, the first one
+# counted; in 9.3 s 24 at 150, 19 at 120, 16 at 100, 22 at 140, 12 at 74, 28 at 180). A load is at once: DABKE has no wait
+# for the bar. From the repository's root:
+#   app/build/host/dabke_host app/tests/tempo_kept.txt OUTDIR
+wait 900
+listen
+expect running 0
+expect rhythm 0
+expect tempo 140
+# PLACE 1: the first rhythm at its 140. PLACE 2: Baladi at 74. PLACE 3: Fallahi at 180
+tap SAVE
+wait 60
+expect slot 0
+tap SAVE
+wait 200
+said KEPT IN 1: DABKE SYRIA 140
+turn PRESET 5
+wait 60
+expect rhythm 5
+expect tempo 96
+turn ALGO -11
+wait 60
+expect tempo 74
+tap SAVE
+wait 60
+expect slot 1
+tap SAVE
+wait 200
+said KEPT IN 2: BALADI 74
+turn PRESET 5
+wait 60
+expect rhythm 10
+expect tempo 132
+turn ALGO 24
+wait 60
+expect tempo 180
+tap SAVE
+wait 60
+expect slot 2
+tap SAVE
+wait 200
+said KEPT IN 3: FALLAHI 180
+wait 5000
+expect dirty 0
+# THE FIRST LOAD AFTER A POWER-ON, no rhythm played yet: the place's own tempo (74)
+reboot
+wait 900
+listen
+expect running 0
+expect rhythm 10
+expect tempo 180
+tap SAVE
+wait 60
+expect slot 3
+turn SELECT -2
+wait 60
+expect slot 1
+said PLACE 2: BALADI 74
+tap PLAY
+wait 200
+said LOADED 2: BALADI 74
+expect tempo 74
+expect running 0
+# (and the one after it, still none played: its own too)
+tap SAVE
+wait 60
+expect slot 3
+turn SELECT -1
+wait 60
+expect slot 2
+tap PLAY
+wait 200
+said LOADED 3: FALLAHI 180
+expect tempo 180
+expect running 0
+# (L, still none played: its own, 74; then place 1, its own, 140, and it plays at it)
+tap SAVE
+wait 60
+expect slot 3
+turn SELECT 1
+wait 60
+expect slot 4
+said L: BALADI 74
+tap PLAY
+wait 200
+said LOADED L: BALADI 74
+expect tempo 74
+tap SAVE
+wait 60
+turn SELECT -3
+wait 60
+expect slot 0
+tap PLAY
+wait 200
+said LOADED 1: DABKE SYRIA 140
+expect tempo 140
+tap PLAY
+wait 9240
+expect running 1
+expect beat_count 22
+# WHILE IT PLAYS, TURNED TO 150: PLACE 2 (kept at 74) plays at once at 150, measured the same way
+turn ALGO 5
+wait 60
+expect tempo 150
+tap SAVE
+wait 60
+expect slot 3
+turn SELECT -2
+wait 60
+expect slot 1
+said PLACE 2: BALADI 74
+tap PLAY
+wait 9240
+said LOADED 2: BALADI 150
+expect running 1
+expect rhythm 5
+expect tempo 150
+expect beat_count 24
+# PLACE 3 (kept at 180), while it plays: the same
+tap SAVE
+wait 60
+turn SELECT -1
+wait 60
+expect slot 2
+said PLACE 3: FALLAHI 180
+tap PLAY
+wait 9240
+said LOADED 3: FALLAHI 150
+expect running 1
+expect rhythm 10
+expect tempo 150
+expect beat_count 24
+# THE TEMPO TURNED WITH THE PLACE PICKED, just before it loads: what plays then (120) is what stays; and turned right
+# after the load: his hand's (100)
+tap SAVE
+wait 60
+turn SELECT -3
+wait 60
+expect slot 0
+tap HOME
+wait 30
+turn ALGO -15
+tap SAVE
+wait 30
+turn SELECT -3
+wait 30
+tap PLAY
+wait 9240
+said LOADED 1: DABKE SYRIA 120
+expect rhythm 0
+expect tempo 120
+expect beat_count 19
+tap SAVE
+wait 60
+turn SELECT -2
+wait 60
+expect slot 1
+tap PLAY
+turn ALGO -10
+wait 9240
+expect rhythm 5
+expect tempo 100
+# (18, not 16: the ten clicks themselves take a second)
+expect beat_count 18
+turn ALGO 10
+wait 60
+expect tempo 120
+# THE SAVE PAGE'S OWN LIST: each place's own tempo, as kept, while 120 plays; L's the one he left
+tap SAVE
+wait 60
+expect slot 3
+turn SELECT -1
+wait 60
+said PLACE 3: FALLAHI 180
+turn SELECT -1
+wait 60
+said PLACE 2: BALADI 74
+turn SELECT -1
+wait 60
+said PLACE 1: DABKE SYRIA 140
+turn SELECT 4
+wait 60
+expect slot 4
+said L: DABKE SYRIA 120
+expect jam_tempo0 140
+expect jam_tempo1 74
+expect jam_tempo2 180
+expect jam_tempo4 120
+# NEW, WHILE IT PLAYS: a clean jam (stopped, as ever: PLAY starts it), the tempo as it was
+turn SELECT 1
+wait 60
+expect slot 5
+said NEW: A CLEAN JAM
+tap PLAY
+wait 200
+said NEW JAM THE ONE BEFORE IS IN L
+expect running 0
+expect rhythm 0
+expect tempo 120
+tap PLAY
+wait 9240
+expect running 1
+expect beat_count 19
+tap PLAY
+wait 200
+expect running 0
+# STOPPED AFTER PLAYING: a place, then L, still take the tempo he was playing at (110 now: L was left at 120)
+turn ALGO -5
+wait 60
+expect tempo 110
+tap SAVE
+wait 60
+expect slot 3
+turn SELECT -1
+wait 60
+expect slot 2
+tap PLAY
+wait 200
+said LOADED 3: FALLAHI 110
+expect running 0
+expect rhythm 10
+expect tempo 110
+turn ALGO 20
+wait 60
+expect tempo 150
+tap PLAY
+wait 9240
+expect running 1
+expect beat_count 24
+# L, WHILE IT PLAYS (the clean jam he left at 110): the tempo as it was, 150; SAVE twice on it loads it as well
+tap SAVE
+wait 60
+turn SELECT 1
+wait 60
+expect slot 4
+said L: DABKE SYRIA 110
+tap PLAY
+wait 9240
+said LOADED L: DABKE SYRIA 150
+expect running 1
+expect rhythm 0
+expect tempo 150
+expect beat_count 24
+turn ALGO -15
+wait 60
+tap SAVE
+wait 60
+turn SELECT 1
+wait 60
+expect slot 4
+said L: FALLAHI 150
+tap SAVE
+wait 60
+said LOAD L? SAVE AGAIN OR PLAY
+tap SAVE
+wait 9240
+said LOADED L: FALLAHI 120
+expect rhythm 10
+expect tempo 120
+expect beat_count 19
+# NEW BY SAVE TWICE: the same
+tap SAVE
+wait 60
+turn SELECT 2
+wait 60
+expect slot 5
+tap SAVE
+wait 60
+said START A NEW JAM? SAVE AGAIN OR PLAY
+tap SAVE
+wait 200
+said NEW JAM
+expect running 0
+expect tempo 120
+# A FREE PLACE: nothing to load, nothing changes
+tap SAVE
+wait 60
+expect slot 3
+tap PLAY
+wait 100
+said PLACE 4: FREE NOTHING TO LOAD
+expect tempo 120
+tap HOME
+wait 60
+# A RHYTHM CHOSEN, as before: stopped, the rhythm's own tempo; while one runs the tempo stays
+turn PRESET 1
+wait 60
+expect rhythm 1
+expect tempo 116
+tap PLAY
+wait 200
+expect running 1
+turn PRESET -1
+wait 60
+expect rhythm 0
+expect tempo 116
+# (a load then takes that 116, what plays)
+tap SAVE
+wait 60
+turn SELECT -2
+wait 60
+expect slot 1
+tap PLAY
+wait 200
+said LOADED 2: BALADI 116
+expect tempo 116
+expect running 1
+# SAVE ON A PLACE KEEPS WHAT PLAYS (place 1: Baladi at 100, kept as it played); the others keep their own
+turn ALGO -8
+wait 60
+expect tempo 100
+tap SAVE
+wait 60
+turn SELECT -3
+wait 60
+expect slot 0
+tap SAVE
+wait 60
+tap SAVE
+wait 200
+said KEPT IN 1: BALADI 100
+expect jam_tempo0 100
+expect jam_tempo1 74
+expect jam_tempo2 180
+tap PLAY
+wait 100
+expect running 0
+wait 9000
+expect dirty 0
+# THE POWER-ON'S OWN JAM: at the tempo it was left at; then, no rhythm played yet, the places' own; place 1 was kept as it
+# played: its PLAY starts it at once, at its own tempo (100), and from then on that is the tempo that stays
+reboot
+wait 900
+listen
+expect running 0
+expect rhythm 5
+expect tempo 100
+expect jam_tempo0 100
+expect jam_tempo1 74
+expect jam_tempo2 180
+tap SAVE
+wait 60
+expect slot 3
+turn SELECT -1
+wait 60
+expect slot 2
+tap PLAY
+wait 200
+said LOADED 3: FALLAHI 180
+expect tempo 180
+tap SAVE
+wait 60
+turn SELECT -2
+wait 60
+expect slot 1
+tap PLAY
+wait 200
+said LOADED 2: BALADI 74
+expect tempo 74
+tap SAVE
+wait 60
+turn SELECT -3
+wait 60
+expect slot 0
+tap PLAY
+wait 9240
+said LOADED 1: BALADI 100
+expect tempo 100
+expect running 1
+expect beat_count 16
+tap SAVE
+wait 60
+turn SELECT -1
+wait 60
+expect slot 2
+tap PLAY
+wait 9240
+said LOADED 3: FALLAHI 100
+expect tempo 100
+expect running 1
+expect beat_count 16
+# THE JAM AS THE POWER-OFF LEFT IT (place 3's Fallahi, at 100 now): its tempo with it, and it plays at it
+tap PLAY
+wait 9000
+expect dirty 0
+reboot
+wait 900
+expect rhythm 10
+expect tempo 100
+tap PLAY
+wait 9240
+expect running 1
+expect beat_count 16
+# A RESTORE FROM A COMPUTER is no project changed here: the session comes back as it is in the file, its tempo too (100),
+# whatever has played since (150)
+tap PLAY
+wait 9000
+expect dirty 0
+backup out:t.bak
+wait 100
+turn ALGO 25
+wait 60
+expect tempo 150
+tap PLAY
+wait 2000
+tap PLAY
+wait 300
+expect running 0
+restore out:t.bak
+wait 900
+expect restore_rc 0
+expect tempo 100
+expect rhythm 10
+tap PLAY
+wait 9240
+expect running 1
+expect beat_count 16

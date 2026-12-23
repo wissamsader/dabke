@@ -6019,6 +6019,7 @@ static DAB42_CODE void block42(int32_t *lr, int n, float gain);
 static DAB43E_CODE void block43(int32_t *lr, int n, float gain);
 static DAB45E_CODE void take45(const msg_t *m);
 static DAB45E_CODE void block45(int32_t *lr, int n, float gain);
+static DAB47_CODE void block47(int32_t *lr, int n, float gain);
 void dabke_render(int32_t *lr, uint32_t n, float gain)
 {
     uint32_t off, t0;
@@ -6107,9 +6108,10 @@ void dabke_render(int32_t *lr, uint32_t n, float gain)
     for (off = 0; off < n; off += BS) {
         int m = (int)(n - off < BS ? n - off : BS);
         if (off) guard(n);
-        block45(lr + 2u * off, m, gain);   /* (0.42: block42, 0.41's block with the loops' beats and speeds; 0.43:
-                                         * block43, block42 with POLY GLIDE's slides; 0.45: block45, the arpeggios' notes
-                                         * over a start or a stop, then block43) */
+        ((void)block45, block47)(lr + 2u * off, m, gain);   /* (0.42: block42, 0.41's block with the loops' beats and
+                                         * speeds; 0.43: block43, block42 with POLY GLIDE's slides; 0.45: block45, the
+                                         * arpeggios' notes over a start or a stop, then block43; 0.47: block47, the frozen
+                                         * strings that have rung out, then block45) */
     }
     {                                   /* the time it took: what a unit costs on this FM-1 now */
         uint32_t ticks = plat_ticks24() - t0;
@@ -7552,3 +7554,108 @@ static DAB45E_CODE void take45(const msg_t *m)
 
 /* The room in the queue of messages, for a jam's load (app.c push_all45) */
 DAB45E_CODE int dabke_room45(void) { return (int)((q_r - q_w - 1u) % QN); }
+
+/* ---- (0.47) A FROZEN STRING THAT HAS RUNG OUT GIVES ITS VOICE BACK (the owner's 12-19 review: four notes of an oud held by
+ * REC, silent after their ring, went on holding four of the sixteen voices and as much of the guard's room, and the guard
+ * then let notes go that he could hear). Two seconds after a held string has gone silent its voice is put aside, here, and
+ * counts no more: not in the guard's plan, not in the voices in use, not in ANSWER's room.
+ * Silent, exactly: a string's level (g) is 1 at its pluck and only falls, 60 dB in its ring; from 0.0003 (-70 dB) on
+ * render_voice adds nothing at all for it, whatever its LEVEL, key, tuning, octave or RELEASE. Only PICKING on TREMOLO can
+ * make it sound again. So nothing he can hear ends sooner: the voice put aside had added nothing for two seconds.
+ * What REC means is not touched. The note stays held (heldK), its track frozen, drawn so, kept with the jam; its key or REC
+ * lets it go; PLAY's return, a jam or another sound start it anew: all of that reads the held keys, never the voice. What
+ * did read the silent voice up to 0.46 finds it as it was:
+ * - PICKING on TREMOLO: the voice comes back before the block that strikes it, the note's own loudness, pitch and age
+ * - POLY GLIDE slides a new note from the nearest of its track's, a silent held one too: no voice is put aside on a track
+ *   with it on, and those put aside before it was turned on come back while voices are free
+ * - the drone goes on 0.6 s after the last lead note let go: a held one put aside is not let go yet
+ * - PITCH turned slides on a track that sounds, one with a held string too, silent or not
+ * A note let go, or started anew on its key by anything (PLAY, a jam, a sound, the arpeggio), is forgotten here: its voice
+ * ended there up to 0.46.
+ * Never put aside: a sound that holds (pipes, organ, strings), the bass line's, a loop's, ANSWER's, the arpeggio's notes, a
+ * key still down, a string on TREMOLO. The one old call that comes here: dabke_render's of block45. With nothing held it
+ * does nothing but that. Its code after everything 0.46 has, its room after all of the pool's (dabke.h DAB47_CODE,
+ * DAB47_POOL) ---- */
+#define REST47_LOOK 64                  /* blocks from one look to the next (46 ms) */
+#define REST47_LOOKS 44                 /* the looks a voice has to be silent at, one after another: two seconds */
+static DAB47_POOL struct {
+    voice_t v[NV];                      /* the voices put aside, the first to go first */
+    uint32_t age[NV];                   /* each voice in use: its note as last looked at (its vage), */
+    uint8_t quiet[NV];                  /* the looks it has been silent at since */
+    uint8_t n, look;                    /* how many are aside; blocks since the last look */
+} rest47;
+#define KEYS47(k, t, n) (BGET(k[t], n) || ((t) == PART_LEFT && BGET(k[DAB_NTRK], n)))   /* (a note of track t's held, or
+                                         * down: its own keys', and for track 3 the left keys' as set) */
+static inline __attribute__((always_inline)) int struck47(const voice_t *v)   /* PICKING on TREMOLO strikes it */
+{
+    return v->fam == SF_LEAD && tpar[v->tr & 7][S_PICKING] != 0.0f;
+}
+static inline __attribute__((always_inline)) int wanted47(const voice_t *v)   /* a silent held string that something may
+                                         * use: PICKING strikes it, POLY GLIDE slides from it */
+{
+    return struck47(v) || (pvOn43 >> (v->tr & 7) & 1u);
+}
+static inline __attribute__((always_inline)) int room47(int cap)   /* fewer notes sounding than cap (and than VOICES) */
+{
+    int i, c = 0;
+    for (i = 0; i < NV; i++) c += vo[i].used && !vo[i].die;
+    return c < cap && c < voice_cap;
+}
+static DAB47_CODE void block47(int32_t *lr, int n, float gain)
+{
+    int i, k, w = 0;
+    for (k = 0; k < rest47.n; k++) {    /* those put aside: let go or started anew, forgotten; wanted, back in a voice */
+        voice_t *p = &rest47.v[k];
+        int t = p->tr & 7, gone = !KEYS47(heldK, t, p->n), s;
+        for (i = 0; i < NV && !gone; i++) {
+            const voice_t *x = &vo[i];
+            int32_t since = (int32_t)(x->vage - p->vage);
+            gone = x->used && x->m == R_KEY && x->tr == p->tr && x->n == p->n && since > 0 && (!x->oct || since > 1);
+                                        /* (a later note on its key: not its own DOUBLE's octave, the voice right after) */
+        }
+        if (gone) continue;
+        if (!wanted47(p)) {
+            if (w != k) rest47.v[w] = *p;
+            w++;
+            continue;
+        }
+        if (struck47(p)) {              /* (it sounds again: tails and keys' notes give way to it, as they did up to 0.46,
+                                         * when it had kept its voice; no part does: with only theirs in use up to the
+                                         * parts' own line, and past that it stays silent, as a note the guard let go) */
+            s = free_slot(-1, 0);
+            if (s < 0 && room47(guard_parts)) s = free_slot(-1, 1);
+        } else                          /* (slid from at most: into a voice nothing uses, nothing gives way) */
+            for (s = room47(guard_cap) ? 0 : NV; s < NV && vo[s].used; s++)
+                ;
+        if (s < 0 || s >= NV) continue;
+        vo[s] = *p;
+        vo[s].slot = (uint8_t)s;
+        for (i = 0; i < KSN; i++) ksbuf[s][i] = 0.0f;
+    }
+    rest47.n = (uint8_t)w;
+    if (st.held_n && ++rest47.look >= REST47_LOOK) {
+        rest47.look = 0;
+        for (i = 0; i < NV; i++) {
+            const voice_t *v = &vo[i];
+            int t = v->tr & 7;
+            if (v->used != 1 || v->m != R_KEY || !v->gate || v->fam == SF_BASS || !MD_PLUCKED(v->model) || v->g > 0.0003f ||
+                v->gl != 0.0f || !KEYS47(heldK, t, v->n) || KEYS47(keyDn, t, v->n) || BGET(AR[t].held, v->n) || wanted47(v) ||
+                ((pvWt43 | pvSl43) >> i & 1u) || rest47.age[i] != v->vage) {
+                rest47.age[i] = v->vage;
+                rest47.quiet[i] = 0;
+                continue;
+            }
+            if (++rest47.quiet[i] < REST47_LOOKS) continue;
+            rest47.quiet[i] = 0;
+            if (rest47.n >= NV) continue;   /* (no room: it stays, as up to 0.46) */
+            rest47.v[rest47.n++] = *v;
+            vo[i].used = 0;
+        }
+    }
+    block45(lr, n, gain);
+    for (k = 0; k < rest47.n; k++) {    /* (what block and the mix worked out from the voices: with those put aside) */
+        const voice_t *p = &rest47.v[k];
+        busWas |= 1u << (p->tr & 7);
+        if (p->fam == SF_LEAD) { st.lead_on = 1; leadIdle = 0u; }
+    }
+}

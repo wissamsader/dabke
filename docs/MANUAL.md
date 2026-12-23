@@ -2,9 +2,11 @@
 
 DABKE is a free firmware for the M-VAVE FM-1 that makes it an Arabic wedding keyboard. It has lead voices with quarter tones on any note, a drone, bass and backing from the left hand, and a rhythm box of darbuka, tabl, riq, daf, sagat, kick and claps. Eight tracks loop or freeze what you play, ANSWER adds up to three voices that answer you, SAVE keeps whole jams, and an Akai MIDImix can work as its mixer.
 
-**Status.** This is version 0.46, a free public beta from STUDIOMORPHIK. It has been tested on one FM-1.
+**Status.** This is version 0.47, a free public beta from STUDIOMORPHIK. It has been tested on one FM-1.
 
-**New since 0.41.** Loops are whole beats and play as soon as you close them, with layers on top and a LOOP SPEED. POLY GLIDE slides the notes of a POLY track. The arpeggio can walk the maqam you picked. The home page shows the battery. Several faults are fixed, most of them in the arpeggio and in loading jams. See What changed since 0.41, below.
+**New in 0.47.** Changing jams keeps the tempo you are playing. A frozen oud, qanun or buzuq note gives its voice back once it has faded out, so your other notes are cut less often. Installing over USB gets stuck less often. See What changed in 0.47, below.
+
+**New in 0.46.** Loops are whole beats and play as soon as you close them, with layers on top and a LOOP SPEED. POLY GLIDE slides the notes of a POLY track. The arpeggio can walk the maqam you picked. The home page shows the battery. Several faults are fixed, most of them in the arpeggio and in loading jams. See What changed in 0.46, below.
 
 **New in 0.41.** A key's pressure counts from a lighter touch, gives all of PRESSURE before the hardest press, and comes in and goes out smoothly. PRESSURE SENS (the ORNAMENTS page, row 4, K2) sets how much press that takes, and the LEAN bar on the ORNAMENTS page shows how hard you press. See What changed in 0.41, below.
 
@@ -16,9 +18,22 @@ DABKE is a free firmware for the M-VAVE FM-1 that makes it an Arabic wedding key
 
 ---
 
-## What changed since 0.41
+## What changed in 0.47
 
-0.42 to 0.45 were never released here, so this is all of it. 0.46 loads what 0.41 saved as it is. Your old loops play as they did, POLY GLIDE is OFF and every loop's speed is NORMAL until you change them.
+0.47 loads what 0.46 saved as it is.
+
+| Part | In 0.46 | In 0.47 |
+| --- | --- | --- |
+| Changing jams | A place, L or NEW came at its own tempo, so the rhythm jumped | It plays at the tempo you were playing. The place itself keeps its own tempo. Before any rhythm has played since the FM-1 was switched on, a jam still comes at its own |
+| Frozen strings | An OUD, QANUN or BUZUQ note held by REC kept one of the 16 voices after it had faded out, and other notes were cut for it | It gives the voice back two seconds after it has gone silent. It stays frozen, and PLAY brings it back |
+| Installing | When the FM-1 left for an install, a USB hub could get stuck and the install stayed at 0% | DABKE leaves the USB cleanly, and its update mode connects again by itself if the computer missed it. The step from 0.46 to 0.47 still leaves with 0.46's code |
+| Keys, knobs | With KEY TOUCH on PLAIN and PRESSURE on NOTHING, they waited a little each time MASTER was read | They no longer wait for it |
+
+---
+
+## What changed in 0.46
+
+0.42 to 0.45 were never released here, so this is everything since 0.41. 0.46 loads what 0.41 saved as it is. Your old loops play as they did, POLY GLIDE is OFF and every loop's speed is NORMAL until you change them.
 
 | Part | In 0.41 | In 0.46 |
 | --- | --- | --- |
@@ -145,11 +160,11 @@ Each track's delay is its own, a lead sound's loop and arpeggio follow its PLAY,
 
 DABKE installs from the browser, with Chrome or Edge on a computer. Connect the FM-1 by USB, open the [DABKE installer](https://studiomorphik.com/dabke/install/) and follow its steps. The browser asks once to allow MIDI: allow it. Keep the cable in while it writes.
 
-You can also install `dabke-0.46.fwsc` with any FM-1 installer that takes a `.fwsc` package. To try DABKE first, the site's Emulator page runs it in your browser.
+You can also install `dabke-0.47.fwsc` with any FM-1 installer that takes a `.fwsc` package. To try DABKE first, the site's Emulator page runs it in your browser.
 
 To go back to another firmware, install that one the same way. When an installer starts writing over USB while DABKE runs, DABKE first saves anything it had not saved yet. When you install DABKE again, it goes on where you left it: its saves stay in the flash, unless the other firmware wrote over them (see below). To begin again from DABKE's first start instead, hold SAVE while you switch the FM-1 on (see Start fresh, in Saving). To keep your jams safe on a computer, back them up over USB first (see Back up over USB, in Saving).
 
-DABKE 0.46 loads what 0.22 saved, whole, and what the versions before it saved, as 0.22 did (see From 0.22, in Saving). At its first start after one of them it moves its saves into a new form, and 0.22 and the versions before it do not read what 0.46 saves: put one of them back and it may start as on its first start.
+DABKE 0.47 loads what 0.22 saved, whole, and what the versions before it saved, as 0.22 did (see From 0.22, in Saving). At its first start after one of them it moves its saves into a new form, and 0.22 and the versions before it do not read what 0.47 saves: put one of them back and it may start as on its first start.
 
 > Some other FM-1 firmwares keep their saves in the same part of the flash as DABKE. After you install one of them, DABKE can start fresh when you come back to it, as on its first start.
 
@@ -347,7 +362,7 @@ Each instrument brings its own TONE, BUZZ, PIPES APART, BREATH, BODY, ATTACK, RE
 
 ### How many notes
 
-DABKE plays its notes on both of the FM-1's cores, up to 16 at once, the drone apart, and makes the rhythm's drums on the second one. When the FM-1 is busy it plays fewer. Then a note you have let go fades out first, then the oldest note of the track you play, then the other tracks' notes. The parts that play on by themselves go last: frozen notes, a latched arpeggio, the backing and the bass line. A note fades out in about 5 ms instead of stopping dead. When nothing but such parts sound and there is no room, a new key's note does not start, and they play on.
+DABKE plays its notes on both of the FM-1's cores, up to 16 at once, the drone apart, and makes the rhythm's drums on the second one. When the FM-1 is busy it plays fewer. Then a note you have let go fades out first, then the oldest note of the track you play, then the other tracks' notes. The parts that play on by themselves go last: frozen notes, a latched arpeggio, the backing and the bass line. A frozen note that has faded out no longer counts (see Freezing). A note fades out in about 5 ms instead of stopping dead. When nothing but such parts sound and there is no room, a new key's note does not start, and they play on.
 
 ---
 
@@ -615,6 +630,8 @@ On a frozen track:
 - Hold keys of the track and press REC: their notes join the hold (TRACK 1: ADDED TO THE HOLD).
 - Press the lit key of a frozen note again and that note stops, while the others go on. When the last one stops, the screen says TRACK 1 LET GO and the track is no longer frozen.
 
+A frozen OUD, QANUN or BUZUQ note fades out as its string does. Two seconds after it has gone silent it gives its voice back, so it is not in the way of your other notes. It stays frozen: its key stays lit, and PLAY brings it back, struck again. On a track with PICKING on TREMOLO or POLY GLIDE on, it keeps its voice.
+
 REC again, with no key of the track down, lets everything on the track go (TRACK 1 LET GO). A drum sound holds no note: REC on a drum track says TRACK 5: A DRUM SOUND HOLDS NO NOTE.
 
 Freeze several tracks and they sound together while the keys play another. REC ARM on the MIDImix freezes its strip's track, or lets it go, without picking it. Its light is lit while that track is frozen.
@@ -734,6 +751,8 @@ Press SAVE: the KEEP THE JAM page shows four places, then L and NEW, and opens o
 - L holds the jam you left at the last load or NEW. PLAY on L loads it back, and the jam you were in takes its place in L. SAVE on L asks LOAD L?, and SAVE again loads it.
 - NEW starts a clean jam, as DABKE's first start, and the jam you were in goes to L (NEW JAM: THE ONE BEFORE IS IN L). PLAY on NEW starts it. SAVE on NEW asks START A NEW JAM?, and SAVE again starts it.
 
+The tempo stays when you change jams. A place, L or NEW plays at the tempo you were playing, and the screen names it, as in LOADED 3: FALLAHI 110. The place itself is not changed: turn SELECT to it and it still says its own tempo. A jam brings its own tempo only when no rhythm has played since you switched the FM-1 on.
+
 A load or a new jam leaves the FM-1's own settings as they are: USB PORT, KEY TOUCH, PRESSURE, PRESSURE SENS, PITCH STEPS and HOME SCENE. MY SOUNDs are not part of a jam: they stay on every list.
 
 HOME leaves KEEP THE JAM and opens the home page. Any other button leaves too, and does its own job. SAVE and PLAY there write to the flash at once, which stops the sound for a moment. A jam with very many notes and locks does not fit in a place: the screen says TOO MANY NOTES TO KEEP, CLEAR A LOOP OR LOCKS, and nothing changes.
@@ -744,9 +763,9 @@ Up to 0.22, SAVE kept a track's sound as a MY SOUND, on the KEEP THE SOUND page.
 
 ### From 0.22
 
-DABKE 0.46 loads what 0.22 saved, whole: every track's sound, the settings, the loops, the steps, the locks and the MY SOUNDs. It writes nothing until you change something. A song from 0.22 sounds as it did. Each track's DRIVE, MID and HIGH start at 0, its MOVE at the centre with no chop, and ANSWER is OFF. Its reverb is the HALL at SIZE 35, DAMP 50 and PRE 20, a little more present than 0.22's. The arpeggio's settings go to every track's own arpeggio, and if it was on, it is on for the track that was picked. The four places and L start empty.
+DABKE 0.47 loads what 0.22 saved, whole: every track's sound, the settings, the loops, the steps, the locks and the MY SOUNDs. It writes nothing until you change something. A song from 0.22 sounds as it did. Each track's DRIVE, MID and HIGH start at 0, its MOVE at the centre with no chop, and ANSWER is OFF. Its reverb is the HALL at SIZE 35, DAMP 50 and PRE 20, a little more present than 0.22's. The arpeggio's settings go to every track's own arpeggio, and if it was on, it is on for the track that was picked. The four places and L start empty.
 
-0.46 also loads what 0.21, 0.20, 0.19 and the versions before them saved, as 0.22 did. 0.22 and the versions before it do not read what 0.46 saves. What 0.38, 0.40 and 0.41 saved loads in 0.46 as it is: PRESSURE SENS at +2 after 0.38 and 0.40, POLY GLIDE OFF and every loop at NORMAL speed.
+0.47 also loads what 0.21, 0.20, 0.19 and the versions before them saved, as 0.22 did. 0.22 and the versions before it do not read what 0.47 saves. What 0.38, 0.40 and 0.41 saved loads in 0.47 as it is: PRESSURE SENS at +2 after 0.38 and 0.40, POLY GLIDE OFF and every loop at NORMAL speed. So does what 0.46 saved.
 
 ### Back up over USB
 
@@ -1105,6 +1124,8 @@ Over the USB cable the FM-1 is also a sound card. Your computer can record DABKE
 **CANNOT BE LOCKED TO A STEP.** That control cannot hold a value of its own on a step. The tempo, the rhythm, choices such as ORNAMENT, each track's CHORUS, MOVE's knobs, the MIXER's MUTE, FX and SOLO, the MASTER EQ, FADE and ANSWER's knobs are among them.
 
 **The installer or the Backup page does not find the FM-1.** Use Chrome or Edge, and allow MIDI when the browser asks. Close other programs that use the FM-1's MIDI port.
+
+**An install stays at 0%.** The computer, or a USB hub between it and the FM-1, has lost the FM-1. Pull the cable out (with a hub, the hub's own cable), plug it back in and press Install again. The FM-1 waits in its update mode until the install is finished.
 
 **DABKE SAFE MODE on the screen.** DABKE failed twice while starting. There is no sound, but USB works: install DABKE again from the web installer. PLAY tries starting DABKE again. REC puts the FM-1 in the chip's own update mode.
 

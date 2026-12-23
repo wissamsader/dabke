@@ -1,0 +1,664 @@
+# A FROZEN PLUCKED NOTE THAT HAS FADED OUT GIVES ITS VOICE BACK (0.47). REC holds an oud, a qanun, a buzuq: the string rings
+# out, and up to 0.46 its silent note went on counting as one that sounds, so four frozen chords left no room and the
+# processor's guard took notes he could hear. Now it stops counting two seconds after it has gone silent (the engine works
+# no string under -70 dB: from there it adds nothing). All that REC means stays: the track shows frozen, its notes are kept,
+# PLAY and a jam bring them back struck anew, its key or REC lets them go, PICKING on TREMOLO strikes them again, a new note
+# slides from them with POLY GLIDE on, the drone goes on under them; a sound that holds (mijwiz, organ, strings) is never
+# touched. From the repository's root:
+#   app/build/host/dabke_host app/tests/frozen_faded.txt OUTDIR
+# (voicesT: track T+1's notes sounding with their key or held; voices_all: every voice in use; held_n, frozen: what REC
+# holds, the tracks a bit each; fz_noteT_I: track T+1's held note I; toneC: the output's level at the pitch C cents over
+# MIDI note 0; peak_db_max -90: nothing heard; key 7 C, 9 D, 11 E half flat, 14 G, 19 C, Bayati on D)
+wait 900
+listen
+reverb0
+# the drone off (ORNAMENTS, row 3, K1): only the keys' notes sound
+tap LFO
+tap LFO
+tap LFO
+wait 30
+expect row 2
+turn K1 -5
+wait 30
+expect ch6 0
+tap HOME
+wait 30
+# ---- track 1 the OUD (15 on), PLAY POLY: C, E half flat, G, C held by REC
+turn SELECT 15
+wait 60
+said TRACK 1: OUD
+tap ENV
+wait 30
+turn K2 2
+wait 30
+expect ch1 2
+tap HOME
+wait 30
+key 7 down
+key 11 down
+key 14 down
+key 19 down
+wait 100
+tap REC
+wait 40
+key 7 up
+key 11 up
+key 14 up
+key 19 up
+wait 400
+said TRACK 1 FROZEN
+expect voices0 4
+expect frozen 1
+expect held_n 4
+expect fz_note0_0 60
+expect fz_note0_1 64
+expect fz_note0_2 67
+expect fz_note0_3 72
+peakreset
+wait 100
+expect peak_db_min -50
+# silent 1.3 s after they were struck (RELEASE 1100 ms): still counted for two seconds more, then not
+wait 6000
+peakreset
+wait 500
+expect peak_db_max -90
+expect voices0 0
+expect voices_all 0
+# (all that REC means as it was)
+expect frozen 1
+expect held_n 4
+expect fz_n0 4
+expect fz_note0_0 60
+expect fz_note0_1 64
+expect fz_note0_2 67
+expect fz_note0_3 72
+# ---- PLAY stops everything, PLAY brings it back: the four struck anew, heard
+tap PLAY
+wait 100
+said ALL STOPPED
+expect frozen 0
+expect kept_frozen 1
+expect voices0 0
+peakreset
+tap PLAY
+wait 200
+said ALL BACK
+expect frozen 1
+expect held_n 4
+expect voices0 4
+expect peak_db_min -50
+expect running 0
+# ---- its key pressed lets a faded note go, and only it; the others struck anew by PLAY's next return
+wait 6000
+expect voices0 0
+tapkey 11
+wait 100
+expect held_n 3
+expect frozen 1
+expect voices0 0
+tap PLAY
+wait 100
+tap PLAY
+wait 200
+expect held_n 3
+expect voices0 3
+expect fz_note0_0 60
+expect fz_note0_1 67
+expect fz_note0_2 72
+# ---- a key on top of faded notes plays and ends as any key's; they stay held
+wait 6000
+expect voices0 0
+peakreset
+key 9 down
+wait 100
+expect peak_db_min -50
+expect voices0 1
+key 9 up
+wait 2000
+expect voices0 0
+expect held_n 3
+expect frozen 1
+# ---- PICKING on TREMOLO (SOUND, row 4, K4): the faded notes are struck again and again, each at its pitch, as ever; on
+# ONCE they ring out, and are gone again, still held
+tap ENV
+tap ENV
+tap ENV
+tap ENV
+wait 30
+expect row 3
+peakreset
+turn K4 1
+wait 500
+expect ch5 1
+expect voices0 3
+expect peak_db_min -45
+expect tone6000 >-60
+expect tone6700 >-60
+expect tone7200 >-60
+wait 5000
+expect voices0 3
+expect tone6000 >-60
+turn K4 -1
+wait 30
+expect ch5 0
+wait 6000
+peakreset
+wait 500
+expect peak_db_max -90
+expect voices0 0
+expect held_n 3
+expect frozen 1
+# (one let go while faded: TREMOLO brings the two others only)
+tapkey 14
+wait 60
+expect held_n 2
+turn K4 1
+wait 500
+expect voices0 2
+expect tone6000 >-60
+expect tone6700 <-60
+expect tone7200 >-60
+turn K4 -1
+wait 6000
+expect voices0 0
+# ---- REC lets what is left go: nothing held, TREMOLO brings nothing
+tap REC
+wait 100
+said TRACK 1 LET GO
+expect held_n 0
+expect frozen 0
+turn K4 1
+peakreset
+wait 1000
+expect peak_db_max -90
+expect voices0 0
+turn K4 -1
+wait 30
+tap HOME
+wait 30
+
+# ---- a sound changed with faded notes held: struck anew in the new sound, held still (the QANUN: DOUBLE, an octave under
+# each, two voices a note), as ever; faded, none counted; PLAY brings all four voices back
+key 7 down
+key 14 down
+wait 100
+tap REC
+wait 40
+key 7 up
+key 14 up
+wait 6000
+expect voices0 0
+expect held_n 2
+turn SELECT 1
+wait 60
+said TRACK 1: QANUN
+peakreset
+wait 200
+expect peak_db_min -50
+expect voices0 4
+expect held_n 2
+expect frozen 1
+wait 6000
+peakreset
+wait 500
+expect peak_db_max -90
+expect voices0 0
+expect held_n 2
+tap PLAY
+wait 100
+tap PLAY
+wait 200
+expect voices0 4
+expect tone4800 >-70
+expect tone6000 >-70
+# (TREMOLO on it: both octaves again)
+wait 6000
+expect voices0 0
+tap ENV
+wait 30
+expect row 3
+turn K4 1
+wait 500
+expect voices0 4
+expect tone4800 >-60
+expect tone6000 >-60
+turn K4 -1
+wait 30
+tap REC
+wait 2000
+expect held_n 0
+expect voices0 0
+tap HOME
+wait 30
+
+# ---- PLAY's stop, TREMOLO, PLAY's return: stopped, TREMOLO brings nothing (nothing is held); back, they tremble
+turn SELECT -1
+wait 60
+said TRACK 1: OUD
+key 7 down
+key 14 down
+wait 100
+tap REC
+wait 40
+key 7 up
+key 14 up
+wait 6000
+expect voices0 0
+expect frozen 1
+tap PLAY
+wait 100
+expect held_n 0
+tap ENV
+wait 30
+expect row 3
+turn K4 1
+peakreset
+wait 1000
+expect peak_db_max -90
+expect voices0 0
+tap PLAY
+wait 300
+expect held_n 2
+expect voices0 2
+expect peak_db_min -45
+wait 5000
+expect tone6000 >-60
+turn K4 -1
+wait 30
+tap HOME
+wait 30
+# ---- kept and loaded: place 1 kept while the notes are faded; loaded, PLAY brings them back struck anew (and the jam's
+# rhythm with them, as ever); loaded again while they are faded and the rhythm runs, they come back at once
+wait 6000
+expect voices0 0
+expect frozen 1
+tap SAVE
+wait 60
+expect slot 0
+tap SAVE
+wait 200
+said KEPT IN 1:
+expect frozen 1
+expect held_n 2
+tap REC
+wait 100
+expect held_n 0
+tap SAVE
+wait 60
+turn SELECT -1
+wait 60
+expect slot 0
+tap PLAY
+wait 300
+said LOADED 1:
+expect kept_frozen 1
+expect held_n 0
+expect voices0 0
+expect running 0
+tap PLAY
+wait 200
+expect frozen 1
+expect held_n 2
+expect voices0 2
+expect running 1
+expect tone6000 >-60
+wait 6000
+expect voices0 0
+expect held_n 2
+tap SAVE
+wait 60
+turn SELECT -1
+wait 60
+expect slot 0
+tap PLAY
+wait 200
+said LOADED 1:
+expect held_n 2
+expect voices0 2
+expect running 1
+expect tone6000 >-60
+wait 6000
+expect voices0 0
+expect held_n 2
+expect fz_note0_0 60
+expect fz_note0_1 67
+# ---- a power-off: kept as PLAY's stop left them, PLAY brings them back
+tap PLAY
+wait 9000
+expect dirty 0
+reboot
+wait 900
+listen
+expect kept_frozen 1
+expect voices0 0
+tap PLAY
+wait 200
+expect frozen 1
+expect held_n 2
+expect voices0 2
+expect tone6000 >-60
+wait 6000
+expect voices0 0
+expect held_n 2
+
+# ---- POLY GLIDE (SOUND, row 7, K2) on: a new note slides from the faded one held, as up to 0.46; its voice is there for
+# it, on that track, while POLY GLIDE is on; off, it counts no more
+tap ENV
+wait 30
+expect ch1 2
+turn SELECT 2
+wait 30
+expect row 2
+turn K3 100
+wait 30
+turn SELECT 4
+wait 30
+expect row 6
+turn K2 1
+wait 60
+expect pgl_on0 1
+expect voices0 2
+tap HOME
+wait 1600
+key 16 down
+wait 5
+expect pgl_slide0 1
+expect pgl_cents0 <0
+wait 100
+key 16 up
+wait 3000
+expect voices0 2
+tap ENV
+wait 30
+expect row 6
+turn K2 -1
+wait 60
+expect pgl_on0 0
+wait 3000
+expect voices0 0
+expect held_n 2
+tap HOME
+wait 30
+tap REC
+wait 100
+expect held_n 0
+
+# ---- the drone (ORNAMENTS, row 3, K1: TONIC) sounds while the lead plays and 0.6 s after: on under a held note, faded or
+# not, as up to 0.46; gone after the note is let go
+tap LFO
+wait 30
+turn SELECT 2
+wait 30
+expect row 2
+turn K1 1
+wait 30
+expect ch6 1
+tap HOME
+wait 2000
+expect drone_lvl 0
+key 7 down
+wait 100
+tap REC
+wait 40
+key 7 up
+wait 8000
+expect voices0 0
+expect held_n 1
+expect drone_lvl >900
+wait 4000
+expect drone_lvl >900
+tapkey 7
+wait 4000
+expect held_n 0
+expect drone_lvl 0
+tap LFO
+wait 30
+turn K1 -5
+wait 30
+expect ch6 0
+tap HOME
+wait 2000
+
+# ---- the guard: the FM-1 as if three times as slow, one core: six notes at once. Four faded notes held on track 1, then
+# six keys on track 3 (its own strings, POLY): all six sound, none is taken. (Up to 0.46 the four counted: two sounded)
+cores 1
+cpu 300
+wait 100
+expect voice_cap 6
+key 7 down
+key 11 down
+key 14 down
+key 19 down
+wait 100
+tap REC
+wait 40
+key 7 up
+key 11 up
+key 14 up
+key 19 up
+wait 6000
+expect held_n 4
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect track 3
+key 0 down
+wait 20
+key 2 down
+wait 20
+key 4 down
+wait 20
+key 5 down
+wait 20
+key 7 down
+wait 20
+key 9 down
+wait 300
+expect voices2 6
+expect shed_key 0
+expect shed_nostart 0
+expect held_n 4
+expect frozen 1
+expect late 0
+key 0 up
+key 2 up
+key 4 up
+key 5 up
+key 7 up
+key 9 up
+wait 2000
+# (and PLAY's return still finds the held four)
+tap PLAY
+wait 100
+tap PLAY
+wait 200
+expect held_n 4
+expect voices0 4
+# ---- and with the six sounding, TREMOLO on track 1: the held four are struck again, all four, and four of the keys' notes
+# give way to them: two and four, as up to 0.46, where those four had not sounded at all
+wait 6000
+expect voices0 0
+key 2 down
+wait 20
+key 4 down
+wait 20
+key 5 down
+wait 20
+key 7 down
+wait 20
+key 9 down
+wait 20
+key 11 down
+wait 300
+expect voices2 6
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+expect voices2 6
+tap ENV
+wait 30
+turn SELECT -3
+wait 30
+expect row 3
+expect shed_key 0
+turn K4 1
+wait 300
+expect ch5 1
+expect voices0 4
+expect voices2 2
+expect shed_key 4
+expect shed_frozen 0
+expect tone6000 >-60
+key 2 up
+key 4 up
+key 5 up
+key 7 up
+key 9 up
+key 11 up
+turn K4 -1
+wait 6000
+expect voices0 0
+expect held_n 4
+# ---- but a note that is held and sounds never gives way to a silent one coming back: six strings held on track 3, then
+# TREMOLO on track 1: the six sound on; the four have what room the held notes' own line leaves (one note)
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect track 3
+key 0 down
+key 2 down
+key 4 down
+key 5 down
+key 7 down
+key 9 down
+wait 100
+tap REC
+wait 40
+key 0 up
+key 2 up
+key 4 up
+key 5 up
+key 7 up
+key 9 up
+wait 300
+expect held_n 10
+expect voices2 6
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect row 3
+turn K4 1
+wait 300
+expect ch5 1
+expect voices2 6
+expect voices0 <2
+expect shed_frozen 0
+expect held_n 10
+turn K4 -1
+wait 30
+press SEL
+tapkey w2
+release SEL
+wait 60
+tap REC
+wait 2000
+expect held_n 4
+tap HOME
+wait 30
+cpu 100
+cores 2
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+tap REC
+wait 300
+expect held_n 0
+
+# ---- the LEFT HAND's plucked sounds too (track 3 on LEFT HAND OUD: SELECT 3 on from its STRINGS): held, faded, not
+# counted; TREMOLO is a lead sound's only: it does nothing there
+press SEL
+tapkey w2
+release SEL
+wait 60
+expect track 3
+turn SELECT 3
+wait 60
+expect tfam2 2
+expect tidx2 9
+key 7 down
+key 14 down
+wait 100
+tap REC
+wait 40
+key 7 up
+key 14 up
+wait 300
+expect frozen 4
+expect voices2 2
+wait 6000
+peakreset
+wait 500
+expect peak_db_max -90
+expect voices2 0
+expect held_n 2
+expect frozen 4
+tap PLAY
+wait 100
+peakreset
+tap PLAY
+wait 200
+expect voices2 2
+expect peak_db_min -50
+wait 6000
+expect voices2 0
+tap REC
+wait 100
+expect held_n 0
+
+# ---- a sound that holds is never touched: track 1 on the MIJWIZ, the ORGAN, the STRINGS, a minute each: held, counted,
+# heard
+press SEL
+tapkey w0
+release SEL
+wait 60
+expect track 1
+turn SELECT -15
+wait 60
+said TRACK 1: MIJWIZ
+key 7 down
+wait 100
+tap REC
+wait 40
+key 7 up
+wait 60000
+expect voices0 1
+expect held_n 1
+peakreset
+wait 200
+expect peak_db_min -40
+turn SELECT 11
+wait 60
+said TRACK 1: ORGAN
+wait 60000
+expect voices0 1
+peakreset
+wait 200
+expect peak_db_min -40
+turn SELECT -3
+wait 60
+said TRACK 1: STRINGS
+wait 60000
+expect voices0 1
+peakreset
+wait 200
+expect peak_db_min -40
+tap REC
+wait 3000
+expect voices0 0

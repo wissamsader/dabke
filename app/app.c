@@ -4660,6 +4660,8 @@ static DAB41_CODE void seq_sane41(void)  /* (0.41) jam_apply's: PRESSURE SENS gi
 static int bring_back(int fresh);
 static void steps_let_go(void);
 DAB45_CODE void push_all45(void);        /* (0.45: the file's end) */
+DAB47_CODE void seq_sane47(void);        /* (0.47: keep47.h) */
+DAB47_CODE void jam_label47(int p, char *b);
 static void jam_apply(int ok, int was)   /* a jam just read into set, sq and jx (dev_take before; ok 0: none, the first
                                           * start's jam): to the engine and the pages, whatever played stopped first; was:
                                           * the rhythm ran (then, or kept as it played, it all plays at once; else PLAY
@@ -4682,7 +4684,7 @@ static void jam_apply(int ok, int was)   /* a jam just read into set, sq and jx 
     mv_sane();
     dev_give();
     set.rhy[0][23] = set.rhy[1][23] = 0;
-    seq_sane41();
+    ((void)seq_sane41, seq_sane47)();        /* (0.47: the tempo that played last first: keep47.h) */
     view_load();
     push_all45();                            /* (0.45: push_all, then L's jam kept, and room for what follows) */
     if (!ok) {                               /* (the first ready sound on track 1, as a first start) */
@@ -4795,7 +4797,7 @@ static void jam_load(int p)              /* PLAY on a place (or SAVE twice on L)
         app_say("THAT JAM COULD NOT BE READ", "NOTHING CHANGED");
         return;
     }
-    jam_label(p, b);                         /* (what it is: L's changes now) */
+    ((void)jam_label, jam_label47)(p, b);    /* (what it is: L's changes now; 0.47: at the tempo that plays, keep47.h) */
     if (!live_to_l41())                      /* (the one he is in, into L first: a load never loses a jam) */
         return;
     dev_take();
@@ -10860,3 +10862,4 @@ static DAB45_INL void push_all45w(void)
 DAB45_CODE void push_all45(void) { push_all45w(); }
 
 #include "batt46.h"                          /* (0.46) the battery's number: last, so everything before it keeps its place */
+#include "keep47.h"                          /* (0.47) a jam loaded keeps the tempo that played: after it, the same way */

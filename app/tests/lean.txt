@@ -255,7 +255,12 @@ wait 60
 expect slot 2
 tap PLAY
 wait 900
-said LOADED 3: CHOBI 120
+said LOADED 3: CHOBI 154
+# (0.47: a load keeps the tempo that played, tests/tempo_kept.txt: here turned to the jam's own by hand, all the rest as it was)
+expect tempo 154
+turn ALGO -17
+wait 60
+expect tempo 120
 expect hash_part1 9600
 expect hash_part2 7674
 expect hash_part3 2443
@@ -268,7 +273,10 @@ wait 60
 expect slot 3
 tap PLAY
 wait 900
-said LOADED 4: MALFUF 108
+said LOADED 4: MALFUF 120
+expect tempo 120
+turn ALGO -6
+wait 60
 expect hash_part1 1828
 expect hash_part2 7137
 expect hash_part3 6064
@@ -282,7 +290,11 @@ wait 60
 expect slot 4
 tap PLAY
 wait 900
-said LOADED L: CHOBI 120
+said LOADED L: CHOBI 108
+expect tempo 108
+turn ALGO 6
+wait 60
+expect tempo 120
 expect hash_part1 9600
 expect hash_part2 7674
 expect hash_part3 2443
@@ -297,6 +309,9 @@ expect slot 5
 tap PLAY
 wait 900
 said NEW JAM
+expect tempo 120
+turn ALGO 10
+wait 60
 expect hash_part1 6624
 expect hash_part2 6977
 expect hash_part3 7211

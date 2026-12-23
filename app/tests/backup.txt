@@ -57,6 +57,10 @@ wait 60
 expect slot 5
 tap PLAY
 wait 400
+# (0.47: NEW keeps the tempo that played, 160, tests/tempo_kept.txt; turned to 140 by hand, to go on as it was)
+expect tempo 160
+turn ALGO -10
+wait 60
 expect tempo 140
 expect trk_n0 0
 expect jam_used 17

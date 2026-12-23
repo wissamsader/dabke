@@ -93,6 +93,16 @@ enum { D_DUM, D_TEK, D_KA, D_SLAP, D_TABL, D_TIK, D_RIQ, D_DAF, D_SAGAT, D_KICK,
 #define DAB46_RO __attribute__((section(".dab46_ro")))
 #define DAB46_BSS __attribute__((section(".dab46_zero")))
 #endif
+/* (0.47) the tempo kept when a jam is loaded (app/keep47.h) and frozen strings that have rung out (dabke.c rest47): their
+ * code after everything 0.46 has, so every function, constant and variable of 0.46 keeps its address (base/device/app.ld
+ * .dab47_text, and .dab47_pool after all of the pool; the converter's own few bytes, device/main_fm1.c, in .dab47_zero) */
+#ifdef PLAT_HOST
+#define DAB47_CODE __attribute__((noinline))
+#define DAB47_POOL
+#else
+#define DAB47_CODE __attribute__((noinline, section(".dab47_text"), disable_tail_calls))
+#define DAB47_POOL __attribute__((section(".dab47_pool")))
+#endif
 #define DAB_NLANE (DAB_NDRUM + 2)
 #define DAB_LBASS DAB_NDRUM
 #define DAB_LCHORD (DAB_NDRUM + 1)

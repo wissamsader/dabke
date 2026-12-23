@@ -184,7 +184,8 @@ tap PLAY
 wait 600
 said LOADED
 expect save 0
-expect tempo 122
+# (0.47: the tempo as it was set, 142, not the place's own 122: tests/tempo_kept.txt; so L's, below, and NEW's)
+expect tempo 142
 expect rhythm 2
 expect trk_n0 2
 expect running 1
@@ -211,7 +212,7 @@ wait 600
 said LOADED L: DABKE 3-3-2 142
 expect tempo 142
 expect trk_n0 0
-expect jam_tempo4 122
+expect jam_tempo4 142
 expect jam_used 17
 expect running 1
 expect frozen 8
@@ -237,6 +238,10 @@ tap SAVE
 wait 600
 said NEW JAM THE ONE BEFORE IS IN L
 expect save 0
+# (0.47: 142 stays; turned to 140 by hand, to go on as it was)
+expect tempo 142
+turn ALGO -1
+wait 60
 expect tempo 140
 expect rhythm 0
 expect trk_n0 0
